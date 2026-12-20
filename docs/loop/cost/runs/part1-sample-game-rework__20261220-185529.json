@@ -1,0 +1,20 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "part1-sample-game-rework",
+  "level": "L4",
+  "observed_at": "2026-12-20T18:55:29+09:00",
+  "iterations_used": 4,
+  "wall_time_minutes": 131.1,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/part1-sample-game-rework.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "3企画サブエージェントの提案統合と spec/design 再設計、設計ゲート R1〜R4", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "実装4担当（engine v2・UI舞台/演出・content・export 5資産）", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実ブラウザ通し確認と表示不具合3点の修正・再確認", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "独立テスト v2 書き直し（engine 68・dom_wiring 13・export 47）・並行セッション分の整理コミット・実装ゲート", "verify": "OK", "cost_note": null }
+  ]
+}

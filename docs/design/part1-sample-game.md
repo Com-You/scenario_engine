@@ -1,172 +1,322 @@
-# Design: 1部 日本一編 サンプルゲーム
+# Design: 1部 日本一編 サンプルゲーム（2026-12-20 再設計「5日間の大会キャンプ」）
 
-- ステータス: approved（2026-12-20 ユーザー指示）
-- 対応 spec: `docs/spec/part1-sample-game.md`（approved）
-- 既存設計との関係: `docs/design/world-foundation-concept.md` / `saga-flow.md` / `game-integration.md` / `ui-interaction.md` のアイデアを、既存3D基盤を改造せず単一HTMLサンプルとして具体化する。
+- ステータス: approved（2026-12-20 ユーザー指示。**制作基盤は不変・ゲーム層のみ再設計**）
+- 対応 spec: `docs/spec/part1-sample-game.md`（2026-12-20 再設計節が本設計の契約）
+- ループ: `docs/loop/part1-sample-game-rework.md`（L4）
+- 前版: 同日の初版（日常ポチポチ型）。本版がゲーム進行・演出・コンテンツの契約を置き換える。export/build の外部契約（`sample_game_export.py` の API）は維持し、インライン対象だけ拡張する。
 
-## 全体構成
+## 目的
+
+scenario-engine の1部データ（5キャラ・5場所・4時間帯・3軸・33場面・16 Beat）を活かし、
+「5日間の大会キャンプ」を舞台付きで遊ぶ。**ユーザーが15〜30分プレイして満足できる**ことをゴールにする。
+
+## 不変条件
+
+- `src/scenario_engine/{domain,pool,selection,story,world,generation}` と `data/part1_dialogue.json`・`data/part1_story.json`・`part1_preset` は変更しない。
+- 単一HTML・実行時 LLM なし・外部アセットなし（CSS / インライン SVG のみ。効果音は Web Audio 合成のみ）・オフライン。
+- ゲームロジックは決定的: 乱数は `hash(seed, tick, key)` の FNV-1a のみ。`Math.random` / `Date.now` をロジックに使わない（演出の rAF は可）。
+- 依存追加なし。Node 26 / Python 3.13。UI は `engine.RULES` / 公開 API のみを参照し、ルール数値を複製しない。
+
+## ファイル構成
 
 ```text
-data/part1_dialogue.json (33場面) ─┐
-data/part1_story.json (16 Beat) ───┼─ src/scenario_engine/sample_game_export.py
-src/scenario_engine/world/presets.py (part1_preset: 5キャラ/5場所/4時間帯/3軸) ─┘
-        │ export
-        ▼
-scripts/export_part1_sample_game.py → sample_game/part1_japan1/src/game_data.js
-        │                                      │
-        ▼                                      ▼
-sample_game/part1_japan1/src/engine.js  ← 純関数ゲームエンジン（UMD: browser global + CommonJS）
-sample_game/part1_japan1/src/main.js    ← DOM UI コントローラ（window.PART1_ENGINE / PART1_GAME_DATA を使用）
-sample_game/part1_japan1/src/styles.css / index.html
-        │ scripts/build_part1_sample_game.py（インライン化）
-        ▼
-sample_game/part1_japan1/dist/part1_japan1.html（単一HTML・外部参照なし）
+sample_game/part1_japan1/
+  index.html
+  src/game_data.js      自動生成（基盤データ export。手編集禁止）
+  src/game_content.js   ゲーム専用コンテンツ（実況・掛け合い・スポットライト・後日談・称号・章カード）
+  src/engine.js         純関数ゲームエンジン v2（UMD。状態・進行・試合・サポート・エンディング）
+  src/main.js           UI コントローラ（場面・会話・フェーズ・効果・音）
+  src/styles.css        舞台・レスポンシブ・reduced-motion
+  tests/engine.test.cjs / dom_wiring.test.cjs
+  dist/part1_japan1.html
 ```
 
-- 実行時にLLM・ネットワーク・外部アセットは使わない。数値・フラグ・関係値はすべて engine.js の純関数が更新し、UI は表示と入力のみを担う。
-- 層宣言: `docs/architecture-rules.json` の `sample-game-export-isolation` が既存層（domain / pool / selection / generation / infrastructure / cli / world / story）から `sample_game_export` への依存を禁止する（`sample_game_export` は外側のアダプタで、逆方向の world / story 利用は許可）。
-- 既存 Python の `part1_preset` / `load_templates` / `BeatPack` を正本として export し、ゲーム側にデータを手書き複製しない。
+- `sample_game_export._INLINE_TARGETS` に `src/game_content.js` を追加し、単一HTMLへ5ファイルを順にインライン化する（`index.html` の exact タグ `<script src="src/game_content.js"></script>` は `engine.js` より前）。`build_single_html` はインライン化時に、script 対象の内容が終了タグ（`</script`、大小文字非依存）を含む場合・style 対象が `</style` を含む場合を `ValueError` で拒否する（データ JS は従来どおり `</` を `<\/` へエスケープ）。
+- `game_content.js` は `globalThis.PART1_GAME_CONTENT = {...}` を設定する（UMD 風、`module.exports` も可）。
 
-## Python 側 API（`src/scenario_engine/sample_game_export.py`）
+## 基盤データの使い方
 
-- `SAMPLE_GAME_SCHEMA_VERSION = 1`
-- `load_part1_story(path: str | Path | None = None) -> BeatPack`: 既定 `data/part1_story.json` を `BeatPack.from_dict` で検証して返す。入力境界として 1 MiB（`STORY_JSON_MAX_BYTES = 1024 * 1024`）以下・UTF-8（BOM なし）・NaN/Infinity なし・過深ネストなしを要求し、違反は `ValueError`（ファイル不在・`OSError` は `OSError` のまま、JSON 不正・BeatPack 検証失敗は `ValueError`）。サイズ超過は `stat` で読込前に拒否し、読込時にも再確認する（TOCTOU 緩和）。
-- `export_part1_sample_game_data(*, seed: int = 0, settings: WorldSettings | None = None, templates: Iterable[dict] | None = None, story: BeatPack | None = None) -> dict[str, Any]`:
-  - 決定的。返す辞書のトップレベルキー: `schemaVersion`, `title`, `theme`, `worldRules`, `victoryCondition`, `slots`, `places`, `axes`, `characters`, `scenes`, `story`。
-  - `slots`: `["午前","午後","夕方","夜"]`。`places`: `["部室","アリーナ控室","ゲーセン","屋上","商店街"]`。
-  - `axes`: enabled 軸のみ `[{key,label,initial}]`（affinity/trust/romance）。
-  - `characters`: 5人。各 `{id,name,role,gender,personality,speech,goal,forbidden,catchphrase,firstPerson,honorific,isPlayer,romanceInterest,romanceTendency,sociability}`。`romanceInterest` は `"any"`/`"none"`/文字列/文字列リストのまま JSON 化。
-  - `scenes`: 33関数。各 `{id,label,minPrimary,maxPrimary,places,time,requiresAll,requiresAny,forbids,setsFlag,needsSharedEvent,aRole,bRole,cRole,requiresRomanceAllowed,relationships,lines,linesVariants,effects,effectsByAxis}`。未指定の任意項目は省略可（キーがある場合のみ値）。`places`/`time` は未指定なら省略または null（runtime は配列がある場合のみ判定）。`lines`/`linesVariants` は深いコピー（`by_character` 等を保持）。数値は int（bool 不可）。
-  - `story`: `beat_pack.to_dict()` の結果（`beats` は ID 昇順、`initial_flags`/`external_flags` はソート済み。各 Beat は `id,kind,when,participants,once,cooldown,priority,lines,effects,sets_flags,clears_flags`）。
-- `to_js_module(data: Mapping[str, Any], *, variable: str = "PART1_GAME_DATA") -> str`:
-  - 変数名は `^[A-Za-z_$][A-Za-z0-9_$]*$` のみ許可（不正は ValueError）。
-  - 出力は手編集禁止コメント＋以下形式（JSON は `ensure_ascii=False`）:
-    ```js
-    // 自動生成: scenario_engine.sample_game_export.to_js_module
-    // 手で編集しない（正本は Python の export とテスト）。
-    (function (root) {
-      root.PART1_GAME_DATA = { ...JSON... };
-      if (typeof module !== "undefined" && module.exports) {
-        module.exports = root.PART1_GAME_DATA;
-      }
-    })(typeof globalThis !== "undefined" ? globalThis : this);
-    ```
-- `build_single_html(source_dir: str | Path, *, output: str | Path | None = None) -> str`:
-  - `source_dir/index.html` の開発用参照（`<link rel="stylesheet" href="src/styles.css">`、`<script src="src/game_data.js"></script>`、`<script src="src/engine.js"></script>`、`<script src="src/main.js"></script>`）を、それぞれ `<style>...</style>` と `<script>...</script>` に置換してインライン化する。置換対象が欠けている場合は ValueError。
-  - 結果に外部参照の `src="` / `href="http` / `@import` 等が残っていないことを検証する（コメント内の説明文は可）。プロトコル相対（`src="//…"` / `href="//…"` / `url(//…)`）も外部参照として拒否し、`url(#gradient)` 等の同一文書内参照は許可する。`output` 指定時は UTF-8 で書き出す。
-- `scripts/export_part1_sample_game.py`: `--out`（既定 `sample_game/part1_japan1/src/game_data.js`）。`to_js_module(export_part1_sample_game_data())` を書き出し、場面数・Beat数を表示。
-- `scripts/build_part1_sample_game.py`: `--out`（既定 `sample_game/part1_japan1/dist/part1_japan1.html`）。`build_single_html` を呼び出す。
+- `data.characters`: 5人（player/minato/sena/akagi/kurogane_jr）。
+- `data.places` 5・`data.slots` 4・`data.axes` 3（affinity=好感度, trust=信頼, romance=恋愛好感）。
+- `data.scenes`: 33場面を交流の会話プールとして使う（条件 DSL・effects は初版の規則を維持）。
+- `data.story.beats`: 16 Beat を `when`（flags_all/any/forbids/place/time/all_participants_here/relationship/min_tick）・`once`・`cooldown`・`priority`・`kind`（ending→special→fixed の順）で判定し、1 tick 最大1件発火する。
+- レンは決勝の相手（調査で確認した基盤の意図）。ゲーセンの p1_05 は「好敵手としての助言」として読む（データ不変）。
 
-## ゲームエンジン API（`sample_game/part1_japan1/src/engine.js`）
+## ゲーム進行（5日×4時間帯 = 20 tick）
 
-UMD 形式:
-```js
-(function (root, factory) {
-  const api = factory();
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  root.PART1_ENGINE = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () { ... return { ... }; });
+- `version: 2`。`tick` は 0 から 1 ずつ進み、ハード上限は 24（到達したらクランプして強制的にエンディング評価へ）。Day 1〜5 は tick 0〜19（`day = Math.floor(tick / slots.length) + 1`、`slot = slots[tick % slots.length]`）。決勝は tick 18 予定で、エンディング Beat（min_tick 20）のため最終盤は tick 20 以降に進み得る。**終了条件はエンディングの確定（`state.ending != null`。通常は ending Beat の発火で確定し、tick 24 の fallback でも確定する）であり、tick 数ではない**。
+- 1 tick = 1 時間帯。1 tick 解決すると必ず tick が 1 増える（試合・ストーリー・自由行動のいずれも消費量は 1）。解決順:
+  1. **試合予定**: `MATCH_SCHEDULE` の tick に達していて未消化なら試合フェーズ（試合終了で 1 tick 消費）。
+  2. **ストーリー**: `chapterGoalsMet` または強制発火（章ウィンドウ末尾）または場所条件 Beat が成立していれば `pumpStory` で 1 件発火し、1 tick 消費。
+  3. **自由行動**: プレイヤーが行動を選び、1 tick 消費。
+- **試合予定（`MATCH_SCHEDULE`）**: 地区予選 = tick 6（Day2 夕方）、準決勝 = tick 10（Day3 午後。p1_06 の min_tick 10 より先に試合を置く）、決勝 = tick 18（Day5 午後）。予定 tick を過ぎても未消化なら次 tick で優先する。**決勝は `決勝戦開始`（p1_09）が発火済みのときだけ開始**し、未発火なら試合を保留してストーリーを強制発火する（END 到達保証）。試合終了後の次 tick はストーリーを強制発火する（p1_06 等の試合後 Beat を確実に消化）。
+- **章ディレクター**（演出上の区切り。Beat を章の締めに寄せる）。章は tick で決まる: 第1章 0〜7 / 第2章 8〜15 / 第3章 16〜24（`CHAPTERS`）。章が変わった時点で章カードのイベントを出し、`chapterGoals` をリセットする。
+  - 第1章「拾われた新人」: 目標 `talk:1, practice:1`。
+  - 第2章「壁と仲間」: 目標 `talk:2, gear:1`。
+  - 第3章「日本一」: 目標なし（試合と決勝に集中）。
+  - カウント規則: `talk` はフィールド会話が成立した行動のみ（誰もいない・会話不成立のナレーションは数えない）。`practice` は練習メニューのいずれか。`gear` は整備成功のみ。
+  - 発火規則: 目標達成、または章ウィンドウ最終 tick（7 / 15 / 23）、または場所条件付き Beat（例 p1_16）の条件が現在地で成立した時に `pumpStory` を許可する。それ以外は自由行動を受け付ける。目標カウントは章内の累積（章切替でリセット）。
+  - `pumpStory` が `event=null` を返した場合は tick を消費せず自由行動へフォールバックする。
+
+### tick 解決アルゴリズム（`resolveTick` の契約）
+
+```text
+s = clone(state)
+if s.ending: return {state: s, event: null}
+ch = min(3, floor(s.tick / 8) + 1)
+if ch != s.chapter:                      # 章カードは tick を消費しない
+    s.chapter = ch; s.chapterGoals = {talk:0, practice:0, gear:0}
+    return {state: s, event: {type: "chapter", chapter: ch, ...}}
+if s.tick >= 24: return _forceFinish(s)
+need = pendingDecision(s)               # semi: 試合予定tick到達で未選択 / yuki: tick>=15 で未選択 /
+                                        # final: 決勝開始直前で未選択（章カード同様 tick 非消費）
+if need: return {state: s, event: {type: "decision", decisionId: need, ...}}
+kind = dueMatch(s)                      # 予定 tick 以上で未消化の試合
+if kind:
+    if kind == "final" and "決勝戦開始" not in s.story.flags:
+        r = pumpStory(s); if r.event: return r      # 決勝開始までストーリー優先
+        return startMatchForced(s)                    # Beat が無ければ強制開始
+    return startMatchEvent(s, kind)
+if chapterGoalsMet(s) or s.tick == windowEnd or s.tick == (s.chapter - 1) * 8
+   or placeBeatAvailable(s) or s.forceStory:
+    r = pumpStory(s)
+    if r.event: s.forceStory = false; return r
+return {state: s, event: null}          # 自由行動待ち
 ```
-すべての状態更新関数は入力を破壊せず、`JSON.parse(JSON.stringify(state))` 相当で複製した新 state を返す。`data` は常に `window.PART1_GAME_DATA` / `require('./game_data.js')` のオブジェクトを第1引数で受ける。
 
-ルール定数は `RULES`（`Object.freeze`）として公開し、エンジン内部もリテラルでなくこれを参照する。UI は表示・disabled 判定に `RULES` を使い、数値を複製しない。キー: `STAT_MAX`(100) / `PRACTICE_GAIN`(9) / `PRACTICE_GAIN_LOW`(3) / `PRACTICE_LOW_STAMINA`(20) / `PRACTICE_STAMINA_COST`(12) / `REST_GAIN`(30) / `GEAR_COST`(1200) / `GEAR_MAX`(5) / `WORK_BASE`(700) / `WORK_PER_PRECISION`(8) / `WORK_STAMINA_COST`(14) / `FINAL_THRESHOLD`(60) / `FRESH_WINDOW`(4) / `LOG_MAX`(50) / `LAST_EFFECTS_MAX`(20)。
+- `performAction` は action を適用し tick を 1 進める（`resolveTick` を跨がずに行動だけを解決する）。
+- **`_forceFinish`（tick >= 24）**: ここだけは「1 tick で +1」の例外区間とし、tick を 24 に固定する。手順:
+  1. 決勝が未消化なら、`決勝戦開始` の有無に関わらず試合開始イベント（`type:"match", stage:"start", kind:"final"`）を返す。UI は通常どおり作戦・タイミングを実施し、`finishMatch` で完了する。
+  2. 決勝済みなら、勝利時に `決勝勝利` を、必要なら `決勝戦開始` を story flags に補完する（重複なし）。
+  3. `pumpStory` を1件返す。Beat が無ければ `state.ending` を敗北扱い（clear=false、beatId=null、カードは関係スコアで決まるもの、称号は勝敗称号×関係称号）で確定し、`ending` イベントを返す。
+  4. ending Beat が発火した時点で `state.ending` を確定し `ending` イベントを返す（story の `finished` はそのまま）。
+  **これにより tick 24 以降は必ず終了する**。
+- `state.phase` は UI が更新する表示ヒントで、engine は読み書きしない。`deserializeState` は `forceStory` を必須の boolean として検証する。
+- **終了判定は `state.ending != null` を正**とする。`_forceFinish` の fallback 敗北 ending では `story.finished` を変更しない（StoryState の不変条件を壊さない）。
+- 試合終了時は `forceStory = true`。章カードは `chapter` イベントとして1回だけ返し、UI が表示する。
 
-### state スキーマ（version 1）
+## 状態スキーマ（state version 2）
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "seed": 1,
   "tick": 0,
   "playerId": "player",
-  "locations": {"player": "部室", "minato": "...", "...": "..."},
+  "chapter": 0,
+  "phase": "action",
+  "locations": {"player": "部室", "minato": "部室", "sena": "部室", "akagi": "ゲーセン", "kurogane_jr": "ゲーセン"},
   "feelings": {"from|to|axis": 50},
   "pairFlags": {"id1|id2": ["助言済み"]},
   "pairHistory": {"id1|id2": [{"tick": 0, "place": "部室", "summary": "..."}]},
   "sceneLastUsed": {"id1|id2|sceneId": 0},
   "story": {"flags": ["物語開始"], "used": [], "lastFired": {}, "finished": false},
   "stats": {"skill": 20, "stamina": 80, "funds": 2000, "gearLv": 0},
-  "finalDone": false,
+  "match": null,
+  "bracket": {"region": "pending", "semi": "pending", "final": "pending"},
+  "decisions": {"semi": null, "yuki": null, "final": null},
+  "chapterGoals": {"talk": 0, "practice": 0, "gear": 0},
+  "matchCount": 0,
+  "forceStory": false,
+  "supportUsed": [],
   "lastEffects": [],
-  "log": []
+  "log": [],
+  "ending": null
 }
 ```
-- ペアキーは常に `[id1,id2].sort().join("|")`。`feelings` は全キャラペア×有効軸を軸 initial で初期化し、0〜100 の整数。
-- `locations` の NPC は tick ごとに `hash(seed, tick, charId, "loc") % pool.length`（キャラ別プール）で決定。プレイヤーは初期「部室」、`talk` でのみ変更。プール: minato=`["部室","アリーナ控室","部室","屋上"]`, sena=`["部室","商店街","アリーナ控室","部室"]`, akagi=`["ゲーセン","アリーナ控室","屋上","ゲーセン"]`, kurogane_jr=`["ゲーセン","屋上","アリーナ控室","ゲーセン"]`。`pumpStory` 開始時に現在 tick の配置へ同期する。
-- `lastEffects` は直近イベントの効果記録（`{from,to,axis,delta,before,after}` の配列、上限 20）、`log` は直近イベント要約（`{tick, type, text}` 上限 50）。
 
-### 公開関数
+- `match` は試合中のみ: `{"kind": "region|semi|final", "strategy": "attack|guard|bond", "rounds": 1-3, "round": 0, "scores": [], "support": ["sena_heal"], "rank": null, "power": null, "won": null}`。
+- `bracket` の値は `pending|won|lost`。`decisions` は選択 ID。
+- `feelings` は全キャラペア×有効軸を軸 initial で初期化（0〜100）。
+- `ending` は終了時に `{clear, outcomeTitle, relationTitle, cardId, beatId}`。`getEndingInfo` / `ending` イベントの `{clear, rank, tagline, card, title}` はこの state から導出する（`rank`=勝敗称号、`card`=cardId、`title`=「rank×関係称号」、`tagline`=後日談の要約）。
+- `phase` は UI の表示ヒントで、engine の判断には使わない（UI が更新し、保存にも含める）。`forceStory` は試合後の強制ストーリー消化フラグで、保存対象（true なら次回解決時にストーリーを優先）。
+- `chapter` は 0 で開始し、最初の `resolveTick` が第1章カード（tick 非消費）を返して 1 になる。以後 8 / 16 で 2 / 3 へ進む。
+- `lastEffects` 上限 20、`log` 上限 50（`RULES`）。
+- セーブキーは `part1_sample_game_save_v2`。旧 `part1_sample_game_save_v1` は version 違いとして `ok:false` で無視し、削除・移行しない（既存値は破壊しない）。
+- 別キーの `part1_sample_collection_v1` に `{cards: [], titles: [], clears: 0}` を保存（既存セーブとは独立）。読込は外部入力として厳格に検証し、不正（JSON 不正・型不正・未知 ID・重複・上限超過・負数）は例外を投げず**空コレクションとして扱う**（既存の保存値は破壊しない）。`cards` / `titles` は既知 ID の文字列配列（各上限 100 件・要素 100 文字）、`clears` は 0 以上の整数（上限 10000）。旧 v1 セーブキーは version 違いとして `ok:false` で無視し、破壊しない。
 
-- `createNewGame(data, seed = 1) -> state`: 上記初期状態。locations は tick0 で同期済み。
-- `slotLabel(data, state) -> string`: `data.slots[state.tick % data.slots.length]`。`dayLabel(state, data?)` は `Math.floor(state.tick / slots.length) + 1` を `"N日目"` で返す（`dayLabel(data, state)` に統一）。
-- `getRelationship(state, from, to, axis) -> number`: feelings 参照（欠測は 50）。
-- `pumpStory(data, state) -> {state, event}`: 複製し locations 同期。`finished` なら event=null。`nextBeat` が無ければ event=null。あれば Beat を発火し、effects 適用（romance ゲート含む）・flags を `clears_flags` 除去→`sets_flags` 追加・used/lastFired 更新・`finished |= kind==="ending"`・参加者全ペアの pairHistory 記録（summary は Beat ID と参加者名）・tick+1・log 追加し、event を返す。
-  - `event`: `{type:"story", beatId, kind, title, lines:[{speaker,text,inner?}], effects, place, tick:発火時tick, flagsSet, flagsCleared}`。`lines` の speaker はキャラIDまたは `"narrator"`。`title` は `kind==="ending" ? "エンディング" : kind==="special" ? "特別シーン" : "ストーリー"`（UIが使う）。
-- `needsFinalBattle(state) -> boolean`: `!finished && !finalDone && tick >= 18 && story.flags.includes("決勝戦開始")`。
-- `performAction(data, state, action) -> {state, ok, event?, error?}`:
-  - `action.type`: `"practice" | "rest" | "gear" | "work" | "talk"`。
-  - 複製して現在 tick の locations を同期。不正な type / place 外 / precision 非数値は `ok:false`・`error` を返し、**元 state を変更しない**（返す state は元と等価）。
-  - 成功時は必ず `tick += 1` し、event を返す:
-    - 共通 event: `{type:"action"|"fieldTalk", actionType, title, lines, effects, statChanges:{...}, place, tick:実行時tick, sceneId?, pair?}`。
-    - `practice`: `delta = stats.stamina < 20 ? 3 : 9`、skill=min(100,skill+delta)、stamina=max(0,stamina-12)。statChanges は実変化量。lines はシステムナレーション1行（speaker:"narrator"）。
-    - `rest`: stamina=min(100,stamina+30)。statChanges 実変化量。lines ナレーション1行。
-    - `gear`: 条件 `funds >= 1200 && gearLv < 5`。満たさなければ `ok:false`・state不変。成功で funds-1200、gearLv+1。lines ナレーション1行。statChanges に `funds:-1200, gearLv:+1`。
-    - `work`: `precision` は 0〜100 の有限数（範囲外/非数値は ok:false）。`gain = 700 + Math.round(precision * 8)`。funds += gain、stamina = max(0, stamina-14)。lines ナレーション1行。statChanges に `funds:+gain, stamina:実変化量`。
-    - `talk`: `action.place` が places に無ければ ok:false。locations.player = place。同席 NPC（player 以外）と条件を満たす場面候補を収集し、無ければ `type:"action"`・`sceneId:null` のナレーション（「誰もいない」「会話は生まれなかった」等）で tick+1。候補があれば直近4tickで未使用のものを優先し、`hash(seed, tick, "talk", candidateKey)` で決定的に1件選択。台詞展開・effects 適用（AC-G10）・sets_flag・pairHistory 追加（参加者全ペア）・sceneLastUsed 更新・lastEffects/log 更新・tick+1。event は `type:"fieldTalk"`, `sceneId`, `pair:[playerId, npcId]`（向きは選択した a,b）、`lines`（speaker はキャラID/narrator、`inner` は保持）、`effects`、`statChanges:{}`。
-- `finalBattleResult(data, state, timingScores) -> {power, threshold, won, avgTiming, avgBond}`: `timingScores` は長さ3の 0〜100 の有限数の配列（不正は例外 TypeError/RangeError）。`avgTiming`=平均、`avgBond`=非プレイヤー4人の `(affinity(player,o)+trust(player,o))/2` の平均。`power = Math.round(skill*0.5 + avgTiming*0.3 + gearLv*4 + avgBond*0.2 + (stamina>=20 ? 5 : -5))`、`threshold=60`、`won=power>=60`。
-- `applyFinalBattle(data, state, timingScores) -> {state, event, result}`: `needsFinalBattle` が false でも計算は行うが `ok` フィールドは付けない（UIが前提を保証）。複製し `result` を計算、`finalDone=true`、`tick=Math.max(tick,20)`、勝利なら `story.flags` に external flag `決勝勝利` を追加（重複しない）。event は `{type:"finalBattle", actionType:"final", title:"日本一決定戦", lines:結果ナレーション, effects:[], statChanges:{}, place:locations.player, tick:実行時tick, result}`。`tick` フィールドは更新前の tick でよい。log 追加。
-- `getEndingInfo(data, state) -> {ended, clear, beatId, rank, tagline}`: `ended = state.story.finished`。beatId は used に含まれる ending beat の ID（p1_13_ending_win / p1_14_ending_lose）または null。clear は win なら true、lose なら false、未終了は null。rank は win=`"日本一の新人"`、lose=`"あと一歩"`、未終了=`""`。tagline は win=`"弱小チームの新人が日本一に輝いた！"`、lose=`"決勝の扉は目前で閉じた。次はきっと掴める。"`、未終了=`""`。
-- `moodOf(state, charId) -> string`: `lastEffects` を新しい順に見て、`to===charId || from===charId` の最初の記録の `delta > 0` → `"上機嫌"`、`delta < 0` → `"不機嫌"`、なければ `"穏やか"`（lastEffects は新しい記録を末尾に追加する実装でよいが、moodOf は末尾から探索）。UI の状態ラベル。
-- `serializeState(state) -> string`: `JSON.stringify(state)`。
-- `deserializeState(data, raw) -> {ok, state?}`: `raw` が文字列かオブジェクト。JSON parse、`version===1`、必須キー・型、playerId/キャラ/場所/軸の妥当性、story.flags/used 等の配列、feelings の数値範囲を検証。不正は `{ok:false}` を返し例外を投げない。正常は `{ok:true, state}`（deep clone で返す）。
-- 追加の純関数（テスト補助・UI補助）は公開してよいが、上記シグネチャ・挙動は維持する。
+## RULES（engine.js が公開）
 
-### フィールド会話選択の詳細
+最終キー集合（これが正本。初版の `FINAL_THRESHOLD` は `MATCH_THRESHOLDS.final` に置換され削除）:
+`STAT_MAX`(100) / `PRACTICE_GAIN`(9) / `PRACTICE_GAIN_LOW`(3) / `PRACTICE_LOW_STAMINA`(20) /
+`PRACTICE_STAMINA_COST`(12) / `REST_GAIN`(30) / `GEAR_COST`(1200) / `GEAR_MAX`(5) / `WORK_BASE`(700) /
+`WORK_PER_PRECISION`(8) / `WORK_STAMINA_COST`(14) / `FRESH_WINDOW`(4) / `LOG_MAX`(50) /
+`LAST_EFFECTS_MAX`(20) / `SUPPORT_MIN`(55) / `MATCH_THRESHOLDS`(`{region:40, semi:55, final:60}`) /
+`MATCH_ROUNDS`(`{region:1, semi:2, final:3}`) / `SUPPORT_POWER_BONUS`(6) / `FINAL_WORDS_BONUS`(3) /
+`RANK_S_GAP`(15) / `RANK_A_GAP`(5) / `CHAPTER_COUNT`(3)。
+UI は `RULES` のみ参照し、数値を複製しない。練習メニューの表示名・説明は `game_content.js` が持つ。
 
-- 候補は現在地の同席 NPC ごとに、`[player, npc]` と `[npc, player]` のうち役割条件（a_role/b_role）を満たす向き。両方満たす場合は `[player, npc]` を優先。
-- 条件: primary=affinity の双方向最小値が minPrimary..maxPrimary、places がある場合は現在地を含む、time がある場合は現在スロットを含む、requires_all ⊆ (pairFlags ∪ story.flags)、requires_any は空でない限りいずれか含む、forbids ∩ (pairFlags ∪ story.flags) = ∅、needs_shared_event なら pairHistory が空でない、relationships の各条件を向き付き feelings（欠測50）で評価（min/max 両端含む）、requires_romance_allowed なら `romanceAllowed(a,b)`（両者の romance_interest が相手の gender を許容: "none" false, "any" true, 配列 includes, 文字列一致）が true。
-- c を必要とする場面（c_role がある、または lines/lines_variants に speaker "c" や `{c...}` トークンがある）は、同じ場所にいる a,b 以外の NPC（player を含まない、ID 昇順）から c_role 一致者を探し、いなければ候補外。選ばれた c は台詞置換・effects には使わない（effects は a/b のみ）。
-- 候補キーは `pairKey|sceneId|a,b`。候補が複数なら `hash(seed, tick, "talk", candidateKey) % candidates.length` で選択（簡潔・決定的でよい）。
-- 直近4tick以内に同一ペアキー＋同一 sceneId を使用した候補は fresh でなく、fresh 候補が1件以上あれば fresh のみから選ぶ。
-- 台詞選択: `lines`（非空）＋ `linesVariants`（非空各配列）を選択肢とし、`hash(seed, tick, "lines", sceneId, pairKey) % choices.length` で決定。`by_character` は話者ID一致で本文上書き。置換は長いトークン（`_first` 等）を短い `{a}` 等より先に置換する。
-- `past_event`: needs_shared_event の場合、該当ペアの pairHistory の最新 summary（無ければ空文字）。
-- `sets_flag`: 正準ペアキーの pairFlags に追加（重複なし）。
+## エンジン API（公開・UMD）
 
-### ストーリー条件評価
+- 状態・基礎: `createNewGame(data, content, seed = 1)`, `slotLabel(data, state)`, `dayLabel(data, state)`,
+  `getRelationship(state, from, to, axis)`, `moodOf(state, charId)`, `serializeState(state)`,
+  `deserializeState(data, raw) -> {ok, state?}`（version 2 を厳格検証、不正は例外を投げず ok:false）。
+- 進行: `resolveTick(data, content, state) -> {state, event}`（上の解決順。イベントが無ければ自由行動待ちを返す）,
+  `pumpStory(data, state) -> {state, event}`, `needsMatch(state) -> match kind | null`,
+  `performAction(data, content, state, action) -> {state, ok, event?, error?}`,
+  `chapterGoalsMet(state) -> boolean`, `chapterInfo(state) -> {chapter, title, goals}`。
+- 試合: `startMatch(data, content, state, kind) -> {state, ok, event, error?}`（`needsMatch` の kind のみ）、
+  `chooseStrategy(state, strategy) -> {state, ok, error?}`,
+  `submitTiming(data, state, precision) -> {state, roundEvent}`（0..100 の有限数のみ。スコアは `Math.round(precision)` の整数。範囲外・非数は `ok:false`。ラウンド数は kind 別）,
+  `finishMatch(data, content, state) -> {state, event, result}`（rank・power・won・支持効果の内訳）。
+- 決断: `chooseDecision(data, content, state, decisionId, optionId) -> {state, event, ok, error?}`。
+- コレクション: `parseCollection(raw)`, `mergeCollection(collection, ending)`, `serializeCollection(collection)`
+  （上記エンディング節の契約）。
+- 終了: `getEndingInfo(data, content, state, collection) -> {ended, clear, rank, tagline, card, title}`,
+  `epilogueFor(data, content, state, collection) -> card`。
+- すべて入力を破壊せず新 state を返す。失敗は `ok:false`（または例外は引数型のみ）。
 
-`data.story.beats` の `when` を評価する。コンテキストは flags=story.flags、place=locations.player、participants_here=player と同じ場所の全キャラ集合、time_label=slotLabel、tick、feelings。対応キー: `flags_all`（全て含む）、`flags_any`（いずれか）、`forbids`（どれも含まない）、`place_any_of`（place ∈ 配列）、`time_any_of`、`all_participants_here`（beat.participants ⊆ participants_here の真偽が値と一致）、`relationship`（from/to をキャラIDとして feelings の axis を min/max 両端含みで判定; 欠測は50、a/b トークンは participants の先頭/2番目）、`min_tick`、`last_event_kind`（実装簡略化の場合は未使用として扱うが、条件に存在したら直前イベント種別で判定）。未知キーは無視せず条件不成立とする。
+### イベント型（`event.type` と主フィールド）
 
-## UI 設計（`main.js` / `styles.css` / `index.html`）
+| type | 主フィールド |
+|---|---|
+| `story` | `beatId, kind, title, lines, effects, place, tick, flagsSet, flagsCleared` |
+| `fieldTalk` | `sceneId, pair, lines, effects, place, tick, actionType:"talk", title` |
+| `action` | `actionType, title, lines, effects, statChanges, place, tick` |
+| `match` | `stage:"start|round|result", kind, strategy?, round?, scores?, power?, threshold?, rank?, won?, supports?` |
+| `chapter` | `chapter, title, text` |
+| `decision` | `decisionId, optionId, title, lines, effects` |
+| `ending` | `clear, rank, tagline, card, title` |
 
-- 単一HTML（`dist/part1_japan1.html`）と同じソースを開発用 `index.html` で提供。外部CDN・画像・フォント読み込みなし（絵文字・CSSグラデーション・SVGインラインのみ）。
-- 画面:
-  1. **タイトル画面**: 作品名「鉄屑の戦記 第1部 日本一編」、サブタイトル「scenario-engine サンプルゲーム」、説明（日常で仲間と過ごし、選択と関係値が決勝へ効く）、「はじめから」「つづきから」（セーブがある時のみ有効）、操作説明。
-  2. **メイン画面**:
-     - ヘッダ: 日付・時間帯（例 `1日目 午前`）、現在地、目標表示（決勝まで/エンディング）、「タイトルへ」ボタン。
-     - キャラステージ: 4 NPC のカード（名前・役割・現在地バッジ・moodOf の状態ラベル・3軸の関係バー（player→相手 と 相手→player の数値を併記））。プレイヤーの場所にいるキャラは強調。
-     - ステータス: 実力/体力/資金/機体Lv をバー・数値で表示。
-     - アクションパネル: 「行動を選ぶ」→ 練習 / バイト / 休む / 整備（資金不足・Lv5時は disabled と理由）/ 交流（場所選択を開く）。決勝戦条件を満たす時は行動の代わりに「日本一決定戦へ」ボタン。
-     - 場所選択: 5場所ボタン、現在の同席 NPC 名を表示。
-     - タイムライン: 直近の出来事と関係値変化の要約、NPC の移動ティッカー（薄め表示）。最新行はアニメーション。
-     - 背景アクセント色はプレイヤー現在地に連動（部室=橙/アリーナ控室=赤/ゲーセン=紫/屋上=青/商店街=緑）。
-  3. **会話オーバーレイ**: タイトル・場所、台詞を1行ずつクリック/「次へ」/Enter で追加表示（チャット風バブル、narrator は中央、inner は斜体の心の声表示）。最後に「閉じる」。effects の変化サマリー（例: ハヤト→ミナト 信頼 +2）を表示。閉じたら自動で次の `pumpStory` ループへ。
-  4. **タイミングミニゲーム**（バイト・決勝共通の部品）: ゲージが左右に往復し、「ストップ」クリック/ボタンで中心からの距離から精度 0..100 を算出。バイトは1回、「決勝戦」は3回（ラウンド表示、対戦相手・予想 power 表示）。requestAnimationFrame を使用し、テストしやすいよう `data-*` 属性・主要ボタン id を付ける。決勝終了で `applyFinalBattle` → 結果表示 → `pumpStory`。
-  5. **エンディング画面**: `getEndingInfo` で CLEAR「日本一の新人」/ ENDING「あと一歩」を大きく表示、最終ステータス・関係値サマリー、「もう一度あそぶ」「タイトルへ」。
-- セーブ: 状態変化後（ストーリー・行動・決勝・エンディング）に `localStorage` キー `part1_sample_game_save_v1` へ `serializeState` を保存。タイトル「つづきから」は `deserializeState` 成功時のみ再開。新規開始時は上書き。破損セーブは黙って無視（ボタン無効）。
-- デバッグ補助: `window.PART1_SAMPLE_APP = { getState, data, engine }` を公開（E2E・手動検証用。ゲーム進行には影響しない）。
-- アクセシビリティ: 全操作ボタンにテキスト、`aria-live` をタイムラインに、`role="dialog"` をオーバーレイに、フォーカス可能なボタン、キーボード Enter/Space で会話送り。
-- モバイル幅（<= 720px）で1カラムに折り返すレスポンシブ。
+`lines` は `{speaker, text, inner?}`（speaker はキャラIDか `"narrator"`）。イベントは UI が表示に必要な最小限を持ち、状態更新はすべて engine が行う。
+
+## 試合の計算
+
+- ラウンド数: 地区予選 1 / 準決勝 2 / 決勝 3（`RULES.MATCH_ROUNDS`）。各ラウンドのスコアはタイミング精度 0..100 の整数。
+- `avgTiming` = 全ラウンドの平均（小数可）、`avgBond` = 非プレイヤー4人の `(affinity(player,o) + trust(player,o)) / 2` の平均（小数可）。
+- サポートの適用順（`finishMatch` 内で固定）:
+  1. `minato_command`: 各スコアを `max(score, 50)` に補正。
+  2. `sena_heal`: 補正後の最小スコア（同値なら最初）を、補正後の全スコア平均を `Math.round` した値で置換。
+  3. `power` を計算（下記）。
+  4. `akagi_spirit`（決勝のみ）: power に +6。
+- `power = Math.round(skill * 0.5 + avgTiming * 0.3 + gearLv * 4 + bondTerm + staminaMod + strategyMod)`。
+  - `bondTerm = avgBond * 0.2 * (strategy === "bond" ? 1.5 : 1)`（連携作戦は絆の寄与を 50% 増）。
+  - `staminaMod` = 体力 >= 20 ? 5 : -5。
+  - `strategyMod`: attack +3 / guard -5 / bond 0。
+  - `avgTiming` はサポート補正後・丸め前の平均を使う。
+- しきい値（`RULES.MATCH_THRESHOLDS`）: region 40 / semi 55 / final 60。
+- 判定とブラケット:
+
+| 試合 | `result.won`（表示） | 進行 | `bracket` | `rank` | 追加効果 |
+|---|---|---|---|---|---|
+| region | `power >= 40` | **常に保証** | `"won"` | 表示しない | チュートリアル文言 |
+| semi | `power >= 55` | **常に保証**（p1_06 の勝利固定に合わせる） | `"won"` | S/A/B | 赤城 affinity/trust: S +2/+3、A +1/+2、B +0/+1 |
+| final | `power >= 60` | 勝敗で分岐 | `won ? "won" : "lost"` | S/A/B | 勝利で external flag `決勝勝利`。敗北は p1_11 へ |
+
+- `rank`（semi/final）: `power - threshold >= 15` → S、`>= 5` → A、それ未満 → B。`result` は `{power, threshold, rank, won, supports: [{id, name, detail}], avgTiming, avgBond}` を持つ。
+- サポートは各試合で最大4種まで同時発動でき、`supportUsed` に試合ごとに追記する。`akagi_spirit` は決勝のみ数値効果を持つ（他試合では内訳に表示しない）。
+
+## サポート（関係値 55 以上で試合ごとに1回ずつ）
+
+| ID | キャラ | 軸 | 効果 |
+|---|---|---|---|
+| `minato_command` | ミナト | trust | 采配: 各ラウンドのスコアを 50 未満から 50 へ底上げ（結果表示に「采配」） |
+| `sena_heal` | ユキ | affinity | 手当て: 最低スコア1つを平均値で置換 |
+| `akagi_spirit` | 赤城 | affinity | 気合: 決勝 power +6 |
+| `kurogane_analyze` | レン | trust | 解析: ゲージ速度 -10% |
+
+- 判定は `player → 相手` の該当軸値で `>= 55`（54 は非発動、`RULES.SUPPORT_MIN`）。どのサポートが使えるかは `finishMatch` の内訳に出る。`supportUsed` に記録。`akagi_spirit` は決勝のみ。
+
+## 決断（選択の意味）
+
+| ID | 時点 | 選択肢（optionId） | 効果（player→相手） |
+|---|---|---|---|
+| `semi` | 準決勝前 | `cheer` 激励 / `provoke` 挑発 / `silent` 無言 | cheer: 赤城 affinity+3・trust+2 / provoke: affinity+1・trust+3 / silent: trust+1 |
+| `yuki` | Day4 夜 | `honest` 本音を話す / `dodge` ごまかす | honest: ユキ affinity+4・romance+3・フラグ `ユキに本音` / dodge: affinity-2 |
+| `final` | 決勝前 | `minato` / `yuki` / `akagi` / `kurogane` の言葉を持つ | 決勝 power +3（`RULES.FINAL_WORDS_BONUS`）・導入台詞。選んだ相手は関係スコア比較に +20 のボーナス（後日談・称号の優先。同点規則より前に適用） |
+
+- 各決断は1回のみ（`decisions` に optionId を記録し、再選択は `ok:false`）。効果は clamp 0..100。
+- 選択の要求は `resolveTick` が `decision` イベント（`{type:"decision", decisionId, title, prompt, options:[{id,label}]}`、tick 非消費）で通知する: `semi` は準決勝の予定 tick 到達時、`yuki` は tick 15 以降の最初の解決時、`final` は決勝開始直前。選択後は次の解決で試合へ進む。
+
+## エンディング・周回
+
+- 基盤の p1_13（勝利）/ p1_14（敗北）発火後にエピローグカードを表示する。
+- **関係スコア**: 非プレイヤー4人それぞれの `player→相手` の `affinity + trust + romance`。決断 `final` で選んだ相手には +20 を加算して比較する。同点は `trust` が高い方、さらに同点なら `data.characters` の順。全員が初期値（軸 initial の合計）から変化していなければ「なし」カード。
+- カード ID: `epi_minato` / `epi_sena` / `epi_sena_romance`（ユキの romance >= 60 かつ `ユキに本音`）/ `epi_akagi` / `epi_kurogane` / `epi_none`。カードは「勝敗タイトル（日本一の新人／あと一歩）」と後日談本文を持つ。
+- **称号**: `{勝敗称号}×{関係称号}`（例「日本一の新人・信頼の監督」）。関係称号はカード ID から決まる。
+- **コレクション API**（純関数）: `parseCollection(raw: string | null) -> {cards, titles, clears}`（不正は空。上記検証規則）、`mergeCollection(collection, ending) -> {collection, newCard, newTitle}`、`serializeCollection(collection) -> string`。UI が `part1_sample_collection_v1` を読み書きする。
+- **回収率** = `cards` のうち重複を除いた数 / `content.epilogues` の総カード数（`epi_none` を含む。%・整数切り捨て）。表示は UI（`main.js`）が計算し、engine はコレクションの検証・統合・直列化のみを担う。`mergeCollection` の `clears` は `ending.clear === true` のときだけ加算する（敗北ではカード/称号のみ追加）。
+- コレクションに既にカードがある相手は、2周目に後日談へ隠し台詞を1行追加する（`epilogueFor(data, content, state, collection)` が参照）。
+
+## UI（main.js / styles.css / index.html）
+
+- **フェーズ**: `data-phase="morning|action|dialogue|match|night|ending"` をアプリ要素に付ける。
+  朝ボード（今日の固定イベント・同席予報・目標）→ 自由行動 → 会話 → 試合 → 夜の振り返り、の順。
+- **舞台（stage）**: 上部に 16:9。CSS グラデーション＋インライン SVG の多層（空・遠景・中景・床・前景）。
+  - 場所5種（部室=棚/ホワイトボード/ソファ、アリーナ控室=ロッカー/モニタ/スポットライト、ゲーセン=ネオン筐体、
+    屋上=フェンス/夕空、商店街=提灯/看板）。
+  - 時間帯4種で空・光源色・影を変える（午前=淡青、午後=白、夕方=橙、夜=紺＋灯り＋星）。
+  - NPC は立ち位置スロット（左/中央/右）にスタンドアップ（SVG バスト＋アクセント色、mood で眉/口差分）。
+    NPC は `<button>` で直接クリック → その場で交流（talk）。同席でない NPC は表示しない。
+  - 場所移動は暗転ワイプ＋クロスフェード、キャラはスライドイン。`prefers-reduced-motion` では即時。
+- **ミニマップ**: 5場所のノードを SVG で表示。行き先クリックで移動（交流）。ノードに同席者の頭文字。
+- **行動パネル**: 練習（3メニュー）、バイト、休む、整備、ミニマップ。`RULES` から数値を参照。
+- **会話ドック**: 舞台下部にドッキング。タイプライター（約20ms/字、句読点で小休止）。クリック/Enter で全文→次へ。
+  narrator は中央、inner は斜体の心の声、話者は色付きバブル＋名前。effects の差分をフローティング表示。
+- **関係値ダッシュボード**: 軸タブで切替、向き付きバー（あなた→相手 / 相手→あなた）。
+- **手触り**: バー幅遷移 0.5s、数値フローティング、成功キラキラ・失敗シェイク（CSS）、決勝勝利で紙吹雪。
+  効果音は Web Audio 合成（クリック 60ms 矩形波、成功2音上昇、失敗下降、関係上昇は鈴）。ミュートトグル。
+  ユーザー操作起点で `AudioContext.resume()`。BGM はなし。
+- **試合画面**: ブラケット（3枠）、相手機体ビジュアル（SVG）と自機、ラウンド表示、作戦選択、タイミングゲージ、
+  結果内訳（power / threshold / rank / 発動サポート）。
+- **タイトル**: 舞台背景を流用した一枚絵風。「はじめから」「つづきから」、回収率、遊び方。
+- **エンディング**: CLEAR/ENDING 見出し、称号、後日談カード、最終ステータス・関係サマリー、回収帳、「もう一度」「タイトルへ」。
+- **キーボード**: Enter/Space で会話送り・ゲージ停止、数字キーで行動、Esc でタイトル確認。フォーカスリング常時表示。
+- **レスポンシブ**: <=720px で舞台→行動→タブ（仲間/ログ/ステータス）の1カラム。ボタンは 44px 以上。
+- **デバッグ**: `window.PART1_SAMPLE_APP = { getState, data, engine, content }`。
+- **機械可読な UI 契約**（dom_wiring テストの対象）: `#app` の `data-phase`（5種以上）、`#stage` の `data-place` / `data-slot`、`#btn-mute` の `aria-pressed`、試合内訳 `#match-power` / `#match-threshold` / `#match-rank` / `#match-supports`、ミニマップの各ノード `[data-place]`、主要ボタンはクラス `.btn` で CSS `min-height: 44px`。
+
+## コンテンツ（game_content.js）
+
+`globalThis.PART1_GAME_CONTENT`（UMD 風）に、基盤データを変更せずゲーム層の台詞・テキストを持つ。契約:
+
+```js
+{
+  chapters: { "1": {title, text}, "2": {...}, "3": {...} },
+  practice: { suguri: {name, desc}, renkei: {name, desc}, chousei: {name, desc} },
+  actions: { practice: "練習", work: "バイト", rest: "休む", gear: "整備", talk: "交流", final: "決勝" },
+  places: { "部室": {name, desc}, /* 5場所 */ },
+  slots: { "午前": "...", "午後": "...", "夕方": "...", "夜": "..." },
+  matches: {
+    region: { title, intro, tips: [string], strategy: {attack, guard, bond}, roundLines: [string],
+              resultWin: [string], resultLose: [string] },
+    semi:   { ... 同形 ... },
+    final:  { ... 同形 ... }
+  },
+  decisions: {
+    semi:  { title, prompt, options: { cheer: {label, lines:[string]}, provoke: {...}, silent: {...} } },
+    yuki:  { title, prompt, options: { honest: {...}, dodge: {...} } },
+    final: { title, prompt, options: { minato: {...}, yuki: {...}, akagi: {...}, kurogane: {...} } }
+  },
+  epilogues: { epi_minato: {title, text, hidden}, epi_sena: {...}, epi_sena_romance: {...},
+               epi_akagi: {...}, epi_kurogane: {...}, epi_none: {...} },
+  titles: { win: "日本一の新人", lose: "あと一歩",
+            relation: { epi_minato: "信頼の監督", epi_sena: "隣で支えた人", epi_sena_romance: "恋も勝ち取った日本一",
+                        epi_akagi: "越えた赤城", epi_kurogane: "認め合ったレン", epi_none: "新しい予選の紙" } },
+  ui: { stats: {skill, stamina, funds, gearLv}, axes: {affinity, trust, romance}, logTypes: {...} }
+}
+```
+
+- engine は `content.epilogues`（回収率の分母・既知 ID）と `content.titles`（称号）だけを参照し、表示用テキストは UI が引く。
+- すべて静的文字列で、実行時生成はしない。`</script>` / `</style` を含めない。
+
 
 ## テスト方針（独立テスト担当が契約から作成）
 
-- Python `tests/test_sample_game_export.py`: export schema/件数/決定性/JSON往復、`to_js_module` 識別子検証・出力形式、build_single_html のインライン化・外部参照除去・欠落エラー、スクリプト実行で再現。既存 `tests/test_part1_data.py` の制約を壊さない。
-- Node `sample_game/part1_japan1/tests/engine.test.cjs`（`node:test` + `assert/strict`）: AC-G4〜G13 の純関数（初期状態、story発火順・cooldown/once・両エンディング、日常行動境界、NPC配置決定性、フィールド会話条件・向き・c・relationships・romanceゲート・shared event・fresh優先、effects clamp/floor/romance gate、台詞展開/by_character、決勝式の境界・勝敗、save/load 正常・不正）。`game_data.js` を require して実データで表明。UI DOM はブラウザ実操作で補完。
-- Node `sample_game/part1_japan1/tests/dom_wiring.test.cjs`: `main.js` の `#id` 参照がすべて `index.html` に存在すること（動的生成 ID は根拠コメント付きで除外）、単一HTMLビルド用の exact タグ4つ、`</script>` / `</style` 文字列の不在、外部 URL の不在を静的に監査する（実ブラウザ操作の代替ではなく補完）。
-- Python から Node テストを呼ぶ統合テスト（`tests/test_part1_sample_game_engine.py`）を入れ、`verify.ps1` で engine / dom_wiring 両方の Node テスト失敗が検出されるようにする（parametrize で独立実行、失敗を握り潰さない）。Node が無い環境では明示メッセージで失敗する（この環境では Node 実行を必須とする）。
-- ブラウザ実操作（進行役が実施）: ローカルサーバーで開き、タイトル→はじめから→会話送り→日常行動→場所交流→会話→セーブ→リロード→つづきから→（デバッグ/状態注入で決勝画面）→ミニゲーム→エンディングの結線を実クリックで確認し、スクリーンショットとコンソールエラーなしを確認。単一HTML（`dist/part1_japan1.html`）でも起動確認。
+- Node `engine.test.cjs`: 初期状態 v2、tick 解決順（試合→ストーリー→自由行動）、章ディレクター、Beat 条件/once/cooldown/種別順、試合の開始・作戦・ラウンド・power の しきい値境界（59/60、40/55）、rank、サポート 54/55 境界と各効果、準決勝は進行保証・決勝は勝敗、決断の効果、エピローグ・称号・コレクション永続化、save/load の version 2 境界・不正拒否、決定性、入力非破壊。
+- Node `dom_wiring.test.cjs`: `main.js` の `#id` 参照が `index.html` に存在、`data-phase` 5種以上、exact タグ5つ、`</script>`/`</style` 不在、外部 URL 不在、allowed[] に sample_game_export 抑止なし。
+- Python `test_sample_game_export.py`: export/build（5ファイルインライン化含む）の既存表明を維持・更新。`game_content.js` の存在。
+- Python `test_part1_sample_game_engine.py`: 両 Node テストを parametrize 実行。
+- 実ブラウザ: タイトル→はじめから→朝ボード→行動→舞台移動→NPC クリック会話→試合（作戦→3R）→エンディング→セーブ/コンティニューを実クリックし、コンソールエラー0・場面切替・4時間帯の区別を確認。
+- **初版から維持する契約**（engine テストに残す）: フィールド会話の条件評価（帯域・場所・時間・requires_all/any/forbids・a/b/c 役割と向き・relationships の向き付き min/max・requires_romance_allowed・needs_shared_event・fresh 4tick）、effects の適用規則（primary/secondary・floor/2・romance ゲート・0..100 clamp）、台詞のプレースホルダ展開と by_character / inner。
+- **AC → 主テスト**の対応（新規分）: AC-G20=進行解決順と終了到達、AC-G21=章カードと目標、AC-G22=試合のしきい値・rank・進行保証、AC-G23=サポート 54/55、AC-G24=決断の数値効果、AC-G25=後日談・称号・コレクション、AC-G26=場面データ属性（静的）、AC-G27=会話状態（静的/実ブラウザ）、AC-G28=効果音/ミュート・reduced-motion（静的/実ブラウザ）、AC-G29=試合内訳 id、AC-G30=data-phase、AC-G31=基盤 diff ゼロと既存テスト、AC-G32=save/load 境界、AC-G33=実ブラウザ。
+- **AC-G31 の「すべて利用」の測定**: export の `scenes` の ID 集合が `data/part1_dialogue.json` の全場面 ID と一致し、`story.beats` の ID 集合が `data/part1_story.json` の全 Beat ID と一致する（未知・欠落なし）。ゲームの選択経路が場面を恒久的に除外しないこと（無効軸・データ不正による警告対象がない）をテストで表明する。全 ID の実プレイ到達は確率のため求めない。
 
 ## リスク
 
-- 既存3Dゲーム基盤とは別成果物（サンプル）であり、3D戦闘は簡易タイミングミニゲームで代替する。
-- ブラウザ実操作の自動化は進行役の手動確認に依存するため、DOM の主要 id / `data-*` と `window.PART1_SAMPLE_APP` を安定させる。
-- `hash` ベースの乱数は Python の `random.Random` と一致しない（ゲーム側は独自の決定的進行で、シミュレータの数値正本ではなくサンプルとしての一貫性を優先）。
+- UI とエンジンの結合面が広い。イベント型と公開 API を本設計で固定し、実装を「エンジン」「UI」「コンテンツ」に分離する。
+- 試合のバランス（しきい値・サポート）は実測で調整する。境界はテストで固定し、数値は `RULES` に集約する。
+- 舞台の SVG 表現は外部画像を使わないため、作り込みの上限がある。時間帯×場所の組合せを CSS 変数で一貫させる。
+- ブラウザ実操作の自動化は依存追加の人間ゲートのため、静的 DOM 監査＋エージェント/手動の実ブラウザ検証で補完する。
+
+
