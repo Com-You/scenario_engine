@@ -11,8 +11,18 @@
   const YUKI_DECISION_TICK = 15;
   const FINAL_START_FLAG = "決勝戦開始";
   const FINAL_WIN_FLAG = "決勝勝利";
-  const ROMANCE_CARD_MIN = 60;
+  const ROMANCE_CARD_MIN = 40;
   const FINAL_CARD_BONUS = 20;
+  const NONE_CARD_MAX_SCORE = 130;
+  const GAUGE_ANALYZE_FACTOR = 1.1;
+  const SAVE_RAW_MAX_BYTES = 256 * 1024;
+  const SCENE_LAST_USED_MAX_KEYS = 1000;
+  const PAIR_HISTORY_MAX_KEYS = 10;
+  const STORY_LAST_FIRED_MAX_KEYS = 100;
+  const PAIR_HISTORY_ENTRIES_MAX = 500;
+  const PAIR_FLAGS_MAX = 100;
+  const FLAG_TEXT_MAX = 200;
+  const SUMMARY_TEXT_MAX = 500;
 
   const RULES = Object.freeze({
     STAT_MAX: 100,
@@ -36,7 +46,13 @@
     FINAL_WORDS_BONUS: 3,
     RANK_S_GAP: 15,
     RANK_A_GAP: 5,
-    CHAPTER_COUNT: 3
+    CHAPTER_COUNT: 3,
+    RENKEI_AFFINITY: 2,
+    RENKEI_TRUST: 2,
+    RENKEI_STAMINA_COST: 8,
+    CHOUSEI_STAMINA_GAIN: 12,
+    CHOUSEI_SKILL_GAIN: 2,
+    GAUGE_PERIOD_MS: 1600
   });
 
   const KIND_ORDER = Object.freeze({ ending: 0, special: 1, fixed: 2 });
@@ -148,6 +164,30 @@
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
+  }
+
+  function utf8ByteLength(text) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text).length;
+    let bytes = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code < 0x80) {
+        bytes += 1;
+      } else if (code < 0x800) {
+        bytes += 2;
+      } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        const low = text.charCodeAt(i + 1);
+        if (low >= 0xdc00 && low <= 0xdfff) {
+          bytes += 4;
+          i += 1;
+        } else {
+          bytes += 3;
+        }
+      } else {
+        bytes += 3;
+      }
+    }
+    return bytes;
   }
 
   function isObj(value) {
@@ -277,7 +317,22 @@
     return state;
   }
 
+  function firstNpcAt(state, data, playerId, place) {
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      if (c.id === playerId) continue;
+      if (isObj(state.locations) && state.locations[c.id] === place) return c.id;
+    }
+    return null;
+  }
+
   function applyEffect(data, state, fromId, toId, axis, rawDelta, records) {
+    if (typeof fromId !== "string" || typeof toId !== "string" || fromId === toId) return null;
+    if (typeof axis !== "string") return null;
+    const chars = characterMap(data);
+    if (!chars[fromId] || !chars[toId]) return null;
+    if (axisKeySet(data)[axis] !== true) return null;
     let delta = toInt(rawDelta);
     if (axis === "romance" && delta !== 0 && !romanceAllowedData(data, fromId, toId)) {
       delta = 0;
@@ -476,14 +531,34 @@
     return "穏やか";
   }
 
+  function trimMapCopy(map, maxKeys) {
+    if (!isObj(map)) return map;
+    const keys = Object.keys(map);
+    if (keys.length <= maxKeys) return map;
+    const out = {};
+    for (const key of keys.slice(keys.length - maxKeys)) out[key] = map[key];
+    return out;
+  }
+
   /**
-   * 状態を JSON 文字列へシリアライズする。
+   * 状態を JSON 文字列へシリアライズする（保存上限を超えるキーは切り詰める）。
    *
    * @param {object} state ゲーム状態。
    * @returns {string} JSON 文字列。
    */
   function serializeState(state) {
-    return JSON.stringify(state);
+    if (!isObj(state)) return JSON.stringify(state);
+    const out = {};
+    for (const key of Object.keys(state)) out[key] = state[key];
+    out.sceneLastUsed = trimMapCopy(state.sceneLastUsed, SCENE_LAST_USED_MAX_KEYS);
+    out.pairHistory = trimMapCopy(state.pairHistory, PAIR_HISTORY_MAX_KEYS);
+    if (isObj(state.story)) {
+      const story = {};
+      for (const key of Object.keys(state.story)) story[key] = state.story[key];
+      story.lastFired = trimMapCopy(state.story.lastFired, STORY_LAST_FIRED_MAX_KEYS);
+      out.story = story;
+    }
+    return JSON.stringify(out);
   }
 
   function isBoundedStringArray(value, maxLength, maxItemLength) {
@@ -612,6 +687,7 @@
     }
 
     if (!isObj(raw.pairHistory)) return null;
+    if (Object.keys(raw.pairHistory).length > PAIR_HISTORY_MAX_KEYS) return null;
     for (const key of Object.keys(raw.pairHistory)) {
       if (!validatePairKey(key, charSet)) return null;
       const entries = raw.pairHistory[key];
@@ -625,6 +701,7 @@
     }
 
     if (!isObj(raw.sceneLastUsed)) return null;
+    if (Object.keys(raw.sceneLastUsed).length > SCENE_LAST_USED_MAX_KEYS) return null;
     for (const key of Object.keys(raw.sceneLastUsed)) {
       const parts = key.split("|");
       if (parts.length !== 3) return null;
@@ -643,6 +720,7 @@
     if (!isBoundedStringArray(story.flags, 500, 200)) return null;
     if (!isBoundedStringArray(story.used, 500, 200)) return null;
     if (!isObj(story.lastFired)) return null;
+    if (Object.keys(story.lastFired).length > STORY_LAST_FIRED_MAX_KEYS) return null;
     for (const key of Object.keys(story.lastFired)) {
       if (key.length === 0 || key.length > 200) return null;
       const value = story.lastFired[key];
@@ -728,6 +806,7 @@
     try {
       let parsed;
       if (typeof raw === "string") {
+        if (utf8ByteLength(raw) > SAVE_RAW_MAX_BYTES) return { ok: false };
         try {
           parsed = JSON.parse(raw);
         } catch (err) {
@@ -899,17 +978,25 @@
     return "ストーリー";
   }
 
-  function recordParticipantsHistory(state, participants, tick, place, summary) {
+  function recordParticipantsHistory(data, state, participants, tick, place, summary) {
+    const chars = characterMap(data);
     const ids = [];
     for (const p of participants) {
-      if (typeof p === "string" && ids.indexOf(p) === -1) ids.push(p);
+      if (typeof p !== "string") continue;
+      if (!chars[p]) continue;
+      if (ids.indexOf(p) === -1) ids.push(p);
     }
     if (!isObj(state.pairHistory)) state.pairHistory = {};
+    const text = String(summary).slice(0, SUMMARY_TEXT_MAX);
     for (let i = 0; i < ids.length; i += 1) {
       for (let j = i + 1; j < ids.length; j += 1) {
         const key = pairKey(ids[i], ids[j]);
         if (!Array.isArray(state.pairHistory[key])) state.pairHistory[key] = [];
-        state.pairHistory[key].push({ tick: tick, place: place, summary: summary });
+        const entries = state.pairHistory[key];
+        entries.push({ tick: tick, place: place, summary: text });
+        if (entries.length > PAIR_HISTORY_ENTRIES_MAX) {
+          entries.splice(0, entries.length - PAIR_HISTORY_ENTRIES_MAX);
+        }
       }
     }
   }
@@ -964,7 +1051,7 @@
     const participants = Array.isArray(beat.participants) ? beat.participants : [];
     const chars = characterMap(data);
     const names = participants.map((id) => characterName(chars, id)).join("、");
-    recordParticipantsHistory(next, participants, fireTick, place, beat.id + "（" + names + "）");
+    recordParticipantsHistory(data, next, participants, fireTick, place, beat.id + "（" + names + "）");
 
     const title = storyTitle(beat.kind);
     const rawLines = Array.isArray(beat.lines) ? beat.lines : [];
@@ -981,7 +1068,8 @@
     }
 
     pushLastEffects(next, applied);
-    next.tick = fireTick + 1;
+    next.tick = Math.min(TICK_LIMIT, fireTick + 1);
+    syncLocations(data, next);
     pushLog(next, fireTick, "story", title + ": " + beat.id);
     if (beat.kind === "ending") {
       next.ending = buildEnding(data, content, next, beat.id);
@@ -1236,9 +1324,11 @@
   function finishMatch(data, content, state) {
     const base = clone(state);
     const m = base.match;
-    if (!isObj(m)) return { state: base, event: null, result: null };
+    if (!isObj(m)) {
+      return { state: base, ok: false, event: null, result: null, error: "試合中ではありません" };
+    }
     if (!m.strategy || !Array.isArray(m.scores) || m.scores.length !== m.rounds) {
-      return { state: base, event: null, result: null };
+      return { state: base, ok: false, event: null, result: null, error: "試合が完了していません" };
     }
     const kind = m.kind;
     const chars = characterMap(data);
@@ -1278,7 +1368,7 @@
     const stamina = isFiniteNumber(stats.stamina) ? stats.stamina : 0;
     const gearLv = isFiniteNumber(stats.gearLv) ? stats.gearLv : 0;
     const strategyMod = m.strategy === "attack" ? 3 : m.strategy === "guard" ? -5 : 0;
-    const bondTerm = avgBond * 0.2 * (m.strategy === "bond" ? 1.5 : 1);
+    const bondTerm = avgBond * 0.3 * (m.strategy === "bond" ? 1.5 : 1);
     let power = Math.round(
       skill * 0.5 +
         avgTiming * 0.3 +
@@ -1336,6 +1426,7 @@
     pushLastEffects(base, applied);
     base.forceStory = true;
     base.tick = Math.min(TICK_LIMIT, eventTick + 1);
+    syncLocations(data, base);
     const text =
       matchLabel(kind) +
       " 結果: power " +
@@ -1367,7 +1458,7 @@
       won: won,
       supports: result.supports
     };
-    return { state: base, event: event, result: result };
+    return { state: base, ok: true, event: event, result: result };
   }
 
   function relationCard(data, state) {
@@ -1380,26 +1471,29 @@
         : null;
     const candidates = [];
     let anyChanged = false;
+    let maxScore = -Infinity;
     let order = 0;
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
       let rawScore = 0;
-      let initialScore = 0;
       let trust = 0;
+      let changed = false;
       for (const ax of axes) {
         if (!isObj(ax) || typeof ax.key !== "string") continue;
         const value = getRelationship(state, playerId, c.id, ax.key);
         const initial = isFiniteNumber(ax.initial) ? ax.initial : 50;
         rawScore += value;
-        initialScore += initial;
+        if (value !== initial) changed = true;
         if (ax.key === "trust") trust = value;
       }
-      if (rawScore !== initialScore) anyChanged = true;
+      if (changed) anyChanged = true;
       const score = rawScore + (finalChoice === c.id ? FINAL_CARD_BONUS : 0);
+      if (score > maxScore) maxScore = score;
       candidates.push({ id: c.id, score: score, trust: trust, order: order });
       order += 1;
     }
-    if (!anyChanged || candidates.length === 0) return "epi_none";
+    if (candidates.length === 0) return "epi_none";
+    if (!anyChanged || maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
     candidates.sort((x, y) => {
       if (x.score !== y.score) return y.score - x.score;
       if (x.trust !== y.trust) return y.trust - x.trust;
@@ -1541,6 +1635,41 @@
     return { cards: [], titles: [], clears: 0 };
   }
 
+  function parseCollectionStrict(raw) {
+    if (typeof raw !== "string") return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return null;
+    }
+    if (!isObj(parsed)) return null;
+    const cards = parsed.cards;
+    const titles = parsed.titles;
+    const clears = parsed.clears;
+    if (!Array.isArray(cards) || cards.length > 100) return null;
+    if (!Array.isArray(titles) || titles.length > 100) return null;
+    if (!isInt(clears) || clears < 0 || clears > 10000) return null;
+    const cardSeen = {};
+    for (const card of cards) {
+      if (typeof card !== "string" || card.length === 0 || card.length > 100) {
+        return null;
+      }
+      if (CARD_ID_SET[card] !== true) return null;
+      if (cardSeen[card]) return null;
+      cardSeen[card] = true;
+    }
+    const titleSeen = {};
+    for (const title of titles) {
+      if (typeof title !== "string" || title.length === 0 || title.length > 100) {
+        return null;
+      }
+      if (titleSeen[title]) return null;
+      titleSeen[title] = true;
+    }
+    return { cards: cards.slice(), titles: titles.slice(), clears: clears };
+  }
+
   /**
    * コレクションの保存文字列を検証して復元する（不正は空コレクション）。
    *
@@ -1548,38 +1677,25 @@
    * @returns {{cards: string[], titles: string[], clears: number}} コレクション。
    */
   function parseCollection(raw) {
-    if (typeof raw !== "string") return emptyCollection();
-    let parsed;
+    return parseCollectionStrict(raw) || emptyCollection();
+  }
+
+  /**
+   * コレクションの保存文字列が厳格検証を通るかを例外なしで判定する。
+   *
+   * @param {(string|null)} raw 保存文字列。
+   * @returns {boolean} 妥当なら true。
+   */
+  function isValidCollection(raw) {
+    return parseCollectionStrict(raw) !== null;
+  }
+
+  function collectionToRaw(collection) {
     try {
-      parsed = JSON.parse(raw);
+      return JSON.stringify(collection === undefined ? null : collection);
     } catch (err) {
-      return emptyCollection();
+      return null;
     }
-    if (!isObj(parsed)) return emptyCollection();
-    const cards = parsed.cards;
-    const titles = parsed.titles;
-    const clears = parsed.clears;
-    if (!Array.isArray(cards) || cards.length > 100) return emptyCollection();
-    if (!Array.isArray(titles) || titles.length > 100) return emptyCollection();
-    if (!isInt(clears) || clears < 0 || clears > 10000) return emptyCollection();
-    const cardSeen = {};
-    for (const card of cards) {
-      if (typeof card !== "string" || card.length === 0 || card.length > 100) {
-        return emptyCollection();
-      }
-      if (CARD_ID_SET[card] !== true) return emptyCollection();
-      if (cardSeen[card]) return emptyCollection();
-      cardSeen[card] = true;
-    }
-    const titleSeen = {};
-    for (const title of titles) {
-      if (typeof title !== "string" || title.length === 0 || title.length > 100) {
-        return emptyCollection();
-      }
-      if (titleSeen[title]) return emptyCollection();
-      titleSeen[title] = true;
-    }
-    return { cards: cards.slice(), titles: titles.slice(), clears: clears };
   }
 
   /**
@@ -1590,7 +1706,7 @@
    * @returns {{collection: object, newCard: (string|null), newTitle: (string|null)}} 統合結果。
    */
   function mergeCollection(collection, ending) {
-    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    const base = parseCollection(collectionToRaw(collection));
     const cards = base.cards.slice();
     const titles = base.titles.slice();
     let cardId = null;
@@ -1615,16 +1731,21 @@
     }
     let newCard = null;
     let newTitle = null;
-    if (cardId && CARD_ID_SET[cardId] === true && cards.indexOf(cardId) === -1) {
+    if (cardId && CARD_ID_SET[cardId] === true && cards.indexOf(cardId) === -1 && cards.length < 100) {
       cards.push(cardId);
       newCard = cardId;
     }
-    if (typeof title === "string" && title.length > 0 && titles.indexOf(title) === -1) {
-      titles.push(title);
-      newTitle = title;
+    const titleValue = typeof title === "string" ? title.slice(0, 100) : "";
+    if (titleValue.length > 0 && titles.indexOf(titleValue) === -1 && titles.length < 100) {
+      titles.push(titleValue);
+      newTitle = titleValue;
     }
     return {
-      collection: { cards: cards, titles: titles, clears: base.clears + (clear ? 1 : 0) },
+      collection: {
+        cards: cards.slice(0, 100),
+        titles: titles.slice(0, 100),
+        clears: Math.min(10000, base.clears + (clear ? 1 : 0))
+      },
       newCard: newCard,
       newTitle: newTitle
     };
@@ -1637,7 +1758,7 @@
    * @returns {string} JSON 文字列。
    */
   function serializeCollection(collection) {
-    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    const base = parseCollection(collectionToRaw(collection));
     return JSON.stringify(base);
   }
 
@@ -2012,6 +2133,9 @@
     if (!isObj(action)) return actionError(state, "action オブジェクトが不正です");
     if (state && state.ending) return actionError(state, "ゲームは終了しています");
     if (state && state.match) return actionError(state, "試合中は行動できません");
+    if (state && isObj(state.bracket) && state.bracket.final !== "pending") {
+      return actionError(state, "決勝後のエピローグ中は行動できません");
+    }
     const type = action.type;
     if (["practice", "rest", "gear", "work", "talk"].indexOf(type) === -1) {
       return actionError(state, "未知の action.type です: " + String(type));
@@ -2041,11 +2165,16 @@
     }
     let menu = "suguri";
     const menuInput = action.menu !== undefined ? action.menu : action.menuId;
-    if (type === "practice" && menuInput !== undefined) {
-      if (typeof menuInput !== "string") {
-        return actionError(state, "練習メニューが不正です");
+    if (type === "practice") {
+      if (menuInput !== undefined) {
+        if (typeof menuInput !== "string") {
+          return actionError(state, "練習メニューが不正です");
+        }
+        menu = menuInput;
       }
-      menu = menuInput;
+      if (["suguri", "renkei", "chousei"].indexOf(menu) === -1) {
+        return actionError(state, "未知の練習メニューです: " + menu);
+      }
       if (content && isObj(content.practice) && !hasOwn(content.practice, menu)) {
         return actionError(state, "未知の練習メニューです: " + menu);
       }
@@ -2063,39 +2192,69 @@
     if (type === "practice") {
       const oldSkill = next.stats.skill;
       const oldStamina = next.stats.stamina;
-      const gain =
-        oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
-      const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
-      const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
-      next.stats.skill = newSkill;
-      next.stats.stamina = newStamina;
+      const applied = [];
+      let statChanges;
+      let text;
+      if (menu === "renkei") {
+        const partner = firstNpcAt(next, data, playerId, place);
+        if (!partner) {
+          return actionError(state, "同席している仲間がいないため連携できません");
+        }
+        const newStamina = Math.max(0, oldStamina - RULES.RENKEI_STAMINA_COST);
+        next.stats.stamina = newStamina;
+        applyEffect(data, next, playerId, partner, "affinity", RULES.RENKEI_AFFINITY, applied);
+        applyEffect(data, next, playerId, partner, "trust", RULES.RENKEI_TRUST, applied);
+        applyEffect(data, next, partner, playerId, "affinity", 1, applied);
+        applyEffect(data, next, partner, playerId, "trust", 1, applied);
+        statChanges = { stamina: newStamina - oldStamina };
+        text = "連携を合わせた。体力 " + formatDelta(statChanges.stamina) + "、絆が深まった。";
+      } else if (menu === "chousei") {
+        const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.CHOUSEI_STAMINA_GAIN);
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + RULES.CHOUSEI_SKILL_GAIN);
+        next.stats.stamina = newStamina;
+        next.stats.skill = newSkill;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "呼吸を整えた。体力 " +
+          formatDelta(statChanges.stamina) +
+          "、実力 " +
+          formatDelta(statChanges.skill) +
+          "。";
+      } else {
+        const gain =
+          oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
+        const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
+        next.stats.skill = newSkill;
+        next.stats.stamina = newStamina;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "素振りをこなした。実力 " +
+          formatDelta(statChanges.skill) +
+          "、体力 " +
+          formatDelta(statChanges.stamina) +
+          "。";
+      }
       next.chapterGoals.practice += 1;
-      const statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
       const menuContent =
         content && isObj(content.practice) && isObj(content.practice[menu])
           ? content.practice[menu]
           : null;
       const menuName =
         menuContent && typeof menuContent.name === "string" ? menuContent.name : ACTION_TITLES.practice;
-      const text =
-        menuName +
-        "をこなした。実力 " +
-        formatDelta(statChanges.skill) +
-        "、体力 " +
-        formatDelta(statChanges.stamina) +
-        "。";
       const event = {
         type: "action",
         actionType: "practice",
         menu: menu,
         title: menuName,
         lines: [{ speaker: "narrator", text: text }],
-        effects: [],
+        effects: applied,
         statChanges: statChanges,
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -2116,7 +2275,8 @@
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -2142,7 +2302,8 @@
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -2167,12 +2328,14 @@
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
 
     const requestedPlace = placeInput;
+    const previousPlace = next.locations[playerId];
     next.locations[playerId] = requestedPlace;
     const timeText = slotLabel(data, next);
     const candidates = collectTalkCandidates(data, next, requestedPlace, timeText, playerId);
@@ -2188,9 +2351,11 @@
       const text = anyHere
         ? requestedPlace + "には部員がいたが、会話は生まれなかった。"
         : requestedPlace + "には誰もいない。";
+      next.locations[playerId] = previousPlace;
       const event = {
         type: "action",
         actionType: "talk",
+        noTalk: true,
         title: ACTION_TITLES.talk,
         lines: [{ speaker: "narrator", text: text }],
         effects: [],
@@ -2199,7 +2364,6 @@
         tick: tick,
         sceneId: null
       };
-      next.tick = tick + 1;
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -2213,11 +2377,16 @@
     const lines = buildSceneLines(data, next, scene, aId, bId, cId, pKey, requestedPlace, tick);
     const applied = [];
     applySceneEffects(data, next, scene, aId, bId, applied);
-    if (typeof scene.setsFlag === "string" && scene.setsFlag.length > 0) {
+    if (
+      typeof scene.setsFlag === "string" &&
+      scene.setsFlag.length > 0 &&
+      scene.setsFlag.length <= FLAG_TEXT_MAX
+    ) {
       if (!isObj(next.pairFlags)) next.pairFlags = {};
       if (!Array.isArray(next.pairFlags[pKey])) next.pairFlags[pKey] = [];
-      if (next.pairFlags[pKey].indexOf(scene.setsFlag) === -1) {
-        next.pairFlags[pKey].push(scene.setsFlag);
+      const pairFlags = next.pairFlags[pKey];
+      if (pairFlags.indexOf(scene.setsFlag) === -1 && pairFlags.length < PAIR_FLAGS_MAX) {
+        pairFlags.push(scene.setsFlag);
       }
     }
     const chars = characterMap(data);
@@ -2226,7 +2395,7 @@
     const names = participants.map((id) => characterName(chars, id)).join("と");
     const sceneLabel = typeof scene.label === "string" && scene.label.length > 0 ? scene.label : scene.id;
     const summary = requestedPlace + "で" + names + "が話した（" + sceneLabel + "）";
-    recordParticipantsHistory(next, participants, tick, requestedPlace, summary);
+    recordParticipantsHistory(data, next, participants, tick, requestedPlace, summary);
     if (!isObj(next.sceneLastUsed)) next.sceneLastUsed = {};
     next.sceneLastUsed[pKey + "|" + scene.id] = tick;
     next.chapterGoals.talk += 1;
@@ -2243,7 +2412,8 @@
       sceneId: scene.id,
       pair: [aId, bId]
     };
-    next.tick = tick + 1;
+    next.tick = Math.min(TICK_LIMIT, tick + 1);
+    syncLocations(data, next);
     pushLog(next, tick, "fieldTalk", summary);
     return { state: next, ok: true, event: event };
   }
@@ -2286,6 +2456,7 @@
   function forceFinish(data, content, state) {
     const s = clone(state);
     s.tick = TICK_LIMIT;
+    syncLocations(data, s);
     if (!isObj(s.bracket)) {
       s.bracket = { region: "pending", semi: "pending", final: "pending" };
     }
@@ -2327,8 +2498,23 @@
    */
   function resolveTick(data, content, state) {
     const s = clone(state);
+    syncLocations(data, s);
     if (s.ending) return { state: s, event: null };
     if (s.match) return { state: s, event: null };
+    if (isObj(s.bracket) && s.bracket.final !== "pending") {
+      let cur = s;
+      while (cur.tick < TICK_LIMIT) {
+        const finalStory = pumpStory(data, cur, content);
+        if (finalStory.event) {
+          finalStory.state.forceStory = false;
+          return toEndingIfNeeded(data, content, finalStory);
+        }
+        cur = finalStory.state;
+        cur.tick = Math.min(TICK_LIMIT, cur.tick + 1);
+        syncLocations(data, cur);
+      }
+      return forceFinish(data, content, cur);
+    }
     const ch = chapterForTick(s.tick);
     if (ch !== s.chapter) {
       s.chapter = ch;
@@ -2378,8 +2564,26 @@
         r.state.forceStory = false;
         return toEndingIfNeeded(data, content, r);
       }
+      return { state: r.state, event: null };
     }
     return { state: s, event: null };
+  }
+
+  /**
+   * タイミングゲージの1周期（ミリ秒）を返す。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string} kind 試合種別（現状は判定に使わない）。
+   * @returns {number} 周期（ms）。解析サポート発動中は 1.1 倍。
+   */
+  function timingGaugePeriod(state, kind) {
+    const base = RULES.GAUGE_PERIOD_MS;
+    const match = state && isObj(state.match) ? state.match : null;
+    const support = match && Array.isArray(match.support) ? match.support : [];
+    if (support.indexOf("kurogane_analyze") !== -1) {
+      return Math.round(base * GAUGE_ANALYZE_FACTOR);
+    }
+    return base;
   }
 
   return {
@@ -2403,9 +2607,11 @@
     finishMatch: finishMatch,
     chooseDecision: chooseDecision,
     parseCollection: parseCollection,
+    isValidCollection: isValidCollection,
     mergeCollection: mergeCollection,
     serializeCollection: serializeCollection,
     getEndingInfo: getEndingInfo,
-    epilogueFor: epilogueFor
+    epilogueFor: epilogueFor,
+    timingGaugePeriod: timingGaugePeriod
   };
 });

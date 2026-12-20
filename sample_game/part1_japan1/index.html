@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>鉄屑の戦記 第1部 日本一編 | scenario-engine サンプルゲーム</title>
 <link rel="stylesheet" href="src/styles.css">
 </head>
@@ -43,6 +44,7 @@
   </section>
 
   <section id="main-screen" class="screen screen-main" hidden aria-label="ゲーム画面">
+    <h1 id="main-heading" class="sr-only">鉄屑の戦記 第1部 日本一編 ゲーム画面</h1>
     <header class="game-header">
       <div class="hdr-item hdr-time" aria-label="日付と時間帯">
         <span id="hdr-day" class="hdr-day"></span>
@@ -61,7 +63,7 @@
         <span id="hdr-goal" class="hdr-value"></span>
       </div>
       <div class="hdr-buttons">
-        <button id="btn-mute" type="button" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="サウンドのオン・オフ">🔊</button>
+        <button id="btn-mute" type="button" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="音あり。クリックで消音する">🔊</button>
         <button id="btn-title" type="button" class="btn btn-ghost btn-small">タイトルへ</button>
       </div>
     </header>
@@ -144,11 +146,12 @@
             <span class="panel-legend">中央に近いほど報酬アップ</span>
           </div>
           <div class="gauge-wrap">
-            <div id="work-gauge" class="gauge" role="img" aria-label="タイミングゲージ。中央ほど高精度">
+            <div id="work-gauge" class="gauge" role="slider" tabindex="0" aria-label="タイミングゲージ。中央ほど高精度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="位置 50 / 100">
               <div class="gauge-zone" aria-hidden="true"></div>
               <div id="work-marker" class="gauge-marker" aria-hidden="true"></div>
             </div>
             <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+            <div class="gauge-readout" aria-hidden="true"><span id="work-gauge-value">50</span> / 100</div>
           </div>
           <p id="work-result" class="work-result" aria-live="polite"></p>
           <div class="work-actions">
@@ -164,7 +167,7 @@
             <span id="relations-note" class="panel-legend"></span>
           </div>
           <div id="axis-tabs" class="axis-tabs" role="tablist" aria-label="関係値の軸"></div>
-          <div id="relations-dashboard" class="relations-dashboard"></div>
+          <div id="relations-dashboard" class="relations-dashboard" role="tabpanel"></div>
         </section>
 
         <section class="panel status-panel" aria-labelledby="status-heading">
@@ -188,7 +191,8 @@
             <h2 id="timeline-heading">記録</h2>
             <span class="panel-legend">直近の出来事</span>
           </div>
-          <div id="timeline" class="timeline" aria-live="polite"></div>
+          <div id="timeline" class="timeline"></div>
+          <div id="timeline-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
         </section>
       </aside>
     </div>
@@ -201,7 +205,7 @@
         <h1 id="match-title" class="match-title">試合</h1>
         <span id="match-kind" class="match-kind"></span>
       </div>
-      <div id="match-bracket" class="match-bracket" aria-label="ブラケット"></div>
+      <div id="match-bracket" class="match-bracket" role="group" aria-label="ブラケット"></div>
     </header>
 
     <div class="match-arena">
@@ -223,6 +227,8 @@
       <span id="match-score-list" class="match-score-list"></span>
     </div>
     <p id="match-commentary" class="match-commentary" aria-live="polite"></p>
+    <p id="match-error" class="match-error" role="alert" hidden></p>
+    <button id="match-retry" type="button" class="btn btn-secondary btn-small match-retry" hidden>再試行</button>
 
     <section id="match-strategy-panel" class="match-strategy-panel" aria-labelledby="match-strategy-title">
       <h2 id="match-strategy-title">作戦を選ぶ</h2>
@@ -233,11 +239,12 @@
     <section id="match-gauge-panel" class="match-gauge-panel" aria-labelledby="match-gauge-title" hidden>
       <h2 id="match-gauge-title">タイミング</h2>
       <div class="gauge-wrap">
-        <div id="match-gauge" class="gauge gauge-match" role="img" aria-label="タイミングゲージ。中央のゾーンで止めると高精度">
+        <div id="match-gauge" class="gauge gauge-match" role="slider" tabindex="0" aria-label="タイミングゲージ。中央のゾーンで止めると高精度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="位置 50 / 100">
           <div class="gauge-zone" aria-hidden="true"></div>
           <div id="match-marker" class="gauge-marker" aria-hidden="true"></div>
         </div>
         <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+        <div class="gauge-readout" aria-hidden="true"><span id="match-gauge-value">50</span> / 100</div>
       </div>
       <p id="match-timing-result" class="match-timing-result" aria-live="polite"></p>
       <div class="match-gauge-actions">
@@ -261,6 +268,7 @@
           <span id="match-rank" class="match-stat-value">-</span>
         </div>
       </div>
+      <p id="match-verdict" class="match-verdict" hidden></p>
       <div class="match-supports-block">
         <h3>発動サポート</h3>
         <ul id="match-supports" class="match-supports"></ul>
@@ -322,6 +330,7 @@
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="false"></div>
 
   <section id="dialogue-overlay" class="dialogue-dock" role="dialog" aria-modal="false" aria-labelledby="dialogue-title" hidden>
     <div class="dialogue-panel">

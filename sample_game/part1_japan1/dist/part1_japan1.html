@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>鉄屑の戦記 第1部 日本一編 | scenario-engine サンプルゲーム</title>
 <style>
 /* 鉄屑の戦記 第1部 日本一編 — styles
@@ -19,7 +20,7 @@
   --border: #2d3c50;
   --text: #e9eef5;
   --muted: #9fb0c4;
-  --muted-2: #7688a0;
+  --muted-2: #8fa2ba;
   --good: #4ade80;
   --bad: #f87171;
   --gold: #ffd479;
@@ -38,6 +39,18 @@ body[data-place="商店街"] { --accent: #22c55e; --accent-rgb: 34, 197, 94; }
 *, *::before, *::after { box-sizing: border-box; }
 
 [hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 html { color-scheme: dark; }
 
@@ -541,7 +554,7 @@ summary { cursor: pointer; }
   border: 1px solid var(--border);
 }
 .npc-name { font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
-.npc-mood { font-size: 0.62rem; color: var(--muted); }
+.npc-mood { font-size: 0.75rem; color: var(--muted); }
 .npc-more {
   position: absolute;
   right: 10px;
@@ -737,6 +750,16 @@ summary { cursor: pointer; }
   background: rgba(11, 16, 23, 0.6);
 }
 .action-talk[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+.action-epilogue {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.07);
+}
+.action-epilogue-title { font-weight: 900; color: var(--accent); letter-spacing: 0.08em; }
+.action-epilogue-text { font-size: 0.86rem; color: var(--muted); }
 
 .place-picker {
   padding: 12px 14px 14px;
@@ -810,6 +833,8 @@ summary { cursor: pointer; }
   will-change: left;
 }
 .gauge-scale { display: flex; justify-content: space-between; padding: 0 2px; font-size: 0.7rem; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.gauge-readout { text-align: right; padding-right: 2px; font-size: 0.78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gauge:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .gauge-match { height: 64px; }
 .work-panel { border-top: 3px solid #38bdf8; }
 .work-result { min-height: 1.5em; font-size: 0.92rem; font-weight: 800; color: var(--gold); text-align: center; }
@@ -820,12 +845,16 @@ summary { cursor: pointer; }
 
 .axis-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .axis-tab {
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel-2);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -885,8 +914,8 @@ summary { cursor: pointer; }
 .map-node:hover .map-node-ring { stroke: var(--accent); }
 .map-node.is-current .map-node-ring { fill: rgba(var(--accent-rgb), 0.3); stroke: var(--accent); stroke-width: 3; }
 .map-node:focus-visible .map-node-ring { stroke: var(--focus); stroke-width: 3; }
-.map-node-label { fill: var(--text); font-size: 9px; font-weight: 700; pointer-events: none; }
-.map-node-occupants { fill: var(--gold); font-size: 8px; font-weight: 700; pointer-events: none; }
+.map-node-label { fill: var(--text); font-size: 11px; font-weight: 700; pointer-events: none; }
+.map-node-occupants { fill: var(--gold); font-size: 10px; font-weight: 700; pointer-events: none; }
 
 .timeline { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px 4px 2px 2px; scrollbar-width: thin; }
 .timeline-empty { color: var(--muted-2); font-size: 0.84rem; padding: 8px 2px; }
@@ -1136,6 +1165,18 @@ summary { cursor: pointer; }
 .match-info { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; font-size: 0.82rem; color: var(--muted); }
 .match-round { font-weight: 800; color: var(--text); }
 .match-commentary { min-height: 1.6em; font-size: 0.9rem; color: var(--gold); text-align: center; }
+.match-error {
+  margin: 0 auto;
+  max-width: 640px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fecaca;
+  font-size: 0.86rem;
+  text-align: center;
+}
+.match-retry { justify-self: center; min-width: 140px; }
 
 .match-strategy-panel, .match-gauge-panel, .match-result {
   padding: 16px 18px;
@@ -1177,6 +1218,11 @@ summary { cursor: pointer; }
 .match-gauge-actions .btn, .match-result-actions .btn { min-width: 220px; }
 .match-result { border-top: 3px solid var(--accent); }
 .match-result.is-lose { border-top-color: #64748b; }
+.match-result.is-pass { border-top-color: #4ade80; }
+.match-verdict { text-align: center; font-size: 1.02rem; font-weight: 900; letter-spacing: 0.08em; }
+.match-verdict.is-pass { color: #86efac; }
+.match-verdict.is-win { color: var(--gold); }
+.match-verdict.is-lose { color: #fca5a5; }
 .match-result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .match-stat { padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); display: grid; gap: 2px; text-align: center; }
 .match-stat-label { font-size: 0.72rem; color: var(--muted); }
@@ -1405,7 +1451,7 @@ summary { cursor: pointer; }
   .stage { border-radius: 12px; }
   .npc { width: clamp(80px, 26%, 130px); }
   .npc-name { font-size: 0.64rem; }
-  .npc-mood { font-size: 0.56rem; }
+  .npc-mood { font-size: 0.75rem; }
 
   .dialogue-dock { padding: 0; }
   .dialogue-panel { max-height: 62vh; border-radius: 14px 14px 0 0; }
@@ -1484,6 +1530,7 @@ summary { cursor: pointer; }
   </section>
 
   <section id="main-screen" class="screen screen-main" hidden aria-label="ゲーム画面">
+    <h1 id="main-heading" class="sr-only">鉄屑の戦記 第1部 日本一編 ゲーム画面</h1>
     <header class="game-header">
       <div class="hdr-item hdr-time" aria-label="日付と時間帯">
         <span id="hdr-day" class="hdr-day"></span>
@@ -1502,7 +1549,7 @@ summary { cursor: pointer; }
         <span id="hdr-goal" class="hdr-value"></span>
       </div>
       <div class="hdr-buttons">
-        <button id="btn-mute" type="button" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="サウンドのオン・オフ">🔊</button>
+        <button id="btn-mute" type="button" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="音あり。クリックで消音する">🔊</button>
         <button id="btn-title" type="button" class="btn btn-ghost btn-small">タイトルへ</button>
       </div>
     </header>
@@ -1585,11 +1632,12 @@ summary { cursor: pointer; }
             <span class="panel-legend">中央に近いほど報酬アップ</span>
           </div>
           <div class="gauge-wrap">
-            <div id="work-gauge" class="gauge" role="img" aria-label="タイミングゲージ。中央ほど高精度">
+            <div id="work-gauge" class="gauge" role="slider" tabindex="0" aria-label="タイミングゲージ。中央ほど高精度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="位置 50 / 100">
               <div class="gauge-zone" aria-hidden="true"></div>
               <div id="work-marker" class="gauge-marker" aria-hidden="true"></div>
             </div>
             <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+            <div class="gauge-readout" aria-hidden="true"><span id="work-gauge-value">50</span> / 100</div>
           </div>
           <p id="work-result" class="work-result" aria-live="polite"></p>
           <div class="work-actions">
@@ -1605,7 +1653,7 @@ summary { cursor: pointer; }
             <span id="relations-note" class="panel-legend"></span>
           </div>
           <div id="axis-tabs" class="axis-tabs" role="tablist" aria-label="関係値の軸"></div>
-          <div id="relations-dashboard" class="relations-dashboard"></div>
+          <div id="relations-dashboard" class="relations-dashboard" role="tabpanel"></div>
         </section>
 
         <section class="panel status-panel" aria-labelledby="status-heading">
@@ -1629,7 +1677,8 @@ summary { cursor: pointer; }
             <h2 id="timeline-heading">記録</h2>
             <span class="panel-legend">直近の出来事</span>
           </div>
-          <div id="timeline" class="timeline" aria-live="polite"></div>
+          <div id="timeline" class="timeline"></div>
+          <div id="timeline-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
         </section>
       </aside>
     </div>
@@ -1642,7 +1691,7 @@ summary { cursor: pointer; }
         <h1 id="match-title" class="match-title">試合</h1>
         <span id="match-kind" class="match-kind"></span>
       </div>
-      <div id="match-bracket" class="match-bracket" aria-label="ブラケット"></div>
+      <div id="match-bracket" class="match-bracket" role="group" aria-label="ブラケット"></div>
     </header>
 
     <div class="match-arena">
@@ -1664,6 +1713,8 @@ summary { cursor: pointer; }
       <span id="match-score-list" class="match-score-list"></span>
     </div>
     <p id="match-commentary" class="match-commentary" aria-live="polite"></p>
+    <p id="match-error" class="match-error" role="alert" hidden></p>
+    <button id="match-retry" type="button" class="btn btn-secondary btn-small match-retry" hidden>再試行</button>
 
     <section id="match-strategy-panel" class="match-strategy-panel" aria-labelledby="match-strategy-title">
       <h2 id="match-strategy-title">作戦を選ぶ</h2>
@@ -1674,11 +1725,12 @@ summary { cursor: pointer; }
     <section id="match-gauge-panel" class="match-gauge-panel" aria-labelledby="match-gauge-title" hidden>
       <h2 id="match-gauge-title">タイミング</h2>
       <div class="gauge-wrap">
-        <div id="match-gauge" class="gauge gauge-match" role="img" aria-label="タイミングゲージ。中央のゾーンで止めると高精度">
+        <div id="match-gauge" class="gauge gauge-match" role="slider" tabindex="0" aria-label="タイミングゲージ。中央のゾーンで止めると高精度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="位置 50 / 100">
           <div class="gauge-zone" aria-hidden="true"></div>
           <div id="match-marker" class="gauge-marker" aria-hidden="true"></div>
         </div>
         <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+        <div class="gauge-readout" aria-hidden="true"><span id="match-gauge-value">50</span> / 100</div>
       </div>
       <p id="match-timing-result" class="match-timing-result" aria-live="polite"></p>
       <div class="match-gauge-actions">
@@ -1702,6 +1754,7 @@ summary { cursor: pointer; }
           <span id="match-rank" class="match-stat-value">-</span>
         </div>
       </div>
+      <p id="match-verdict" class="match-verdict" hidden></p>
       <div class="match-supports-block">
         <h3>発動サポート</h3>
         <ul id="match-supports" class="match-supports"></ul>
@@ -1763,6 +1816,7 @@ summary { cursor: pointer; }
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="false"></div>
 
   <section id="dialogue-overlay" class="dialogue-dock" role="dialog" aria-modal="false" aria-labelledby="dialogue-title" hidden>
     <div class="dialogue-panel">
@@ -5095,15 +5149,15 @@ summary { cursor: pointer; }
     practice: {
       suguri: {
         name: "素振り",
-        desc: "基本の操作とタイミングを、ひとつずつ確認する。地味だけど、迷いが減る。手を止めずに、同じ動きを何度も。"
+        desc: "基本の素振りを繰り返して、実力そのものを鍛える。同じ動きを何度も重ねるほど、迷いが消えていく。体力をしっかり使うので、残りが心もとないときは無理をしないこと。"
       },
       renkei: {
         name: "連携",
-        desc: "仲間との合図を合わせる。絆が深いほど、いざという場面で効いてくる。言葉にしなくても、通じ合えるように。"
+        desc: "同席している仲間と呼吸を合わせる。合図を交わすたび、互いの絆が深まっていく。隣に誰もいないときは、合わせようがない。まずは誰かと場所を同じくすること。"
       },
       chousei: {
         name: "調整",
-        desc: "機体の癖を確かめて、整える。安定した動きは、試合の支えになる。整備が足りない日は、無理せず休むのも手だ。"
+        desc: "呼吸と姿勢を整えて、体力を回復する。落ち着いた動きは、実力の基礎も少しずつ固めてくれる。追い込んだ日こそ、ここで立て直す。"
       }
     },
     actions: {
@@ -5158,10 +5212,7 @@ summary { cursor: pointer; }
           bond: "仲間との連携を押し出す。絆が深いほど、数字になって返ってくる。"
         },
         roundLines: [
-          "実況「地区予選、初戦！ 新人・蒼井ハヤト、入場！」",
-          "実況「両者、機体を滑らせて開始位置へ。……第1ラウンド、行きます！」",
-          "ハヤト「よし――やるぞ！」",
-          "ハヤト「（震えてる場合じゃない。やってやる。）」"
+          "実況「地区予選、初戦！ 新人・蒼井ハヤト、入場！ 第1ラウンド、行きます！」"
         ],
         resultWin: [
           "実況「決まりました！ 地区予選、突破！」",
@@ -5191,11 +5242,8 @@ summary { cursor: pointer; }
           bond: "チームの絆を思い出す。一人で戦っているわけじゃない。"
         },
         roundLines: [
-          "実況「準決勝！ ハヤト対赤城、注目の一戦！」",
-          "赤城「ハヤト！ 約束通り、来たな！」",
-          "赤城「俺の機体は、今日のために整えてきた。行くぞ！」",
-          "実況「第2ラウンド！ 両者、息も合わぬ攻防！」",
-          "ハヤト「ここだ――！ 決める！」"
+          "実況「準決勝、第1ラウンド！ ハヤト対赤城、注目の一戦！」 赤城「約束通り、来たな！」",
+          "実況「第2ラウンド！ 両者、息も合わぬ攻防！」 ハヤト「ここだ――！ 決める！」"
         ],
         resultWin: [
           "実況「勝者、蒼井ハヤト！」",
@@ -5205,15 +5253,15 @@ summary { cursor: pointer; }
           "ユキ「二人とも、すごい試合だったよ。おつかれさま。」"
         ],
         resultLose: [
-          "実況「惜しい！ しかし判定は……ハヤト、かろうじて通過！」",
-          "赤城「あーっ！ 納得いかねえ！ でも、勝ちは勝ちだ！」",
+          "実況「僅差！ しかし最後の連携が押し切った！ ハヤト、準決勝突破！」",
+          "赤城「あーっ！ 納得いかねえ！ ……でも、最後に決めたのはお前だ。認めるよ。」",
           "ハヤト「赤城……ありがとう。次、絶対に勝つ。」",
-          "ミナト「勝ち星は拾った。内容は、次で返しなさい。」"
+          "ミナト「辛勝ね。でも、勝ちは勝ち。内容は、次で返しなさい。」"
         ]
       },
       final: {
         title: "決勝・対 黒羽レン",
-        intro: "日本一決定戦。大きなアリーナの照明が、二機だけを照らす。相手は、同じ部で揉まれてきた黒羽レン。言葉は少ない。だが、その目は全部を語っていた。ここまで来れば、言葉はいらない。それでも、誰かの声が欲しくなる。",
+        intro: "日本一決定戦。大きなアリーナの照明が、二機だけを照らす。相手は、同じ部で揉まれてきた黒羽レン。言葉は少ない。だが、その目は全部を語っていた。ゲーセンの隅で見てもらった合図の稽古――あの助言が、まだ手の中にある。さっきまで同じ輪にいた仲間と、今は向かい合っている。ここまで来れば、言葉はいらない。それでも、誰かの声が欲しくなる。",
         tips: [
           "決勝は3ラウンド。長い勝負だからこそ、1ラウンドずつ落ち着いて。",
           "決断で選んだ言葉は、決勝では力になる。信じた言葉を持って行こう。",
@@ -5226,12 +5274,9 @@ summary { cursor: pointer; }
           bond: "5日間で育てた絆を、全部乗せる。一人じゃない。"
         },
         roundLines: [
-          "実況「日本一決定戦！ 蒼井ハヤト、黒羽レン――両者入場！」",
-          "レン「……来い。」",
-          "実況「第2ラウンド！ 一進一退、機体が交錯する！」",
-          "実況「最終ラウンド！ ここで決まらなければ、終わらない！」",
-          "ハヤト「全部出す……！ 俺たちの、日本一だ！」",
-          "レン「……まだ、終わらない。」"
+          "実況「日本一決定戦、第1ラウンド！ 蒼井ハヤト、黒羽レン――両者入場！」",
+          "実況「第2ラウンド！ 一進一退、機体が交錯する！」 レン「……まだ、終わらない。」",
+          "実況「最終ラウンド！ ここで決まらなければ、終わらない！」 ハヤト「あの時交わした言葉が、背中を押す……！ 全部出す、俺たちの日本一だ！」"
         ],
         resultWin: [
           "実況「決まりました！ 日本一は――蒼井ハヤト！」",
@@ -5430,8 +5475,18 @@ summary { cursor: pointer; }
   const YUKI_DECISION_TICK = 15;
   const FINAL_START_FLAG = "決勝戦開始";
   const FINAL_WIN_FLAG = "決勝勝利";
-  const ROMANCE_CARD_MIN = 60;
+  const ROMANCE_CARD_MIN = 40;
   const FINAL_CARD_BONUS = 20;
+  const NONE_CARD_MAX_SCORE = 130;
+  const GAUGE_ANALYZE_FACTOR = 1.1;
+  const SAVE_RAW_MAX_BYTES = 256 * 1024;
+  const SCENE_LAST_USED_MAX_KEYS = 1000;
+  const PAIR_HISTORY_MAX_KEYS = 10;
+  const STORY_LAST_FIRED_MAX_KEYS = 100;
+  const PAIR_HISTORY_ENTRIES_MAX = 500;
+  const PAIR_FLAGS_MAX = 100;
+  const FLAG_TEXT_MAX = 200;
+  const SUMMARY_TEXT_MAX = 500;
 
   const RULES = Object.freeze({
     STAT_MAX: 100,
@@ -5455,7 +5510,13 @@ summary { cursor: pointer; }
     FINAL_WORDS_BONUS: 3,
     RANK_S_GAP: 15,
     RANK_A_GAP: 5,
-    CHAPTER_COUNT: 3
+    CHAPTER_COUNT: 3,
+    RENKEI_AFFINITY: 2,
+    RENKEI_TRUST: 2,
+    RENKEI_STAMINA_COST: 8,
+    CHOUSEI_STAMINA_GAIN: 12,
+    CHOUSEI_SKILL_GAIN: 2,
+    GAUGE_PERIOD_MS: 1600
   });
 
   const KIND_ORDER = Object.freeze({ ending: 0, special: 1, fixed: 2 });
@@ -5567,6 +5628,30 @@ summary { cursor: pointer; }
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
+  }
+
+  function utf8ByteLength(text) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text).length;
+    let bytes = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code < 0x80) {
+        bytes += 1;
+      } else if (code < 0x800) {
+        bytes += 2;
+      } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        const low = text.charCodeAt(i + 1);
+        if (low >= 0xdc00 && low <= 0xdfff) {
+          bytes += 4;
+          i += 1;
+        } else {
+          bytes += 3;
+        }
+      } else {
+        bytes += 3;
+      }
+    }
+    return bytes;
   }
 
   function isObj(value) {
@@ -5696,7 +5781,22 @@ summary { cursor: pointer; }
     return state;
   }
 
+  function firstNpcAt(state, data, playerId, place) {
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      if (c.id === playerId) continue;
+      if (isObj(state.locations) && state.locations[c.id] === place) return c.id;
+    }
+    return null;
+  }
+
   function applyEffect(data, state, fromId, toId, axis, rawDelta, records) {
+    if (typeof fromId !== "string" || typeof toId !== "string" || fromId === toId) return null;
+    if (typeof axis !== "string") return null;
+    const chars = characterMap(data);
+    if (!chars[fromId] || !chars[toId]) return null;
+    if (axisKeySet(data)[axis] !== true) return null;
     let delta = toInt(rawDelta);
     if (axis === "romance" && delta !== 0 && !romanceAllowedData(data, fromId, toId)) {
       delta = 0;
@@ -5895,14 +5995,34 @@ summary { cursor: pointer; }
     return "穏やか";
   }
 
+  function trimMapCopy(map, maxKeys) {
+    if (!isObj(map)) return map;
+    const keys = Object.keys(map);
+    if (keys.length <= maxKeys) return map;
+    const out = {};
+    for (const key of keys.slice(keys.length - maxKeys)) out[key] = map[key];
+    return out;
+  }
+
   /**
-   * 状態を JSON 文字列へシリアライズする。
+   * 状態を JSON 文字列へシリアライズする（保存上限を超えるキーは切り詰める）。
    *
    * @param {object} state ゲーム状態。
    * @returns {string} JSON 文字列。
    */
   function serializeState(state) {
-    return JSON.stringify(state);
+    if (!isObj(state)) return JSON.stringify(state);
+    const out = {};
+    for (const key of Object.keys(state)) out[key] = state[key];
+    out.sceneLastUsed = trimMapCopy(state.sceneLastUsed, SCENE_LAST_USED_MAX_KEYS);
+    out.pairHistory = trimMapCopy(state.pairHistory, PAIR_HISTORY_MAX_KEYS);
+    if (isObj(state.story)) {
+      const story = {};
+      for (const key of Object.keys(state.story)) story[key] = state.story[key];
+      story.lastFired = trimMapCopy(state.story.lastFired, STORY_LAST_FIRED_MAX_KEYS);
+      out.story = story;
+    }
+    return JSON.stringify(out);
   }
 
   function isBoundedStringArray(value, maxLength, maxItemLength) {
@@ -6031,6 +6151,7 @@ summary { cursor: pointer; }
     }
 
     if (!isObj(raw.pairHistory)) return null;
+    if (Object.keys(raw.pairHistory).length > PAIR_HISTORY_MAX_KEYS) return null;
     for (const key of Object.keys(raw.pairHistory)) {
       if (!validatePairKey(key, charSet)) return null;
       const entries = raw.pairHistory[key];
@@ -6044,6 +6165,7 @@ summary { cursor: pointer; }
     }
 
     if (!isObj(raw.sceneLastUsed)) return null;
+    if (Object.keys(raw.sceneLastUsed).length > SCENE_LAST_USED_MAX_KEYS) return null;
     for (const key of Object.keys(raw.sceneLastUsed)) {
       const parts = key.split("|");
       if (parts.length !== 3) return null;
@@ -6062,6 +6184,7 @@ summary { cursor: pointer; }
     if (!isBoundedStringArray(story.flags, 500, 200)) return null;
     if (!isBoundedStringArray(story.used, 500, 200)) return null;
     if (!isObj(story.lastFired)) return null;
+    if (Object.keys(story.lastFired).length > STORY_LAST_FIRED_MAX_KEYS) return null;
     for (const key of Object.keys(story.lastFired)) {
       if (key.length === 0 || key.length > 200) return null;
       const value = story.lastFired[key];
@@ -6147,6 +6270,7 @@ summary { cursor: pointer; }
     try {
       let parsed;
       if (typeof raw === "string") {
+        if (utf8ByteLength(raw) > SAVE_RAW_MAX_BYTES) return { ok: false };
         try {
           parsed = JSON.parse(raw);
         } catch (err) {
@@ -6318,17 +6442,25 @@ summary { cursor: pointer; }
     return "ストーリー";
   }
 
-  function recordParticipantsHistory(state, participants, tick, place, summary) {
+  function recordParticipantsHistory(data, state, participants, tick, place, summary) {
+    const chars = characterMap(data);
     const ids = [];
     for (const p of participants) {
-      if (typeof p === "string" && ids.indexOf(p) === -1) ids.push(p);
+      if (typeof p !== "string") continue;
+      if (!chars[p]) continue;
+      if (ids.indexOf(p) === -1) ids.push(p);
     }
     if (!isObj(state.pairHistory)) state.pairHistory = {};
+    const text = String(summary).slice(0, SUMMARY_TEXT_MAX);
     for (let i = 0; i < ids.length; i += 1) {
       for (let j = i + 1; j < ids.length; j += 1) {
         const key = pairKey(ids[i], ids[j]);
         if (!Array.isArray(state.pairHistory[key])) state.pairHistory[key] = [];
-        state.pairHistory[key].push({ tick: tick, place: place, summary: summary });
+        const entries = state.pairHistory[key];
+        entries.push({ tick: tick, place: place, summary: text });
+        if (entries.length > PAIR_HISTORY_ENTRIES_MAX) {
+          entries.splice(0, entries.length - PAIR_HISTORY_ENTRIES_MAX);
+        }
       }
     }
   }
@@ -6383,7 +6515,7 @@ summary { cursor: pointer; }
     const participants = Array.isArray(beat.participants) ? beat.participants : [];
     const chars = characterMap(data);
     const names = participants.map((id) => characterName(chars, id)).join("、");
-    recordParticipantsHistory(next, participants, fireTick, place, beat.id + "（" + names + "）");
+    recordParticipantsHistory(data, next, participants, fireTick, place, beat.id + "（" + names + "）");
 
     const title = storyTitle(beat.kind);
     const rawLines = Array.isArray(beat.lines) ? beat.lines : [];
@@ -6400,7 +6532,8 @@ summary { cursor: pointer; }
     }
 
     pushLastEffects(next, applied);
-    next.tick = fireTick + 1;
+    next.tick = Math.min(TICK_LIMIT, fireTick + 1);
+    syncLocations(data, next);
     pushLog(next, fireTick, "story", title + ": " + beat.id);
     if (beat.kind === "ending") {
       next.ending = buildEnding(data, content, next, beat.id);
@@ -6655,9 +6788,11 @@ summary { cursor: pointer; }
   function finishMatch(data, content, state) {
     const base = clone(state);
     const m = base.match;
-    if (!isObj(m)) return { state: base, event: null, result: null };
+    if (!isObj(m)) {
+      return { state: base, ok: false, event: null, result: null, error: "試合中ではありません" };
+    }
     if (!m.strategy || !Array.isArray(m.scores) || m.scores.length !== m.rounds) {
-      return { state: base, event: null, result: null };
+      return { state: base, ok: false, event: null, result: null, error: "試合が完了していません" };
     }
     const kind = m.kind;
     const chars = characterMap(data);
@@ -6697,7 +6832,7 @@ summary { cursor: pointer; }
     const stamina = isFiniteNumber(stats.stamina) ? stats.stamina : 0;
     const gearLv = isFiniteNumber(stats.gearLv) ? stats.gearLv : 0;
     const strategyMod = m.strategy === "attack" ? 3 : m.strategy === "guard" ? -5 : 0;
-    const bondTerm = avgBond * 0.2 * (m.strategy === "bond" ? 1.5 : 1);
+    const bondTerm = avgBond * 0.3 * (m.strategy === "bond" ? 1.5 : 1);
     let power = Math.round(
       skill * 0.5 +
         avgTiming * 0.3 +
@@ -6755,6 +6890,7 @@ summary { cursor: pointer; }
     pushLastEffects(base, applied);
     base.forceStory = true;
     base.tick = Math.min(TICK_LIMIT, eventTick + 1);
+    syncLocations(data, base);
     const text =
       matchLabel(kind) +
       " 結果: power " +
@@ -6786,7 +6922,7 @@ summary { cursor: pointer; }
       won: won,
       supports: result.supports
     };
-    return { state: base, event: event, result: result };
+    return { state: base, ok: true, event: event, result: result };
   }
 
   function relationCard(data, state) {
@@ -6799,26 +6935,29 @@ summary { cursor: pointer; }
         : null;
     const candidates = [];
     let anyChanged = false;
+    let maxScore = -Infinity;
     let order = 0;
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
       let rawScore = 0;
-      let initialScore = 0;
       let trust = 0;
+      let changed = false;
       for (const ax of axes) {
         if (!isObj(ax) || typeof ax.key !== "string") continue;
         const value = getRelationship(state, playerId, c.id, ax.key);
         const initial = isFiniteNumber(ax.initial) ? ax.initial : 50;
         rawScore += value;
-        initialScore += initial;
+        if (value !== initial) changed = true;
         if (ax.key === "trust") trust = value;
       }
-      if (rawScore !== initialScore) anyChanged = true;
+      if (changed) anyChanged = true;
       const score = rawScore + (finalChoice === c.id ? FINAL_CARD_BONUS : 0);
+      if (score > maxScore) maxScore = score;
       candidates.push({ id: c.id, score: score, trust: trust, order: order });
       order += 1;
     }
-    if (!anyChanged || candidates.length === 0) return "epi_none";
+    if (candidates.length === 0) return "epi_none";
+    if (!anyChanged || maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
     candidates.sort((x, y) => {
       if (x.score !== y.score) return y.score - x.score;
       if (x.trust !== y.trust) return y.trust - x.trust;
@@ -6960,6 +7099,41 @@ summary { cursor: pointer; }
     return { cards: [], titles: [], clears: 0 };
   }
 
+  function parseCollectionStrict(raw) {
+    if (typeof raw !== "string") return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return null;
+    }
+    if (!isObj(parsed)) return null;
+    const cards = parsed.cards;
+    const titles = parsed.titles;
+    const clears = parsed.clears;
+    if (!Array.isArray(cards) || cards.length > 100) return null;
+    if (!Array.isArray(titles) || titles.length > 100) return null;
+    if (!isInt(clears) || clears < 0 || clears > 10000) return null;
+    const cardSeen = {};
+    for (const card of cards) {
+      if (typeof card !== "string" || card.length === 0 || card.length > 100) {
+        return null;
+      }
+      if (CARD_ID_SET[card] !== true) return null;
+      if (cardSeen[card]) return null;
+      cardSeen[card] = true;
+    }
+    const titleSeen = {};
+    for (const title of titles) {
+      if (typeof title !== "string" || title.length === 0 || title.length > 100) {
+        return null;
+      }
+      if (titleSeen[title]) return null;
+      titleSeen[title] = true;
+    }
+    return { cards: cards.slice(), titles: titles.slice(), clears: clears };
+  }
+
   /**
    * コレクションの保存文字列を検証して復元する（不正は空コレクション）。
    *
@@ -6967,38 +7141,25 @@ summary { cursor: pointer; }
    * @returns {{cards: string[], titles: string[], clears: number}} コレクション。
    */
   function parseCollection(raw) {
-    if (typeof raw !== "string") return emptyCollection();
-    let parsed;
+    return parseCollectionStrict(raw) || emptyCollection();
+  }
+
+  /**
+   * コレクションの保存文字列が厳格検証を通るかを例外なしで判定する。
+   *
+   * @param {(string|null)} raw 保存文字列。
+   * @returns {boolean} 妥当なら true。
+   */
+  function isValidCollection(raw) {
+    return parseCollectionStrict(raw) !== null;
+  }
+
+  function collectionToRaw(collection) {
     try {
-      parsed = JSON.parse(raw);
+      return JSON.stringify(collection === undefined ? null : collection);
     } catch (err) {
-      return emptyCollection();
+      return null;
     }
-    if (!isObj(parsed)) return emptyCollection();
-    const cards = parsed.cards;
-    const titles = parsed.titles;
-    const clears = parsed.clears;
-    if (!Array.isArray(cards) || cards.length > 100) return emptyCollection();
-    if (!Array.isArray(titles) || titles.length > 100) return emptyCollection();
-    if (!isInt(clears) || clears < 0 || clears > 10000) return emptyCollection();
-    const cardSeen = {};
-    for (const card of cards) {
-      if (typeof card !== "string" || card.length === 0 || card.length > 100) {
-        return emptyCollection();
-      }
-      if (CARD_ID_SET[card] !== true) return emptyCollection();
-      if (cardSeen[card]) return emptyCollection();
-      cardSeen[card] = true;
-    }
-    const titleSeen = {};
-    for (const title of titles) {
-      if (typeof title !== "string" || title.length === 0 || title.length > 100) {
-        return emptyCollection();
-      }
-      if (titleSeen[title]) return emptyCollection();
-      titleSeen[title] = true;
-    }
-    return { cards: cards.slice(), titles: titles.slice(), clears: clears };
   }
 
   /**
@@ -7009,7 +7170,7 @@ summary { cursor: pointer; }
    * @returns {{collection: object, newCard: (string|null), newTitle: (string|null)}} 統合結果。
    */
   function mergeCollection(collection, ending) {
-    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    const base = parseCollection(collectionToRaw(collection));
     const cards = base.cards.slice();
     const titles = base.titles.slice();
     let cardId = null;
@@ -7034,16 +7195,21 @@ summary { cursor: pointer; }
     }
     let newCard = null;
     let newTitle = null;
-    if (cardId && CARD_ID_SET[cardId] === true && cards.indexOf(cardId) === -1) {
+    if (cardId && CARD_ID_SET[cardId] === true && cards.indexOf(cardId) === -1 && cards.length < 100) {
       cards.push(cardId);
       newCard = cardId;
     }
-    if (typeof title === "string" && title.length > 0 && titles.indexOf(title) === -1) {
-      titles.push(title);
-      newTitle = title;
+    const titleValue = typeof title === "string" ? title.slice(0, 100) : "";
+    if (titleValue.length > 0 && titles.indexOf(titleValue) === -1 && titles.length < 100) {
+      titles.push(titleValue);
+      newTitle = titleValue;
     }
     return {
-      collection: { cards: cards, titles: titles, clears: base.clears + (clear ? 1 : 0) },
+      collection: {
+        cards: cards.slice(0, 100),
+        titles: titles.slice(0, 100),
+        clears: Math.min(10000, base.clears + (clear ? 1 : 0))
+      },
       newCard: newCard,
       newTitle: newTitle
     };
@@ -7056,7 +7222,7 @@ summary { cursor: pointer; }
    * @returns {string} JSON 文字列。
    */
   function serializeCollection(collection) {
-    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    const base = parseCollection(collectionToRaw(collection));
     return JSON.stringify(base);
   }
 
@@ -7431,6 +7597,9 @@ summary { cursor: pointer; }
     if (!isObj(action)) return actionError(state, "action オブジェクトが不正です");
     if (state && state.ending) return actionError(state, "ゲームは終了しています");
     if (state && state.match) return actionError(state, "試合中は行動できません");
+    if (state && isObj(state.bracket) && state.bracket.final !== "pending") {
+      return actionError(state, "決勝後のエピローグ中は行動できません");
+    }
     const type = action.type;
     if (["practice", "rest", "gear", "work", "talk"].indexOf(type) === -1) {
       return actionError(state, "未知の action.type です: " + String(type));
@@ -7460,11 +7629,16 @@ summary { cursor: pointer; }
     }
     let menu = "suguri";
     const menuInput = action.menu !== undefined ? action.menu : action.menuId;
-    if (type === "practice" && menuInput !== undefined) {
-      if (typeof menuInput !== "string") {
-        return actionError(state, "練習メニューが不正です");
+    if (type === "practice") {
+      if (menuInput !== undefined) {
+        if (typeof menuInput !== "string") {
+          return actionError(state, "練習メニューが不正です");
+        }
+        menu = menuInput;
       }
-      menu = menuInput;
+      if (["suguri", "renkei", "chousei"].indexOf(menu) === -1) {
+        return actionError(state, "未知の練習メニューです: " + menu);
+      }
       if (content && isObj(content.practice) && !hasOwn(content.practice, menu)) {
         return actionError(state, "未知の練習メニューです: " + menu);
       }
@@ -7482,39 +7656,69 @@ summary { cursor: pointer; }
     if (type === "practice") {
       const oldSkill = next.stats.skill;
       const oldStamina = next.stats.stamina;
-      const gain =
-        oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
-      const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
-      const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
-      next.stats.skill = newSkill;
-      next.stats.stamina = newStamina;
+      const applied = [];
+      let statChanges;
+      let text;
+      if (menu === "renkei") {
+        const partner = firstNpcAt(next, data, playerId, place);
+        if (!partner) {
+          return actionError(state, "同席している仲間がいないため連携できません");
+        }
+        const newStamina = Math.max(0, oldStamina - RULES.RENKEI_STAMINA_COST);
+        next.stats.stamina = newStamina;
+        applyEffect(data, next, playerId, partner, "affinity", RULES.RENKEI_AFFINITY, applied);
+        applyEffect(data, next, playerId, partner, "trust", RULES.RENKEI_TRUST, applied);
+        applyEffect(data, next, partner, playerId, "affinity", 1, applied);
+        applyEffect(data, next, partner, playerId, "trust", 1, applied);
+        statChanges = { stamina: newStamina - oldStamina };
+        text = "連携を合わせた。体力 " + formatDelta(statChanges.stamina) + "、絆が深まった。";
+      } else if (menu === "chousei") {
+        const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.CHOUSEI_STAMINA_GAIN);
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + RULES.CHOUSEI_SKILL_GAIN);
+        next.stats.stamina = newStamina;
+        next.stats.skill = newSkill;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "呼吸を整えた。体力 " +
+          formatDelta(statChanges.stamina) +
+          "、実力 " +
+          formatDelta(statChanges.skill) +
+          "。";
+      } else {
+        const gain =
+          oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
+        const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
+        next.stats.skill = newSkill;
+        next.stats.stamina = newStamina;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "素振りをこなした。実力 " +
+          formatDelta(statChanges.skill) +
+          "、体力 " +
+          formatDelta(statChanges.stamina) +
+          "。";
+      }
       next.chapterGoals.practice += 1;
-      const statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
       const menuContent =
         content && isObj(content.practice) && isObj(content.practice[menu])
           ? content.practice[menu]
           : null;
       const menuName =
         menuContent && typeof menuContent.name === "string" ? menuContent.name : ACTION_TITLES.practice;
-      const text =
-        menuName +
-        "をこなした。実力 " +
-        formatDelta(statChanges.skill) +
-        "、体力 " +
-        formatDelta(statChanges.stamina) +
-        "。";
       const event = {
         type: "action",
         actionType: "practice",
         menu: menu,
         title: menuName,
         lines: [{ speaker: "narrator", text: text }],
-        effects: [],
+        effects: applied,
         statChanges: statChanges,
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -7535,7 +7739,8 @@ summary { cursor: pointer; }
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -7561,7 +7766,8 @@ summary { cursor: pointer; }
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -7586,12 +7792,14 @@ summary { cursor: pointer; }
         place: place,
         tick: tick
       };
-      next.tick = tick + 1;
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next);
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
 
     const requestedPlace = placeInput;
+    const previousPlace = next.locations[playerId];
     next.locations[playerId] = requestedPlace;
     const timeText = slotLabel(data, next);
     const candidates = collectTalkCandidates(data, next, requestedPlace, timeText, playerId);
@@ -7607,9 +7815,11 @@ summary { cursor: pointer; }
       const text = anyHere
         ? requestedPlace + "には部員がいたが、会話は生まれなかった。"
         : requestedPlace + "には誰もいない。";
+      next.locations[playerId] = previousPlace;
       const event = {
         type: "action",
         actionType: "talk",
+        noTalk: true,
         title: ACTION_TITLES.talk,
         lines: [{ speaker: "narrator", text: text }],
         effects: [],
@@ -7618,7 +7828,6 @@ summary { cursor: pointer; }
         tick: tick,
         sceneId: null
       };
-      next.tick = tick + 1;
       pushLog(next, tick, "action", text);
       return { state: next, ok: true, event: event };
     }
@@ -7632,11 +7841,16 @@ summary { cursor: pointer; }
     const lines = buildSceneLines(data, next, scene, aId, bId, cId, pKey, requestedPlace, tick);
     const applied = [];
     applySceneEffects(data, next, scene, aId, bId, applied);
-    if (typeof scene.setsFlag === "string" && scene.setsFlag.length > 0) {
+    if (
+      typeof scene.setsFlag === "string" &&
+      scene.setsFlag.length > 0 &&
+      scene.setsFlag.length <= FLAG_TEXT_MAX
+    ) {
       if (!isObj(next.pairFlags)) next.pairFlags = {};
       if (!Array.isArray(next.pairFlags[pKey])) next.pairFlags[pKey] = [];
-      if (next.pairFlags[pKey].indexOf(scene.setsFlag) === -1) {
-        next.pairFlags[pKey].push(scene.setsFlag);
+      const pairFlags = next.pairFlags[pKey];
+      if (pairFlags.indexOf(scene.setsFlag) === -1 && pairFlags.length < PAIR_FLAGS_MAX) {
+        pairFlags.push(scene.setsFlag);
       }
     }
     const chars = characterMap(data);
@@ -7645,7 +7859,7 @@ summary { cursor: pointer; }
     const names = participants.map((id) => characterName(chars, id)).join("と");
     const sceneLabel = typeof scene.label === "string" && scene.label.length > 0 ? scene.label : scene.id;
     const summary = requestedPlace + "で" + names + "が話した（" + sceneLabel + "）";
-    recordParticipantsHistory(next, participants, tick, requestedPlace, summary);
+    recordParticipantsHistory(data, next, participants, tick, requestedPlace, summary);
     if (!isObj(next.sceneLastUsed)) next.sceneLastUsed = {};
     next.sceneLastUsed[pKey + "|" + scene.id] = tick;
     next.chapterGoals.talk += 1;
@@ -7662,7 +7876,8 @@ summary { cursor: pointer; }
       sceneId: scene.id,
       pair: [aId, bId]
     };
-    next.tick = tick + 1;
+    next.tick = Math.min(TICK_LIMIT, tick + 1);
+    syncLocations(data, next);
     pushLog(next, tick, "fieldTalk", summary);
     return { state: next, ok: true, event: event };
   }
@@ -7705,6 +7920,7 @@ summary { cursor: pointer; }
   function forceFinish(data, content, state) {
     const s = clone(state);
     s.tick = TICK_LIMIT;
+    syncLocations(data, s);
     if (!isObj(s.bracket)) {
       s.bracket = { region: "pending", semi: "pending", final: "pending" };
     }
@@ -7746,8 +7962,23 @@ summary { cursor: pointer; }
    */
   function resolveTick(data, content, state) {
     const s = clone(state);
+    syncLocations(data, s);
     if (s.ending) return { state: s, event: null };
     if (s.match) return { state: s, event: null };
+    if (isObj(s.bracket) && s.bracket.final !== "pending") {
+      let cur = s;
+      while (cur.tick < TICK_LIMIT) {
+        const finalStory = pumpStory(data, cur, content);
+        if (finalStory.event) {
+          finalStory.state.forceStory = false;
+          return toEndingIfNeeded(data, content, finalStory);
+        }
+        cur = finalStory.state;
+        cur.tick = Math.min(TICK_LIMIT, cur.tick + 1);
+        syncLocations(data, cur);
+      }
+      return forceFinish(data, content, cur);
+    }
     const ch = chapterForTick(s.tick);
     if (ch !== s.chapter) {
       s.chapter = ch;
@@ -7797,8 +8028,26 @@ summary { cursor: pointer; }
         r.state.forceStory = false;
         return toEndingIfNeeded(data, content, r);
       }
+      return { state: r.state, event: null };
     }
     return { state: s, event: null };
+  }
+
+  /**
+   * タイミングゲージの1周期（ミリ秒）を返す。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string} kind 試合種別（現状は判定に使わない）。
+   * @returns {number} 周期（ms）。解析サポート発動中は 1.1 倍。
+   */
+  function timingGaugePeriod(state, kind) {
+    const base = RULES.GAUGE_PERIOD_MS;
+    const match = state && isObj(state.match) ? state.match : null;
+    const support = match && Array.isArray(match.support) ? match.support : [];
+    if (support.indexOf("kurogane_analyze") !== -1) {
+      return Math.round(base * GAUGE_ANALYZE_FACTOR);
+    }
+    return base;
   }
 
   return {
@@ -7822,10 +8071,12 @@ summary { cursor: pointer; }
     finishMatch: finishMatch,
     chooseDecision: chooseDecision,
     parseCollection: parseCollection,
+    isValidCollection: isValidCollection,
     mergeCollection: mergeCollection,
     serializeCollection: serializeCollection,
     getEndingInfo: getEndingInfo,
-    epilogueFor: epilogueFor
+    epilogueFor: epilogueFor,
+    timingGaugePeriod: timingGaugePeriod
   };
 });
 
@@ -7840,9 +8091,11 @@ summary { cursor: pointer; }
   var COLLECTION_KEY = "part1_sample_collection_v1";
   var TYPE_SPEED_MS = 20;
   var PUNCT_PAUSE_MS = 110;
-  var GAUGE_PERIOD_MS = 1600;
+  var GAUGE_A11Y_INTERVAL_MS = 100;
   var MAX_STAGE_NPCS = 3;
   var TOAST_MS = 2600;
+  var MAX_DAY_DISPLAY = 5;
+  var SR_LIVE_MAX = 4;
 
   var PHASES = {
     TITLE: "title",
@@ -7893,8 +8146,8 @@ summary { cursor: pointer; }
   var workSession = null;
   var busy = false;
   var currentAxis = "affinity";
-  var morningDay = -1;
-  var nightDay = -1;
+  var morningTick = -1;
+  var nightTick = -1;
   var placePickerOpen = false;
   var lastStagePlace = null;
   var audio = null;
@@ -7902,6 +8155,10 @@ summary { cursor: pointer; }
   var toastTimer = null;
   var floatIndex = 0;
   var endingDone = false;
+  var currentScreen = null;
+  var menuFocusReturn = null;
+  var collectionCorruptNotified = false;
+  var lastTimelineAnnounce = "";
 
   /* ---------- Small helpers ---------- */
 
@@ -8049,20 +8306,37 @@ summary { cursor: pointer; }
     return (data && Array.isArray(data.slots) && data.slots.length) ? data.slots : ["午前"];
   }
 
-  function slotIndex(tick) {
-    return Math.floor(Math.max(0, Number(tick) || 0)) % slots().length;
-  }
-
-  function dayOfTick(tick) {
-    return Math.floor(Math.max(0, Number(tick) || 0) / slots().length) + 1;
-  }
-
-  function slotLabelOf(tick) {
-    return slots()[slotIndex(tick)];
+  function pseudoState(tick) {
+    return { tick: Math.max(0, Number(tick) || 0) };
   }
 
   function formatTick(tick) {
-    return dayOfTick(tick) + "日目 " + slotLabelOf(tick);
+    var pseudo = pseudoState(tick);
+    return engine.dayLabel(data, pseudo) + " " + engine.slotLabel(data, pseudo);
+  }
+
+  function finalMatchDone() {
+    var bracket = (state && state.bracket) ? state.bracket : {};
+    return bracket.final !== undefined && bracket.final !== "pending";
+  }
+
+  function isEpilogueMode() {
+    if (!state) return false;
+    return !!(state.ending || finalMatchDone());
+  }
+
+  function isStoryOnlyMode() {
+    if (!state) return false;
+    return !!(state.forceStory || state.ending || finalMatchDone());
+  }
+
+  function headerDayLabel() {
+    if (!state) return "";
+    if (isEpilogueMode()) return "エピローグ";
+    var label = engine.dayLabel(data, state);
+    var number = parseInt(label, 10);
+    if (isFinite(number) && number > MAX_DAY_DISPLAY) return "エピローグ";
+    return label;
   }
 
   /* ---------- Storage ---------- */
@@ -8076,41 +8350,79 @@ summary { cursor: pointer; }
     }
   }
 
-  function readSavedState() {
-    var raw = null;
+  function readRawStorage(key) {
     try {
-      raw = window.localStorage.getItem(SAVE_KEY);
+      return window.localStorage.getItem(key);
     } catch (err) {
       return null;
     }
-    if (raw === null || raw === undefined || raw === "") return null;
+  }
+
+  function readSavedStateInfo() {
+    var raw = readRawStorage(SAVE_KEY);
+    if (raw === null || raw === undefined || raw === "") {
+      return { state: null, corrupt: false, hasRaw: false };
+    }
     try {
       var res = engine.deserializeState(data, raw);
-      if (res && res.ok && res.state) return res.state;
+      if (res && res.ok && res.state) return { state: res.state, corrupt: false, hasRaw: true };
     } catch (err) {
-      /* 破損セーブは無視する */
+      /* 破損セーブは生値を保持したまま明示扱いにする */
     }
-    return null;
+    return { state: null, corrupt: true, hasRaw: true };
+  }
+
+  function readSavedState() {
+    return readSavedStateInfo().state;
+  }
+
+  function collectionIsValid(raw) {
+    if (engine && typeof engine.isValidCollection === "function") {
+      try {
+        return !!engine.isValidCollection(raw);
+      } catch (err) {
+        return false;
+      }
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      return !!(parsed && typeof parsed === "object" &&
+        Array.isArray(parsed.cards) && Array.isArray(parsed.titles) &&
+        typeof parsed.clears === "number");
+    } catch (err) {
+      return false;
+    }
   }
 
   function readCollectionInfo() {
     var empty = { cards: [], titles: [], clears: 0 };
-    var raw = null;
-    try {
-      raw = window.localStorage.getItem(COLLECTION_KEY);
-    } catch (err) {
-      return { collection: empty, valid: true };
-    }
+    var raw = readRawStorage(COLLECTION_KEY);
     if (raw === null || raw === undefined || raw === "") return { collection: empty, valid: true };
-    try {
-      var parsed = engine.parseCollection(raw);
-      if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.titles)) {
-        return { collection: parsed, valid: true };
+    if (collectionIsValid(raw)) {
+      try {
+        var parsed = engine.parseCollection(raw);
+        if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.titles)) {
+          return { collection: parsed, valid: true };
+        }
+      } catch (err) {
+        /* 下の退避処理へ */
       }
-    } catch (err) {
-      /* 不正なコレクションは空として扱う */
     }
-    return { collection: empty, valid: false };
+    var evacuated = false;
+    try {
+      window.localStorage.setItem(COLLECTION_KEY + ".corrupt", raw);
+      window.localStorage.removeItem(COLLECTION_KEY);
+      evacuated = true;
+    } catch (err) {
+      evacuated = false;
+    }
+    if (!collectionCorruptNotified) {
+      collectionCorruptNotified = true;
+      toast(evacuated
+        ? "回収帳データが壊れていたため退避しました（" + COLLECTION_KEY + ".corrupt）。新しい回収帳で再開します。"
+        : "回収帳データを読み込めませんでした。新しい回収帳で再開します。", "bad");
+    }
+    return { collection: empty, valid: evacuated };
   }
 
   function readCollection() {
@@ -8182,6 +8494,7 @@ summary { cursor: pointer; }
 
     dom.workPanel = $("work-panel");
     dom.workGauge = $("work-gauge");
+    dom.workGaugeValue = $("work-gauge-value");
     dom.workMarker = $("work-marker");
     dom.workResult = $("work-result");
     dom.workStop = $("work-stop");
@@ -8211,13 +8524,18 @@ summary { cursor: pointer; }
     dom.matchTips = $("match-tips");
     dom.matchGaugePanel = $("match-gauge-panel");
     dom.matchGauge = $("match-gauge");
+    dom.matchGaugeValue = $("match-gauge-value");
     dom.matchMarker = $("match-marker");
+    dom.matchError = $("match-error");
+    dom.matchRetry = $("match-retry");
     dom.matchTimingResult = $("match-timing-result");
     dom.matchStop = $("match-stop");
     dom.matchResult = $("match-result");
+    dom.matchResultTitle = $("match-result-title");
     dom.matchPower = $("match-power");
     dom.matchThreshold = $("match-threshold");
     dom.matchRank = $("match-rank");
+    dom.matchVerdict = $("match-verdict");
     dom.matchSupports = $("match-supports");
     dom.matchContinue = $("match-continue");
 
@@ -8237,9 +8555,12 @@ summary { cursor: pointer; }
     dom.btnEndingTitle = $("btn-ending-title");
 
     dom.menuOverlay = $("menu-overlay");
+    dom.menuPanel = dom.menuOverlay ? dom.menuOverlay.querySelector(".menu-panel") : null;
     dom.btnMenuResume = $("btn-menu-resume");
     dom.btnMenuTitle = $("btn-menu-title");
     dom.toast = $("toast");
+    dom.srLive = $("sr-live");
+    dom.timelineLive = $("timeline-live");
 
     dom.dialogueOverlay = $("dialogue-overlay");
     dom.dialogueTitle = $("dialogue-title");
@@ -8254,12 +8575,39 @@ summary { cursor: pointer; }
     dom.fatalMessage = $("fatal-message");
   }
 
+  function screenHeading(name) {
+    var screen = null;
+    if (name === "title") screen = dom.titleScreen;
+    else if (name === "main") screen = dom.mainScreen;
+    else if (name === "match") screen = dom.matchScreen;
+    else if (name === "ending") screen = dom.endingScreen;
+    return screen ? screen.querySelector("h1, h2") : null;
+  }
+
+  function focusHeading(el) {
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    safeFocus(el);
+  }
+
   function showScreen(name) {
     if (dom.titleScreen) dom.titleScreen.hidden = name !== "title";
     if (dom.mainScreen) dom.mainScreen.hidden = name !== "main";
     if (dom.matchScreen) dom.matchScreen.hidden = name !== "match";
     if (dom.endingScreen) dom.endingScreen.hidden = name !== "ending";
     document.body.dataset.screen = name;
+    var changed = currentScreen !== null && currentScreen !== name;
+    currentScreen = name;
+    if (changed) focusHeading(screenHeading(name));
+  }
+
+  function announceToSr(text) {
+    if (!dom.srLive || !text) return;
+    var item = make("p", "sr-live-line", String(text));
+    dom.srLive.appendChild(item);
+    while (dom.srLive.childNodes.length > SR_LIVE_MAX) {
+      dom.srLive.removeChild(dom.srLive.firstChild);
+    }
   }
 
   function setPhase(next) {
@@ -8316,6 +8664,7 @@ summary { cursor: pointer; }
     muted = !muted;
     if (dom.btnMute) {
       dom.btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+      dom.btnMute.setAttribute("aria-label", muted ? "消音中。クリックで音を出す" : "音あり。クリックで消音する");
       dom.btnMute.textContent = muted ? "🔇" : "🔊";
     }
     if (!muted) {
@@ -8328,9 +8677,9 @@ summary { cursor: pointer; }
 
   function toast(message, tone) {
     if (!dom.toast) return;
-    dom.toast.textContent = String(message || "");
     dom.toast.hidden = false;
     dom.toast.className = "toast" + (tone ? " toast-" + tone : "");
+    dom.toast.textContent = String(message || "");
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () {
       if (dom.toast) dom.toast.hidden = true;
@@ -8612,15 +8961,18 @@ summary { cursor: pointer; }
     if (!state) return;
     var info = chapterInfoSafe();
     var chapter = chapterNumber(info);
-    dom.hdrDay.textContent = engine.dayLabel(data, state);
-    dom.hdrSlot.textContent = engine.slotLabel(data, state);
+    var epilogue = isEpilogueMode();
+    dom.hdrDay.textContent = headerDayLabel();
+    dom.hdrSlot.textContent = epilogue ? "" : engine.slotLabel(data, state);
     dom.hdrPlace.textContent = playerPlace();
     var chapterTitle = (info && info.title) || "";
     var chapterDef = (content && content.chapters) ? content.chapters[String(chapter)] : null;
     if (chapterDef && chapterDef.title) chapterTitle = chapterDef.title;
     dom.hdrChapter.textContent = "第" + chapter + "章 " + chapterTitle;
     dom.hdrGoal.textContent = goalSummary(info);
-    dom.actionTick.textContent = engine.dayLabel(data, state) + " " + engine.slotLabel(data, state);
+    dom.actionTick.textContent = epilogue
+      ? "エピローグ"
+      : engine.dayLabel(data, state) + " " + engine.slotLabel(data, state);
     document.body.dataset.place = playerPlace();
   }
 
@@ -8727,7 +9079,7 @@ summary { cursor: pointer; }
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", pt.place + "へ移動して交流する");
       var ring = document.createElementNS(ns, "circle");
-      ring.setAttribute("r", "17");
+      ring.setAttribute("r", "22");
       ring.setAttribute("class", "map-node-ring");
       g.appendChild(ring);
       var label = document.createElementNS(ns, "text");
@@ -8739,7 +9091,7 @@ summary { cursor: pointer; }
       var occ = document.createElementNS(ns, "text");
       occ.setAttribute("class", "map-node-occupants");
       occ.setAttribute("text-anchor", "middle");
-      occ.setAttribute("y", "31");
+      occ.setAttribute("y", "34");
       occ.textContent = occupantInitials(pt.place);
       g.appendChild(occ);
       dom.minimapNodes.appendChild(g);
@@ -8814,14 +9166,23 @@ summary { cursor: pointer; }
       currentAxis = axes[0].key;
     }
     axes.forEach(function (ax) {
-      var btn = make("button", "axis-tab" + (ax.key === currentAxis ? " is-active" : ""), ax.label || ax.key);
+      var selected = ax.key === currentAxis;
+      var btn = make("button", "axis-tab" + (selected ? " is-active" : ""), ax.label || ax.key);
       btn.type = "button";
+      btn.id = "axis-tab-" + ax.key;
       btn.setAttribute("role", "tab");
       btn.setAttribute("data-axis", ax.key);
-      btn.setAttribute("aria-selected", ax.key === currentAxis ? "true" : "false");
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+      btn.setAttribute("aria-controls", "relations-dashboard");
+      btn.setAttribute("tabindex", selected ? "0" : "-1");
       dom.axisTabs.appendChild(btn);
     });
     dom.relationsNote.textContent = "サポート目安 " + RULES.SUPPORT_MIN;
+    if (dom.relationsDashboard) {
+      dom.relationsDashboard.setAttribute("role", "tabpanel");
+      dom.relationsDashboard.setAttribute("aria-labelledby", "axis-tab-" + currentAxis);
+      dom.relationsDashboard.setAttribute("tabindex", "0");
+    }
     clear(dom.relationsDashboard);
     npcIds().forEach(function (id) {
       var ch = charById[id] || {};
@@ -8879,6 +9240,18 @@ summary { cursor: pointer; }
   function renderActionPanel() {
     if (!state) return;
     clear(dom.actionPanel);
+    if (isStoryOnlyMode()) {
+      var epi = make("div", "action-epilogue");
+      epi.appendChild(make("p", "action-epilogue-title", isEpilogueMode() ? "エピローグ" : "物語"));
+      epi.appendChild(make("p", "action-epilogue-text", isEpilogueMode()
+        ? "大会を終えました。残りの物語を読み進めます。"
+        : "試合を終えました。続きの物語を読み進めます。"));
+      var epiGrid = make("div", "action-grid action-grid-daily");
+      epiGrid.appendChild(buildActionBtn("epilogue-next", "物語を進める", "エピローグを読み進める"));
+      epi.appendChild(epiGrid);
+      dom.actionPanel.appendChild(epi);
+      return;
+    }
     var err = make("p", "action-error", "");
     err.setAttribute("role", "alert");
     err.hidden = true;
@@ -8931,6 +9304,20 @@ summary { cursor: pointer; }
     if (placePickerOpen) dom.actionPanel.appendChild(renderPlacePicker());
   }
 
+  function logTypeLabel(type) {
+    var typeLabels = (content && content.ui && content.ui.logTypes) ? content.ui.logTypes : null;
+    return (typeLabels && typeLabels[type]) || LOG_TYPE_LABELS[type] || type || "記録";
+  }
+
+  function displayLogText(entry) {
+    var text = (entry && entry.text !== undefined && entry.text !== null) ? String(entry.text) : "";
+    /* region / semi は進行保証で必ず突破するため、engine 記録の「敗北」語を UI では出さない */
+    if (entry && entry.type === "match" && /^(地区予選|準決勝) 結果:/.test(text)) {
+      return text.replace(/ \/ 敗北$/, " / 通過");
+    }
+    return text;
+  }
+
   function renderTimeline() {
     if (!state) return;
     clear(dom.timeline);
@@ -8942,36 +9329,42 @@ summary { cursor: pointer; }
     log.slice(-14).forEach(function (entry) {
       var item = make("div", "log-item log-" + (entry.type || "action"));
       item.appendChild(make("span", "log-time", formatTick(entry.tick)));
-      var typeLabels = (content && content.ui && content.ui.logTypes) ? content.ui.logTypes : null;
-      var typeLabel = (typeLabels && typeLabels[entry.type]) || LOG_TYPE_LABELS[entry.type] || entry.type || "記録";
-      item.appendChild(make("span", "log-type", typeLabel));
-      item.appendChild(make("span", "log-text", entry.text || ""));
+      item.appendChild(make("span", "log-type", logTypeLabel(entry.type)));
+      item.appendChild(make("span", "log-text", displayLogText(entry)));
       dom.timeline.appendChild(item);
     });
     dom.timeline.scrollTop = dom.timeline.scrollHeight;
+
+    var latest = log[log.length - 1];
+    var announceKey = latest.tick + "|" + (latest.type || "") + "|" + (latest.text || "");
+    if (dom.timelineLive && announceKey !== lastTimelineAnnounce) {
+      lastTimelineAnnounce = announceKey;
+      dom.timelineLive.textContent =
+        formatTick(latest.tick) + " " + logTypeLabel(latest.type) + " " + displayLogText(latest);
+    }
   }
 
   /* ---------- Render: morning / night boards ---------- */
 
-  function showMorningBoard(day) {
-    morningDay = day;
+  function showMorningBoard(tick) {
+    morningTick = tick;
     setPhase(PHASES.MORNING);
     dom.morningBoard.hidden = false;
     dom.nightBoard.hidden = true;
     dom.actionSection.hidden = true;
     dom.workPanel.hidden = true;
-    renderMorningBoard(day);
+    renderMorningBoard();
     safeFocus(dom.btnMorningStart);
   }
 
-  function showNightBoard(day) {
-    nightDay = day;
+  function showNightBoard(tick) {
+    nightTick = tick;
     setPhase(PHASES.NIGHT);
     dom.nightBoard.hidden = false;
     dom.morningBoard.hidden = true;
     dom.actionSection.hidden = true;
     dom.workPanel.hidden = true;
-    renderNightBoard(day);
+    renderNightBoard();
     safeFocus(dom.btnNightNext);
   }
 
@@ -8981,7 +9374,7 @@ summary { cursor: pointer; }
     dom.actionSection.hidden = false;
   }
 
-  function renderMorningBoard(day) {
+  function renderMorningBoard() {
     clear(dom.morningChapter);
     clear(dom.morningGoals);
     clear(dom.morningCompany);
@@ -8995,7 +9388,7 @@ summary { cursor: pointer; }
     head.appendChild(make("h3", "chapter-title", (chapterDef && chapterDef.title) || (info && info.title) || ""));
     head.appendChild(make("p", "chapter-text", (chapterDef && chapterDef.text) || ""));
     dom.morningChapter.appendChild(head);
-    dom.morningChapter.appendChild(make("p", "board-day", day + "日目の朝。今日も一歩ずつ。"));
+    dom.morningChapter.appendChild(make("p", "board-day", engine.dayLabel(data, state) + "の朝。今日も一歩ずつ。"));
 
     var entries = goalEntries(info);
     if (!entries.length) {
@@ -9060,21 +9453,22 @@ summary { cursor: pointer; }
       "章イベントは条件達成か日末で自動発生。"));
   }
 
-  function renderNightBoard(day) {
+  function renderNightBoard() {
     clear(dom.nightLog);
     clear(dom.nightEffects);
     clear(dom.nightStats);
 
+    var todayLabel = engine.dayLabel(data, state);
     var entries = (Array.isArray(state.log) ? state.log : []).filter(function (entry) {
-      return dayOfTick(entry.tick) === day;
+      return engine.dayLabel(data, pseudoState(entry.tick)) === todayLabel;
     });
     if (!entries.length) {
       dom.nightLog.appendChild(make("p", "board-empty", "今日の記録はまだありません。"));
     } else {
       entries.slice(-10).forEach(function (entry) {
         var row = make("div", "night-log-item log-" + (entry.type || "action"));
-        row.appendChild(make("span", "night-log-time", slotLabelOf(entry.tick)));
-        row.appendChild(make("span", "night-log-text", entry.text || ""));
+        row.appendChild(make("span", "night-log-time", engine.slotLabel(data, pseudoState(entry.tick))));
+        row.appendChild(make("span", "night-log-text", displayLogText(entry)));
         dom.nightLog.appendChild(row);
       });
     }
@@ -9111,8 +9505,8 @@ summary { cursor: pointer; }
     renderMinimap();
     renderActionPanel();
     renderTimeline();
-    if (dom.morningBoard && !dom.morningBoard.hidden) renderMorningBoard(morningDay);
-    if (dom.nightBoard && !dom.nightBoard.hidden) renderNightBoard(nightDay);
+    if (dom.morningBoard && !dom.morningBoard.hidden) renderMorningBoard();
+    if (dom.nightBoard && !dom.nightBoard.hidden) renderNightBoard();
   }
 
   /* ---------- Dialogue dock ---------- */
@@ -9214,11 +9608,21 @@ summary { cursor: pointer; }
     }
   }
 
+  function announceDialogueLine() {
+    if (!dialogue || dialogue.announced) return;
+    dialogue.announced = true;
+    var line = dialogue.lines[dialogue.index] || {};
+    var speaker = line.speaker || "narrator";
+    var prefix = speaker === "narrator" ? "" : charName(speaker) + "。";
+    announceToSr(prefix + dialogue.fullText);
+  }
+
   function typeNext() {
     if (!dialogue || !dialogue.typing) return;
     var d = dialogue;
     if (d.shown >= d.fullText.length) {
       d.typing = false;
+      announceDialogueLine();
       updateDialogueControls();
       return;
     }
@@ -9241,9 +9645,18 @@ summary { cursor: pointer; }
     dialogue.fullText = (line.text === undefined || line.text === null) ? "" : String(line.text);
     dialogue.shown = 0;
     dialogue.typing = true;
+    dialogue.announced = false;
     if (dialogue.textEl) dialogue.textEl.textContent = "";
     dom.dialogueLines.appendChild(el);
     dom.dialogueLines.scrollTop = dom.dialogueLines.scrollHeight;
+    if (reducedMotion()) {
+      dialogue.shown = dialogue.fullText.length;
+      dialogue.typing = false;
+      if (dialogue.textEl) dialogue.textEl.textContent = dialogue.fullText;
+      announceDialogueLine();
+      updateDialogueControls();
+      return;
+    }
     updateDialogueControls();
     typeNext();
   }
@@ -9257,6 +9670,7 @@ summary { cursor: pointer; }
     dialogue.typing = false;
     dialogue.shown = dialogue.fullText.length;
     if (dialogue.textEl) dialogue.textEl.textContent = dialogue.fullText;
+    announceDialogueLine();
     updateDialogueControls();
   }
 
@@ -9275,7 +9689,9 @@ summary { cursor: pointer; }
       onClose: typeof onClose === "function" ? onClose : null,
       choices: Array.isArray(s.choices) ? s.choices.slice() : null,
       onChoose: typeof s.onChoose === "function" ? s.onChoose : null,
-      chosen: false
+      chosen: false,
+      announced: false,
+      focusReturn: document.activeElement
     };
     dom.dialogueTitle.textContent = s.title || "出来事";
     dom.dialoguePlace.textContent = s.place ? "場所: " + s.place : "";
@@ -9317,6 +9733,7 @@ summary { cursor: pointer; }
   function closeDialogue() {
     if (!dialogue) return;
     var cb = dialogue.onClose;
+    var focusReturn = dialogue.focusReturn;
     if (dialogue.timer !== null) window.clearTimeout(dialogue.timer);
     dialogue = null;
     dom.dialogueOverlay.hidden = true;
@@ -9325,6 +9742,7 @@ summary { cursor: pointer; }
     clear(dom.dialogueLines);
     clear(dom.dialogueEffects);
     clear(dom.dialogueChoices);
+    if (focusReturn && document.contains(focusReturn) && !focusReturn.closest("[hidden]")) safeFocus(focusReturn);
     if (cb) cb();
   }
 
@@ -9359,7 +9777,16 @@ summary { cursor: pointer; }
     if (ev && ev.type === "match") {
       if (typeof ev.power === "number") extras.push({ text: "パワー " + ev.power + " / 基準 " + ev.threshold, tone: "info" });
       if (ev.rank) extras.push({ text: "ランク " + ev.rank, tone: "info" });
-      if (ev.won !== undefined) extras.push({ text: ev.won ? "勝利" : "敗北", tone: ev.won ? "up" : "down" });
+      if (ev.won !== undefined) {
+        if (ev.kind === "final") {
+          extras.push({ text: ev.won ? "勝利" : "敗北", tone: ev.won ? "up" : "down" });
+        } else {
+          extras.push({ text: "通過", tone: "up" });
+          if (typeof ev.power === "number" && typeof ev.threshold === "number" && ev.power < ev.threshold) {
+            extras.push({ text: "辛勝（判定は相手、連携で突破）", tone: "info" });
+          }
+        }
+      }
       if (Array.isArray(ev.supports)) {
         ev.supports.forEach(function (support) {
           if (!support) return;
@@ -9396,19 +9823,51 @@ summary { cursor: pointer; }
     return clamp(Math.round(100 - Math.abs(pos - 50) * 2), 0, 100);
   }
 
+  function gaugePeriod(kind) {
+    if (engine && typeof engine.timingGaugePeriod === "function") {
+      try {
+        var period = engine.timingGaugePeriod(state, kind);
+        if (typeof period === "number" && isFinite(period) && period > 0) return period;
+      } catch (err) {
+        /* 下の RULES 参照へ */
+      }
+    }
+    return RULES.GAUGE_PERIOD_MS;
+  }
+
+  function updateGaugeA11y(gaugeEl, valueEl, session, t) {
+    if (!gaugeEl) return;
+    if (session.lastA11yAt !== null && t - session.lastA11yAt < GAUGE_A11Y_INTERVAL_MS) return;
+    session.lastA11yAt = t;
+    var value = Math.round(session.pos);
+    gaugeEl.setAttribute("aria-valuenow", String(value));
+    gaugeEl.setAttribute("aria-valuetext", "位置 " + value + " / 100");
+    if (valueEl) valueEl.textContent = String(value);
+  }
+
+  function resetGaugeA11y(gaugeEl, valueEl) {
+    if (!gaugeEl) return;
+    gaugeEl.setAttribute("aria-valuenow", "50");
+    gaugeEl.setAttribute("aria-valuetext", "位置 50 / 100");
+    if (valueEl) valueEl.textContent = "50";
+  }
+
   function startWorkLoop() {
     if (!workSession) return;
     var session = workSession;
     session.active = true;
     session.pos = 50;
+    session.lastA11yAt = null;
+    var period = gaugePeriod("work");
     var start = nowMs();
     function frame(ts) {
       if (workSession !== session || !session.active) return;
       var t = typeof ts === "number" ? ts : nowMs();
-      var phaseT = ((t - start) / GAUGE_PERIOD_MS) % 1;
+      var phaseT = ((t - start) / period) % 1;
       var pos = phaseT < 0.5 ? phaseT * 200 : (1 - phaseT) * 200;
       session.pos = clamp(pos, 0, 100);
       dom.workMarker.style.left = session.pos.toFixed(2) + "%";
+      updateGaugeA11y(dom.workGauge, dom.workGaugeValue, session, t);
       session.raf = window.requestAnimationFrame(frame);
     }
     session.raf = window.requestAnimationFrame(frame);
@@ -9416,10 +9875,11 @@ summary { cursor: pointer; }
 
   function openWorkGauge() {
     if (!state || dialogue || matchSession || workSession) return;
-    workSession = { active: false, pos: 50, raf: null };
+    workSession = { active: false, pos: 50, raf: null, lastA11yAt: null };
     dom.workPanel.hidden = false;
     dom.workResult.textContent = "";
     dom.workStop.disabled = false;
+    resetGaugeA11y(dom.workGauge, dom.workGaugeValue);
     if (dom.actionSection) dom.actionSection.classList.add("is-busy");
     startWorkLoop();
     safeFocus(dom.workStop);
@@ -9427,19 +9887,40 @@ summary { cursor: pointer; }
 
   function stopWorkGauge() {
     if (!workSession || !workSession.active) return;
+    var session = workSession;
     workSession.active = false;
     if (workSession.raf !== null) {
       window.cancelAnimationFrame(workSession.raf);
       workSession.raf = null;
     }
     var precision = precisionFromPos(workSession.pos);
-    workSession = null;
-    dom.workPanel.hidden = true;
-    dom.workResult.textContent = "";
-    if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+    dom.workStop.disabled = true;
     if (precision >= 70) sfx.success();
     else sfx.fail();
-    doAction({ type: "work", precision: precision });
+    var beforeFunds = (state.stats && typeof state.stats.funds === "number") ? state.stats.funds : 0;
+    var applied = applyAction({ type: "work", precision: precision });
+    if (!applied) {
+      workSession = null;
+      dom.workPanel.hidden = true;
+      dom.workResult.textContent = "";
+      if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+      return;
+    }
+    var afterFunds = (applied.state.stats && typeof applied.state.stats.funds === "number")
+      ? applied.state.stats.funds
+      : beforeFunds;
+    dom.workResult.textContent = "精度 " + precision + " ／ 獲得 " + formatMoney(afterFunds - beforeFunds);
+    window.requestAnimationFrame(function () {
+      window.setTimeout(function () {
+        if (workSession !== session) return;
+        workSession = null;
+        if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+        dom.workPanel.hidden = true;
+        dom.workResult.textContent = "";
+        if (applied.event) openEventDialogue(applied.event, function () { proceed(); });
+        else proceed();
+      }, 700);
+    });
   }
 
   /* ---------- Match screen ---------- */
@@ -9533,6 +10014,15 @@ summary { cursor: pointer; }
     dom.matchTips.hidden = tips.length === 0;
   }
 
+  function matchIsComplete() {
+    if (!matchSession) return false;
+    var rounds = matchSession.rounds;
+    var match = (state && state.match) ? state.match : null;
+    var scores = (match && Array.isArray(match.scores)) ? match.scores : matchSession.scores;
+    var round = (match && typeof match.round === "number") ? match.round : matchSession.completed;
+    return (Array.isArray(scores) && scores.length >= rounds) || round >= rounds;
+  }
+
   function openMatchScreen() {
     if (!matchSession) return;
     setPhase(PHASES.MATCH);
@@ -9549,6 +10039,7 @@ summary { cursor: pointer; }
     dom.matchPlayerVisual.style.setProperty("--char-color", charColor(playerId));
     dom.matchPlayerName.textContent = charName(playerId);
     dom.matchCommentary.textContent = (def && def.intro) ? def.intro : "";
+    hideMatchError();
     resetMatchResultPanel();
     dom.matchGaugePanel.hidden = true;
     dom.matchStrategyPanel.hidden = false;
@@ -9557,6 +10048,18 @@ summary { cursor: pointer; }
     renderMatchBracket();
     renderMatchStrategy();
     renderMatchStatus();
+    if (state.match && matchIsComplete()) {
+      /* 最終ラウンド保存後に閉じたセーブの再開: ゲージを再開せず結果確定へ直行する */
+      matchSession.completed = matchSession.rounds;
+      if (state.match && Array.isArray(state.match.scores)) {
+        matchSession.scores = state.match.scores.slice();
+      }
+      dom.matchStrategyPanel.hidden = true;
+      dom.matchGaugePanel.hidden = true;
+      renderMatchStatus();
+      finishMatchFlow();
+      return;
+    }
     if (state.match && state.match.strategy) {
       dom.matchStrategyPanel.hidden = true;
       startMatchGauge();
@@ -9566,17 +10069,39 @@ summary { cursor: pointer; }
     }
   }
 
+  function showMatchError(message, retry) {
+    var text = message || "試合を続けられませんでした";
+    if (!dom.matchError) {
+      toast(text, "bad");
+      return;
+    }
+    dom.matchError.hidden = false;
+    dom.matchError.textContent = text;
+    if (dom.matchRetry) {
+      dom.matchRetry.hidden = !retry;
+      if (retry && (!dom.menuOverlay || dom.menuOverlay.hidden)) safeFocus(dom.matchRetry);
+    }
+  }
+
+  function hideMatchError() {
+    if (dom.matchError) {
+      dom.matchError.hidden = true;
+      dom.matchError.textContent = "";
+    }
+    if (dom.matchRetry) dom.matchRetry.hidden = true;
+  }
+
   function chooseMatchStrategy(strategy) {
     if (!matchSession || matchSession.result) return;
     var res;
     try {
       res = engine.chooseStrategy(state, strategy);
     } catch (err) {
-      toast("作戦を選べませんでした", "bad");
+      showMatchError("作戦を選べませんでした。", false);
       return;
     }
     if (!res || !res.ok) {
-      toast((res && res.error) ? res.error : "作戦を選べませんでした", "bad");
+      showMatchError((res && res.error) ? res.error : "作戦を選べませんでした。", false);
       return;
     }
     state = res.state;
@@ -9600,19 +10125,14 @@ summary { cursor: pointer; }
     if (!matchSession || matchSession.result || matchSession.gaugeActive) return;
     matchSession.gaugeActive = true;
     matchSession.pos = 50;
+    matchSession.lastA11yAt = null;
+    hideMatchError();
     dom.matchGaugePanel.hidden = false;
     dom.matchStop.disabled = false;
+    resetGaugeA11y(dom.matchGauge, dom.matchGaugeValue);
     dom.matchTimingResult.textContent = "";
     dom.matchTimingResult.className = "match-timing-result";
-    var def = (content && content.matches) ? content.matches[matchSession.kind] : null;
-    var roundLines = (def && Array.isArray(def.roundLines)) ? def.roundLines : [];
-    if (roundLines.length) {
-      var lineIndex = Math.min(roundLines.length - 1, matchSession.completed);
-      dom.matchCommentary.textContent = String(roundLines[lineIndex]);
-    }
-    var period = GAUGE_PERIOD_MS;
-    var support = (state.match && Array.isArray(state.match.support)) ? state.match.support : [];
-    if (support.indexOf("kurogane_analyze") !== -1) period = period * 1.1;
+    var period = gaugePeriod("match");
     var start = nowMs();
     var session = matchSession;
     function frame(ts) {
@@ -9622,6 +10142,7 @@ summary { cursor: pointer; }
       var pos = phaseT < 0.5 ? phaseT * 200 : (1 - phaseT) * 200;
       session.pos = clamp(pos, 0, 100);
       dom.matchMarker.style.left = session.pos.toFixed(2) + "%";
+      updateGaugeA11y(dom.matchGauge, dom.matchGaugeValue, session, t);
       session.raf = window.requestAnimationFrame(frame);
     }
     session.raf = window.requestAnimationFrame(frame);
@@ -9640,13 +10161,11 @@ summary { cursor: pointer; }
     try {
       res = engine.submitTiming(data, state, precision);
     } catch (err) {
-      toast("タイミングを記録できませんでした", "bad");
-      retryMatchGauge();
+      showMatchError("タイミングを記録できませんでした。", true);
       return;
     }
-    if (!res || !res.state) {
-      toast("タイミングを記録できませんでした", "bad");
-      retryMatchGauge();
+    if (!res || res.ok === false || !res.state) {
+      showMatchError((res && res.error) ? res.error : "タイミングを記録できませんでした。", true);
       return;
     }
     state = res.state;
@@ -9666,6 +10185,12 @@ summary { cursor: pointer; }
     if (good) sfx.success();
     else sfx.fail();
     renderMatchStatus();
+    var matchDef = (content && content.matches) ? content.matches[matchSession.kind] : null;
+    var roundLines = (matchDef && Array.isArray(matchDef.roundLines)) ? matchDef.roundLines : [];
+    var roundLine = roundLines[matchSession.completed - 1];
+    if (roundLine) {
+      dom.matchCommentary.textContent = "第" + matchSession.completed + "ラウンド: " + String(roundLine);
+    }
     var session = matchSession;
     if (session.completed >= session.rounds) {
       window.setTimeout(function () {
@@ -9679,17 +10204,26 @@ summary { cursor: pointer; }
   }
 
   function resetMatchResultPanel() {
+    if (dom.matchResultTitle) dom.matchResultTitle.textContent = "結果";
     if (dom.matchPower) dom.matchPower.textContent = "-";
     if (dom.matchThreshold) dom.matchThreshold.textContent = "-";
     if (dom.matchRank) dom.matchRank.textContent = "-";
+    if (dom.matchVerdict) {
+      dom.matchVerdict.hidden = true;
+      dom.matchVerdict.textContent = "";
+      dom.matchVerdict.className = "match-verdict";
+    }
     if (dom.matchSupports) clear(dom.matchSupports);
     if (dom.matchResult) {
       dom.matchResult.hidden = true;
-      dom.matchResult.classList.remove("is-win", "is-lose");
+      dom.matchResult.classList.remove("is-win", "is-lose", "is-pass");
     }
   }
 
   function renderMatchResult(result, ev) {
+    var kind = matchSession ? matchSession.kind : "region";
+    var isFinal = kind === "final";
+    var passed = isFinal ? !!result.won : true;
     dom.matchPower.textContent = (typeof result.power === "number") ? String(result.power) : "-";
     dom.matchThreshold.textContent = (typeof result.threshold === "number") ? String(result.threshold) : "-";
     dom.matchRank.textContent = result.rank || "—";
@@ -9707,12 +10241,31 @@ summary { cursor: pointer; }
       });
     }
     dom.matchResult.hidden = false;
-    dom.matchResult.classList.toggle("is-win", !!result.won);
-    dom.matchResult.classList.toggle("is-lose", !result.won);
+    dom.matchResult.classList.toggle("is-win", passed);
+    dom.matchResult.classList.toggle("is-pass", !isFinal);
+    dom.matchResult.classList.toggle("is-lose", !passed);
+    if (dom.matchResultTitle) dom.matchResultTitle.textContent = isFinal ? "結果" : "結果: 通過";
+    if (dom.matchVerdict) {
+      var verdictText;
+      var verdictClass;
+      if (isFinal) {
+        verdictText = result.won ? "勝利" : "敗北";
+        verdictClass = result.won ? "is-win" : "is-lose";
+      } else {
+        verdictText = "通過";
+        verdictClass = "is-pass";
+        if (typeof result.power === "number" && typeof result.threshold === "number" && result.power < result.threshold) {
+          verdictText = "通過（辛勝: 判定は相手、連携で突破）";
+        }
+      }
+      dom.matchVerdict.hidden = false;
+      dom.matchVerdict.textContent = verdictText;
+      dom.matchVerdict.className = "match-verdict " + verdictClass;
+    }
     safeFocus(dom.matchContinue);
-    if (result.won) sfx.success();
+    if (passed) sfx.success();
     else sfx.fail();
-    if (matchSession && matchSession.kind === "final" && result.won && !reducedMotion()) spawnConfetti();
+    if (isFinal && result.won && !reducedMotion()) spawnConfetti();
   }
 
   function spawnConfetti() {
@@ -9734,26 +10287,27 @@ summary { cursor: pointer; }
     }
   }
 
-  function retryMatchGauge() {
-    var session = matchSession;
-    window.setTimeout(function () {
-      if (matchSession === session && session && !session.result && !session.gaugeActive) startMatchGauge();
-    }, 700);
+  function retryMatchAfterError() {
+    if (!matchSession || matchSession.result) return;
+    hideMatchError();
+    if (matchIsComplete()) finishMatchFlow();
+    else startMatchGauge();
   }
 
   function finishMatchFlow() {
-    if (!matchSession) return;
+    if (!matchSession || matchSession.result) return;
     var res;
     try {
       res = engine.finishMatch(data, content, state);
     } catch (err) {
-      toast("試合結果の計算に失敗しました", "bad");
+      showMatchError("試合結果の計算に失敗しました。", true);
       return;
     }
-    if (!res || !res.state) {
-      toast("試合結果を取得できませんでした", "bad");
+    if (!res || res.ok === false || !res.state) {
+      showMatchError((res && res.error) ? res.error : "試合結果を取得できませんでした。", true);
       return;
     }
+    hideMatchError();
     state = res.state;
     saveState();
     matchSession.result = res.result || {};
@@ -9761,9 +10315,12 @@ summary { cursor: pointer; }
     dom.matchGaugePanel.hidden = true;
     dom.matchStrategyPanel.hidden = true;
     if (typeof matchSession.result.avgTiming === "number" || typeof matchSession.result.avgBond === "number") {
-      dom.matchCommentary.textContent =
+      var avgText =
         "タイミング平均 " + formatNumber(matchSession.result.avgTiming) +
         " ／ 絆平均 " + formatNumber(matchSession.result.avgBond);
+      dom.matchCommentary.textContent = dom.matchCommentary.textContent
+        ? dom.matchCommentary.textContent + " ／ " + avgText
+        : avgText;
     }
     renderMatchBracket();
     renderMatchResult(matchSession.result, matchSession.resultEvent);
@@ -9783,6 +10340,7 @@ summary { cursor: pointer; }
       if (matchSession.raf !== null) window.cancelAnimationFrame(matchSession.raf);
     }
     matchSession = null;
+    hideMatchError();
     dom.matchGaugePanel.hidden = true;
     dom.matchResult.hidden = true;
     dom.matchStrategyPanel.hidden = false;
@@ -9797,7 +10355,9 @@ summary { cursor: pointer; }
     var result = matchSession.result;
     var ev = matchSession.resultEvent;
     var def = (content && content.matches) ? content.matches[kind] : null;
-    var textLines = result.won
+    var isFinal = kind === "final";
+    var passed = isFinal ? !!result.won : true;
+    var textLines = passed
       ? ((def && Array.isArray(def.resultWin)) ? def.resultWin : [])
       : ((def && Array.isArray(def.resultLose)) ? def.resultLose : []);
     var lines = textLines.map(function (text) {
@@ -9807,6 +10367,7 @@ summary { cursor: pointer; }
     if (!ev) {
       ev = {
         type: "match",
+        kind: kind,
         title: matchName(kind),
         place: playerPlace(),
         lines: lines,
@@ -9814,7 +10375,7 @@ summary { cursor: pointer; }
         power: result.power,
         threshold: result.threshold,
         rank: result.rank,
-        won: result.won,
+        won: passed,
         supports: result.supports
       };
     } else if (lines.length && (!Array.isArray(ev.lines) || !ev.lines.length)) {
@@ -9993,11 +10554,12 @@ summary { cursor: pointer; }
   /* ---------- Session / flow ---------- */
 
   function resetSession() {
-    morningDay = -1;
-    nightDay = -1;
+    morningTick = -1;
+    nightTick = -1;
     placePickerOpen = false;
     lastStagePlace = null;
     endingDone = false;
+    lastTimelineAnnounce = "";
     if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
     if (dom.workPanel) dom.workPanel.hidden = true;
   }
@@ -10020,9 +10582,12 @@ summary { cursor: pointer; }
   }
 
   function updateTitleScreen() {
-    var saved = readSavedState();
+    var savedInfo = readSavedStateInfo();
+    var saved = savedInfo.state;
     dom.btnContinue.disabled = !saved;
-    if (saved) {
+    if (savedInfo.corrupt) {
+      dom.titleSaveInfo.textContent = "セーブデータを読み込めませんでした（データは保持しています）。「はじめから」で新規開始できます。";
+    } else if (saved) {
       try {
         var place = (saved.locations && saved.locations[saved.playerId]) || "？";
         dom.titleSaveInfo.textContent = "セーブデータ: " + engine.dayLabel(data, saved) + " " + engine.slotLabel(data, saved) + "／現在地: " + place;
@@ -10041,8 +10606,19 @@ summary { cursor: pointer; }
       "・クリア " + (collection.clears || 0) + "回）";
   }
 
-  function startNewGame() {
+  function confirmOverwriteSave() {
+    var raw = readRawStorage(SAVE_KEY);
+    if (raw === null || raw === undefined || raw === "") return true;
+    try {
+      return window.confirm("セーブデータがあります。はじめから開始すると上書きされます。よろしいですか？");
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function startNewGame(options) {
     if (!engine) return;
+    if (!(options && options.skipConfirm) && !confirmOverwriteSave()) return;
     stopAllLoops();
     hideMenu();
     if (dialogue) {
@@ -10127,15 +10703,17 @@ summary { cursor: pointer; }
       showEnding(null);
       return;
     }
-    var day = dayOfTick(state.tick);
-    var slot = slotIndex(state.tick);
-    if (slot === 0 && morningDay !== day) {
-      showMorningBoard(day);
-      return;
-    }
-    if (slot === 3 && nightDay !== day) {
-      showNightBoard(day);
-      return;
+    if (!isStoryOnlyMode()) {
+      var slotText = engine.slotLabel(data, state);
+      var slotList = slots();
+      if (slotText === slotList[0] && morningTick !== state.tick) {
+        showMorningBoard(state.tick);
+        return;
+      }
+      if (slotText === slotList[slotList.length - 1] && nightTick !== state.tick) {
+        showNightBoard(state.tick);
+        return;
+      }
     }
     var res = null;
     busy = true;
@@ -10286,23 +10864,29 @@ summary { cursor: pointer; }
     errEl.textContent = message || "行動できませんでした。";
   }
 
-  function doAction(action) {
-    if (!state || dialogue || matchSession || workSession) return;
+  function applyAction(action) {
+    if (!state || dialogue || matchSession || (workSession && workSession.active)) return null;
     var res = null;
     try {
       res = engine.performAction(data, content, state, action);
     } catch (err) {
       showActionError("行動エラー: " + (err && err.message ? err.message : err));
-      return;
+      return null;
     }
     if (!res || !res.ok) {
       showActionError((res && res.error) ? res.error : "その行動は実行できません。");
-      return;
+      return null;
     }
     state = res.state;
     placePickerOpen = false;
     saveState();
     renderAll();
+    return res;
+  }
+
+  function doAction(action) {
+    var res = applyAction(action);
+    if (!res) return;
     if (res.event) {
       openEventDialogue(res.event, function () { proceed(); });
     } else {
@@ -10321,14 +10905,38 @@ summary { cursor: pointer; }
 
   /* ---------- Menu ---------- */
 
+  function backgroundScreens() {
+    return [dom.titleScreen, dom.mainScreen, dom.matchScreen, dom.endingScreen, dom.dialogueOverlay];
+  }
+
+  function setBackgroundInert(active) {
+    backgroundScreens().forEach(function (el) {
+      if (!el) return;
+      if (active) {
+        if ("inert" in el) el.inert = true;
+        else el.setAttribute("aria-hidden", "true");
+      } else if ("inert" in el) {
+        el.inert = false;
+      } else {
+        el.removeAttribute("aria-hidden");
+      }
+    });
+  }
+
   function showMenu() {
     if (!state || !dom.menuOverlay) return;
+    menuFocusReturn = document.activeElement;
     dom.menuOverlay.hidden = false;
+    setBackgroundInert(true);
     safeFocus(dom.btnMenuResume);
   }
 
   function hideMenu() {
-    if (dom.menuOverlay) dom.menuOverlay.hidden = true;
+    if (!dom.menuOverlay || dom.menuOverlay.hidden) return;
+    dom.menuOverlay.hidden = true;
+    setBackgroundInert(false);
+    if (menuFocusReturn && document.contains(menuFocusReturn)) safeFocus(menuFocusReturn);
+    menuFocusReturn = null;
   }
 
   /* ---------- Event handlers ---------- */
@@ -10348,6 +10956,7 @@ summary { cursor: pointer; }
     else if (action === "work") openWorkGauge();
     else if (action === "rest") doAction({ type: "rest" });
     else if (action === "gear") doAction({ type: "gear" });
+    else if (action === "epilogue-next") proceed();
     else if (action === "talk") {
       placePickerOpen = !placePickerOpen;
       renderActionPanel();
@@ -10355,6 +10964,7 @@ summary { cursor: pointer; }
   }
 
   function onStageNpcClick(e) {
+    if (dialogue || matchSession || workSession) return;
     var btn = (e.target && e.target.closest) ? e.target.closest("[data-char-id]") : null;
     if (!btn || !dom.stageNpcs.contains(btn)) return;
     sfx.click();
@@ -10362,6 +10972,7 @@ summary { cursor: pointer; }
   }
 
   function onMinimapClick(e) {
+    if (dialogue || matchSession || workSession) return;
     var node = (e.target && e.target.closest) ? e.target.closest("[data-place]") : null;
     if (!node) return;
     sfx.click();
@@ -10369,6 +10980,7 @@ summary { cursor: pointer; }
   }
 
   function onMinimapKeydown(e) {
+    if (dialogue || matchSession || workSession) return;
     var key = e.key;
     if (key !== "Enter" && key !== " " && key !== "Spacebar") return;
     var node = (e.target && e.target.closest) ? e.target.closest("[data-place]") : null;
@@ -10384,6 +10996,28 @@ summary { cursor: pointer; }
     currentAxis = tab.getAttribute("data-axis");
     sfx.click();
     renderRelations();
+    var active = dom.axisTabs.querySelector("[data-axis='" + currentAxis + "']");
+    safeFocus(active);
+  }
+
+  function onAxisTabKeydown(e) {
+    var key = e.key;
+    if (key !== "ArrowRight" && key !== "ArrowLeft" && key !== "Home" && key !== "End") return;
+    var tabs = Array.prototype.slice.call(dom.axisTabs.querySelectorAll("[role='tab']"));
+    if (!tabs.length) return;
+    var index = tabs.indexOf(document.activeElement);
+    if (index === -1) index = tabs.findIndex(function (tab) { return tab.getAttribute("aria-selected") === "true"; });
+    if (index === -1) index = 0;
+    var nextIndex = index;
+    if (key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (key === "Home") nextIndex = 0;
+    else nextIndex = tabs.length - 1;
+    e.preventDefault();
+    currentAxis = tabs[nextIndex].getAttribute("data-axis");
+    renderRelations();
+    var active = dom.axisTabs.querySelector("[data-axis='" + currentAxis + "']");
+    safeFocus(active);
   }
 
   function onMatchStrategyClick(e) {
@@ -10414,8 +11048,31 @@ summary { cursor: pointer; }
     advanceDialogue();
   }
 
+  function trapMenuFocus(e) {
+    if (e.key !== "Tab") return false;
+    if (!dom.menuOverlay || dom.menuOverlay.hidden) return false;
+    var focusables = dom.menuOverlay.querySelectorAll(
+      "button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+    );
+    if (!focusables.length) return false;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !dom.menuOverlay.contains(active)) {
+        e.preventDefault();
+        safeFocus(last);
+      }
+    } else if (active === last || !dom.menuOverlay.contains(active)) {
+      e.preventDefault();
+      safeFocus(first);
+    }
+    return true;
+  }
+
   function onDocumentKeydown(e) {
     if (e.repeat) return;
+    if (trapMenuFocus(e)) return;
     var key = e.key;
     var isActivate = key === "Enter" || key === " " || key === "Spacebar";
     var target = e.target;
@@ -10427,7 +11084,7 @@ summary { cursor: pointer; }
         hideMenu();
         return;
       }
-      if (dialogue || matchSession || workSession) return;
+      if (dialogue) return;
       showMenu();
       return;
     }
@@ -10479,7 +11136,7 @@ summary { cursor: pointer; }
       renderAll();
       proceed();
     });
-    dom.btnRestart.addEventListener("click", function () { sfx.click(); startNewGame(); });
+    dom.btnRestart.addEventListener("click", function () { sfx.click(); startNewGame({ skipConfirm: true }); });
     dom.btnEndingTitle.addEventListener("click", function () { sfx.click(); returnToTitle(); });
 
     dom.dialogueNext.addEventListener("click", function () { advanceDialogue(); });
@@ -10491,9 +11148,11 @@ summary { cursor: pointer; }
     dom.minimapSvg.addEventListener("click", onMinimapClick);
     dom.minimapSvg.addEventListener("keydown", onMinimapKeydown);
     dom.axisTabs.addEventListener("click", onAxisTabClick);
+    dom.axisTabs.addEventListener("keydown", onAxisTabKeydown);
     dom.matchStrategies.addEventListener("click", onMatchStrategyClick);
     dom.matchStop.addEventListener("click", function () { stopMatchGauge(); });
     dom.matchContinue.addEventListener("click", function () { sfx.click(); onMatchContinue(); });
+    if (dom.matchRetry) dom.matchRetry.addEventListener("click", function () { sfx.click(); retryMatchAfterError(); });
     dom.workStop.addEventListener("click", function () { stopWorkGauge(); });
 
     dom.btnMenuResume.addEventListener("click", function () { sfx.click(); hideMenu(); });

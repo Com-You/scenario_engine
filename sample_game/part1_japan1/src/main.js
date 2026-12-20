@@ -7,9 +7,11 @@
   var COLLECTION_KEY = "part1_sample_collection_v1";
   var TYPE_SPEED_MS = 20;
   var PUNCT_PAUSE_MS = 110;
-  var GAUGE_PERIOD_MS = 1600;
+  var GAUGE_A11Y_INTERVAL_MS = 100;
   var MAX_STAGE_NPCS = 3;
   var TOAST_MS = 2600;
+  var MAX_DAY_DISPLAY = 5;
+  var SR_LIVE_MAX = 4;
 
   var PHASES = {
     TITLE: "title",
@@ -60,8 +62,8 @@
   var workSession = null;
   var busy = false;
   var currentAxis = "affinity";
-  var morningDay = -1;
-  var nightDay = -1;
+  var morningTick = -1;
+  var nightTick = -1;
   var placePickerOpen = false;
   var lastStagePlace = null;
   var audio = null;
@@ -69,6 +71,10 @@
   var toastTimer = null;
   var floatIndex = 0;
   var endingDone = false;
+  var currentScreen = null;
+  var menuFocusReturn = null;
+  var collectionCorruptNotified = false;
+  var lastTimelineAnnounce = "";
 
   /* ---------- Small helpers ---------- */
 
@@ -216,20 +222,37 @@
     return (data && Array.isArray(data.slots) && data.slots.length) ? data.slots : ["午前"];
   }
 
-  function slotIndex(tick) {
-    return Math.floor(Math.max(0, Number(tick) || 0)) % slots().length;
-  }
-
-  function dayOfTick(tick) {
-    return Math.floor(Math.max(0, Number(tick) || 0) / slots().length) + 1;
-  }
-
-  function slotLabelOf(tick) {
-    return slots()[slotIndex(tick)];
+  function pseudoState(tick) {
+    return { tick: Math.max(0, Number(tick) || 0) };
   }
 
   function formatTick(tick) {
-    return dayOfTick(tick) + "日目 " + slotLabelOf(tick);
+    var pseudo = pseudoState(tick);
+    return engine.dayLabel(data, pseudo) + " " + engine.slotLabel(data, pseudo);
+  }
+
+  function finalMatchDone() {
+    var bracket = (state && state.bracket) ? state.bracket : {};
+    return bracket.final !== undefined && bracket.final !== "pending";
+  }
+
+  function isEpilogueMode() {
+    if (!state) return false;
+    return !!(state.ending || finalMatchDone());
+  }
+
+  function isStoryOnlyMode() {
+    if (!state) return false;
+    return !!(state.forceStory || state.ending || finalMatchDone());
+  }
+
+  function headerDayLabel() {
+    if (!state) return "";
+    if (isEpilogueMode()) return "エピローグ";
+    var label = engine.dayLabel(data, state);
+    var number = parseInt(label, 10);
+    if (isFinite(number) && number > MAX_DAY_DISPLAY) return "エピローグ";
+    return label;
   }
 
   /* ---------- Storage ---------- */
@@ -243,41 +266,79 @@
     }
   }
 
-  function readSavedState() {
-    var raw = null;
+  function readRawStorage(key) {
     try {
-      raw = window.localStorage.getItem(SAVE_KEY);
+      return window.localStorage.getItem(key);
     } catch (err) {
       return null;
     }
-    if (raw === null || raw === undefined || raw === "") return null;
+  }
+
+  function readSavedStateInfo() {
+    var raw = readRawStorage(SAVE_KEY);
+    if (raw === null || raw === undefined || raw === "") {
+      return { state: null, corrupt: false, hasRaw: false };
+    }
     try {
       var res = engine.deserializeState(data, raw);
-      if (res && res.ok && res.state) return res.state;
+      if (res && res.ok && res.state) return { state: res.state, corrupt: false, hasRaw: true };
     } catch (err) {
-      /* 破損セーブは無視する */
+      /* 破損セーブは生値を保持したまま明示扱いにする */
     }
-    return null;
+    return { state: null, corrupt: true, hasRaw: true };
+  }
+
+  function readSavedState() {
+    return readSavedStateInfo().state;
+  }
+
+  function collectionIsValid(raw) {
+    if (engine && typeof engine.isValidCollection === "function") {
+      try {
+        return !!engine.isValidCollection(raw);
+      } catch (err) {
+        return false;
+      }
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      return !!(parsed && typeof parsed === "object" &&
+        Array.isArray(parsed.cards) && Array.isArray(parsed.titles) &&
+        typeof parsed.clears === "number");
+    } catch (err) {
+      return false;
+    }
   }
 
   function readCollectionInfo() {
     var empty = { cards: [], titles: [], clears: 0 };
-    var raw = null;
-    try {
-      raw = window.localStorage.getItem(COLLECTION_KEY);
-    } catch (err) {
-      return { collection: empty, valid: true };
-    }
+    var raw = readRawStorage(COLLECTION_KEY);
     if (raw === null || raw === undefined || raw === "") return { collection: empty, valid: true };
-    try {
-      var parsed = engine.parseCollection(raw);
-      if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.titles)) {
-        return { collection: parsed, valid: true };
+    if (collectionIsValid(raw)) {
+      try {
+        var parsed = engine.parseCollection(raw);
+        if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.titles)) {
+          return { collection: parsed, valid: true };
+        }
+      } catch (err) {
+        /* 下の退避処理へ */
       }
-    } catch (err) {
-      /* 不正なコレクションは空として扱う */
     }
-    return { collection: empty, valid: false };
+    var evacuated = false;
+    try {
+      window.localStorage.setItem(COLLECTION_KEY + ".corrupt", raw);
+      window.localStorage.removeItem(COLLECTION_KEY);
+      evacuated = true;
+    } catch (err) {
+      evacuated = false;
+    }
+    if (!collectionCorruptNotified) {
+      collectionCorruptNotified = true;
+      toast(evacuated
+        ? "回収帳データが壊れていたため退避しました（" + COLLECTION_KEY + ".corrupt）。新しい回収帳で再開します。"
+        : "回収帳データを読み込めませんでした。新しい回収帳で再開します。", "bad");
+    }
+    return { collection: empty, valid: evacuated };
   }
 
   function readCollection() {
@@ -349,6 +410,7 @@
 
     dom.workPanel = $("work-panel");
     dom.workGauge = $("work-gauge");
+    dom.workGaugeValue = $("work-gauge-value");
     dom.workMarker = $("work-marker");
     dom.workResult = $("work-result");
     dom.workStop = $("work-stop");
@@ -378,13 +440,18 @@
     dom.matchTips = $("match-tips");
     dom.matchGaugePanel = $("match-gauge-panel");
     dom.matchGauge = $("match-gauge");
+    dom.matchGaugeValue = $("match-gauge-value");
     dom.matchMarker = $("match-marker");
+    dom.matchError = $("match-error");
+    dom.matchRetry = $("match-retry");
     dom.matchTimingResult = $("match-timing-result");
     dom.matchStop = $("match-stop");
     dom.matchResult = $("match-result");
+    dom.matchResultTitle = $("match-result-title");
     dom.matchPower = $("match-power");
     dom.matchThreshold = $("match-threshold");
     dom.matchRank = $("match-rank");
+    dom.matchVerdict = $("match-verdict");
     dom.matchSupports = $("match-supports");
     dom.matchContinue = $("match-continue");
 
@@ -404,9 +471,12 @@
     dom.btnEndingTitle = $("btn-ending-title");
 
     dom.menuOverlay = $("menu-overlay");
+    dom.menuPanel = dom.menuOverlay ? dom.menuOverlay.querySelector(".menu-panel") : null;
     dom.btnMenuResume = $("btn-menu-resume");
     dom.btnMenuTitle = $("btn-menu-title");
     dom.toast = $("toast");
+    dom.srLive = $("sr-live");
+    dom.timelineLive = $("timeline-live");
 
     dom.dialogueOverlay = $("dialogue-overlay");
     dom.dialogueTitle = $("dialogue-title");
@@ -421,12 +491,39 @@
     dom.fatalMessage = $("fatal-message");
   }
 
+  function screenHeading(name) {
+    var screen = null;
+    if (name === "title") screen = dom.titleScreen;
+    else if (name === "main") screen = dom.mainScreen;
+    else if (name === "match") screen = dom.matchScreen;
+    else if (name === "ending") screen = dom.endingScreen;
+    return screen ? screen.querySelector("h1, h2") : null;
+  }
+
+  function focusHeading(el) {
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    safeFocus(el);
+  }
+
   function showScreen(name) {
     if (dom.titleScreen) dom.titleScreen.hidden = name !== "title";
     if (dom.mainScreen) dom.mainScreen.hidden = name !== "main";
     if (dom.matchScreen) dom.matchScreen.hidden = name !== "match";
     if (dom.endingScreen) dom.endingScreen.hidden = name !== "ending";
     document.body.dataset.screen = name;
+    var changed = currentScreen !== null && currentScreen !== name;
+    currentScreen = name;
+    if (changed) focusHeading(screenHeading(name));
+  }
+
+  function announceToSr(text) {
+    if (!dom.srLive || !text) return;
+    var item = make("p", "sr-live-line", String(text));
+    dom.srLive.appendChild(item);
+    while (dom.srLive.childNodes.length > SR_LIVE_MAX) {
+      dom.srLive.removeChild(dom.srLive.firstChild);
+    }
   }
 
   function setPhase(next) {
@@ -483,6 +580,7 @@
     muted = !muted;
     if (dom.btnMute) {
       dom.btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+      dom.btnMute.setAttribute("aria-label", muted ? "消音中。クリックで音を出す" : "音あり。クリックで消音する");
       dom.btnMute.textContent = muted ? "🔇" : "🔊";
     }
     if (!muted) {
@@ -495,9 +593,9 @@
 
   function toast(message, tone) {
     if (!dom.toast) return;
-    dom.toast.textContent = String(message || "");
     dom.toast.hidden = false;
     dom.toast.className = "toast" + (tone ? " toast-" + tone : "");
+    dom.toast.textContent = String(message || "");
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () {
       if (dom.toast) dom.toast.hidden = true;
@@ -779,15 +877,18 @@
     if (!state) return;
     var info = chapterInfoSafe();
     var chapter = chapterNumber(info);
-    dom.hdrDay.textContent = engine.dayLabel(data, state);
-    dom.hdrSlot.textContent = engine.slotLabel(data, state);
+    var epilogue = isEpilogueMode();
+    dom.hdrDay.textContent = headerDayLabel();
+    dom.hdrSlot.textContent = epilogue ? "" : engine.slotLabel(data, state);
     dom.hdrPlace.textContent = playerPlace();
     var chapterTitle = (info && info.title) || "";
     var chapterDef = (content && content.chapters) ? content.chapters[String(chapter)] : null;
     if (chapterDef && chapterDef.title) chapterTitle = chapterDef.title;
     dom.hdrChapter.textContent = "第" + chapter + "章 " + chapterTitle;
     dom.hdrGoal.textContent = goalSummary(info);
-    dom.actionTick.textContent = engine.dayLabel(data, state) + " " + engine.slotLabel(data, state);
+    dom.actionTick.textContent = epilogue
+      ? "エピローグ"
+      : engine.dayLabel(data, state) + " " + engine.slotLabel(data, state);
     document.body.dataset.place = playerPlace();
   }
 
@@ -894,7 +995,7 @@
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", pt.place + "へ移動して交流する");
       var ring = document.createElementNS(ns, "circle");
-      ring.setAttribute("r", "17");
+      ring.setAttribute("r", "22");
       ring.setAttribute("class", "map-node-ring");
       g.appendChild(ring);
       var label = document.createElementNS(ns, "text");
@@ -906,7 +1007,7 @@
       var occ = document.createElementNS(ns, "text");
       occ.setAttribute("class", "map-node-occupants");
       occ.setAttribute("text-anchor", "middle");
-      occ.setAttribute("y", "31");
+      occ.setAttribute("y", "34");
       occ.textContent = occupantInitials(pt.place);
       g.appendChild(occ);
       dom.minimapNodes.appendChild(g);
@@ -981,14 +1082,23 @@
       currentAxis = axes[0].key;
     }
     axes.forEach(function (ax) {
-      var btn = make("button", "axis-tab" + (ax.key === currentAxis ? " is-active" : ""), ax.label || ax.key);
+      var selected = ax.key === currentAxis;
+      var btn = make("button", "axis-tab" + (selected ? " is-active" : ""), ax.label || ax.key);
       btn.type = "button";
+      btn.id = "axis-tab-" + ax.key;
       btn.setAttribute("role", "tab");
       btn.setAttribute("data-axis", ax.key);
-      btn.setAttribute("aria-selected", ax.key === currentAxis ? "true" : "false");
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+      btn.setAttribute("aria-controls", "relations-dashboard");
+      btn.setAttribute("tabindex", selected ? "0" : "-1");
       dom.axisTabs.appendChild(btn);
     });
     dom.relationsNote.textContent = "サポート目安 " + RULES.SUPPORT_MIN;
+    if (dom.relationsDashboard) {
+      dom.relationsDashboard.setAttribute("role", "tabpanel");
+      dom.relationsDashboard.setAttribute("aria-labelledby", "axis-tab-" + currentAxis);
+      dom.relationsDashboard.setAttribute("tabindex", "0");
+    }
     clear(dom.relationsDashboard);
     npcIds().forEach(function (id) {
       var ch = charById[id] || {};
@@ -1046,6 +1156,18 @@
   function renderActionPanel() {
     if (!state) return;
     clear(dom.actionPanel);
+    if (isStoryOnlyMode()) {
+      var epi = make("div", "action-epilogue");
+      epi.appendChild(make("p", "action-epilogue-title", isEpilogueMode() ? "エピローグ" : "物語"));
+      epi.appendChild(make("p", "action-epilogue-text", isEpilogueMode()
+        ? "大会を終えました。残りの物語を読み進めます。"
+        : "試合を終えました。続きの物語を読み進めます。"));
+      var epiGrid = make("div", "action-grid action-grid-daily");
+      epiGrid.appendChild(buildActionBtn("epilogue-next", "物語を進める", "エピローグを読み進める"));
+      epi.appendChild(epiGrid);
+      dom.actionPanel.appendChild(epi);
+      return;
+    }
     var err = make("p", "action-error", "");
     err.setAttribute("role", "alert");
     err.hidden = true;
@@ -1098,6 +1220,20 @@
     if (placePickerOpen) dom.actionPanel.appendChild(renderPlacePicker());
   }
 
+  function logTypeLabel(type) {
+    var typeLabels = (content && content.ui && content.ui.logTypes) ? content.ui.logTypes : null;
+    return (typeLabels && typeLabels[type]) || LOG_TYPE_LABELS[type] || type || "記録";
+  }
+
+  function displayLogText(entry) {
+    var text = (entry && entry.text !== undefined && entry.text !== null) ? String(entry.text) : "";
+    /* region / semi は進行保証で必ず突破するため、engine 記録の「敗北」語を UI では出さない */
+    if (entry && entry.type === "match" && /^(地区予選|準決勝) 結果:/.test(text)) {
+      return text.replace(/ \/ 敗北$/, " / 通過");
+    }
+    return text;
+  }
+
   function renderTimeline() {
     if (!state) return;
     clear(dom.timeline);
@@ -1109,36 +1245,42 @@
     log.slice(-14).forEach(function (entry) {
       var item = make("div", "log-item log-" + (entry.type || "action"));
       item.appendChild(make("span", "log-time", formatTick(entry.tick)));
-      var typeLabels = (content && content.ui && content.ui.logTypes) ? content.ui.logTypes : null;
-      var typeLabel = (typeLabels && typeLabels[entry.type]) || LOG_TYPE_LABELS[entry.type] || entry.type || "記録";
-      item.appendChild(make("span", "log-type", typeLabel));
-      item.appendChild(make("span", "log-text", entry.text || ""));
+      item.appendChild(make("span", "log-type", logTypeLabel(entry.type)));
+      item.appendChild(make("span", "log-text", displayLogText(entry)));
       dom.timeline.appendChild(item);
     });
     dom.timeline.scrollTop = dom.timeline.scrollHeight;
+
+    var latest = log[log.length - 1];
+    var announceKey = latest.tick + "|" + (latest.type || "") + "|" + (latest.text || "");
+    if (dom.timelineLive && announceKey !== lastTimelineAnnounce) {
+      lastTimelineAnnounce = announceKey;
+      dom.timelineLive.textContent =
+        formatTick(latest.tick) + " " + logTypeLabel(latest.type) + " " + displayLogText(latest);
+    }
   }
 
   /* ---------- Render: morning / night boards ---------- */
 
-  function showMorningBoard(day) {
-    morningDay = day;
+  function showMorningBoard(tick) {
+    morningTick = tick;
     setPhase(PHASES.MORNING);
     dom.morningBoard.hidden = false;
     dom.nightBoard.hidden = true;
     dom.actionSection.hidden = true;
     dom.workPanel.hidden = true;
-    renderMorningBoard(day);
+    renderMorningBoard();
     safeFocus(dom.btnMorningStart);
   }
 
-  function showNightBoard(day) {
-    nightDay = day;
+  function showNightBoard(tick) {
+    nightTick = tick;
     setPhase(PHASES.NIGHT);
     dom.nightBoard.hidden = false;
     dom.morningBoard.hidden = true;
     dom.actionSection.hidden = true;
     dom.workPanel.hidden = true;
-    renderNightBoard(day);
+    renderNightBoard();
     safeFocus(dom.btnNightNext);
   }
 
@@ -1148,7 +1290,7 @@
     dom.actionSection.hidden = false;
   }
 
-  function renderMorningBoard(day) {
+  function renderMorningBoard() {
     clear(dom.morningChapter);
     clear(dom.morningGoals);
     clear(dom.morningCompany);
@@ -1162,7 +1304,7 @@
     head.appendChild(make("h3", "chapter-title", (chapterDef && chapterDef.title) || (info && info.title) || ""));
     head.appendChild(make("p", "chapter-text", (chapterDef && chapterDef.text) || ""));
     dom.morningChapter.appendChild(head);
-    dom.morningChapter.appendChild(make("p", "board-day", day + "日目の朝。今日も一歩ずつ。"));
+    dom.morningChapter.appendChild(make("p", "board-day", engine.dayLabel(data, state) + "の朝。今日も一歩ずつ。"));
 
     var entries = goalEntries(info);
     if (!entries.length) {
@@ -1227,21 +1369,22 @@
       "章イベントは条件達成か日末で自動発生。"));
   }
 
-  function renderNightBoard(day) {
+  function renderNightBoard() {
     clear(dom.nightLog);
     clear(dom.nightEffects);
     clear(dom.nightStats);
 
+    var todayLabel = engine.dayLabel(data, state);
     var entries = (Array.isArray(state.log) ? state.log : []).filter(function (entry) {
-      return dayOfTick(entry.tick) === day;
+      return engine.dayLabel(data, pseudoState(entry.tick)) === todayLabel;
     });
     if (!entries.length) {
       dom.nightLog.appendChild(make("p", "board-empty", "今日の記録はまだありません。"));
     } else {
       entries.slice(-10).forEach(function (entry) {
         var row = make("div", "night-log-item log-" + (entry.type || "action"));
-        row.appendChild(make("span", "night-log-time", slotLabelOf(entry.tick)));
-        row.appendChild(make("span", "night-log-text", entry.text || ""));
+        row.appendChild(make("span", "night-log-time", engine.slotLabel(data, pseudoState(entry.tick))));
+        row.appendChild(make("span", "night-log-text", displayLogText(entry)));
         dom.nightLog.appendChild(row);
       });
     }
@@ -1278,8 +1421,8 @@
     renderMinimap();
     renderActionPanel();
     renderTimeline();
-    if (dom.morningBoard && !dom.morningBoard.hidden) renderMorningBoard(morningDay);
-    if (dom.nightBoard && !dom.nightBoard.hidden) renderNightBoard(nightDay);
+    if (dom.morningBoard && !dom.morningBoard.hidden) renderMorningBoard();
+    if (dom.nightBoard && !dom.nightBoard.hidden) renderNightBoard();
   }
 
   /* ---------- Dialogue dock ---------- */
@@ -1381,11 +1524,21 @@
     }
   }
 
+  function announceDialogueLine() {
+    if (!dialogue || dialogue.announced) return;
+    dialogue.announced = true;
+    var line = dialogue.lines[dialogue.index] || {};
+    var speaker = line.speaker || "narrator";
+    var prefix = speaker === "narrator" ? "" : charName(speaker) + "。";
+    announceToSr(prefix + dialogue.fullText);
+  }
+
   function typeNext() {
     if (!dialogue || !dialogue.typing) return;
     var d = dialogue;
     if (d.shown >= d.fullText.length) {
       d.typing = false;
+      announceDialogueLine();
       updateDialogueControls();
       return;
     }
@@ -1408,9 +1561,18 @@
     dialogue.fullText = (line.text === undefined || line.text === null) ? "" : String(line.text);
     dialogue.shown = 0;
     dialogue.typing = true;
+    dialogue.announced = false;
     if (dialogue.textEl) dialogue.textEl.textContent = "";
     dom.dialogueLines.appendChild(el);
     dom.dialogueLines.scrollTop = dom.dialogueLines.scrollHeight;
+    if (reducedMotion()) {
+      dialogue.shown = dialogue.fullText.length;
+      dialogue.typing = false;
+      if (dialogue.textEl) dialogue.textEl.textContent = dialogue.fullText;
+      announceDialogueLine();
+      updateDialogueControls();
+      return;
+    }
     updateDialogueControls();
     typeNext();
   }
@@ -1424,6 +1586,7 @@
     dialogue.typing = false;
     dialogue.shown = dialogue.fullText.length;
     if (dialogue.textEl) dialogue.textEl.textContent = dialogue.fullText;
+    announceDialogueLine();
     updateDialogueControls();
   }
 
@@ -1442,7 +1605,9 @@
       onClose: typeof onClose === "function" ? onClose : null,
       choices: Array.isArray(s.choices) ? s.choices.slice() : null,
       onChoose: typeof s.onChoose === "function" ? s.onChoose : null,
-      chosen: false
+      chosen: false,
+      announced: false,
+      focusReturn: document.activeElement
     };
     dom.dialogueTitle.textContent = s.title || "出来事";
     dom.dialoguePlace.textContent = s.place ? "場所: " + s.place : "";
@@ -1484,6 +1649,7 @@
   function closeDialogue() {
     if (!dialogue) return;
     var cb = dialogue.onClose;
+    var focusReturn = dialogue.focusReturn;
     if (dialogue.timer !== null) window.clearTimeout(dialogue.timer);
     dialogue = null;
     dom.dialogueOverlay.hidden = true;
@@ -1492,6 +1658,7 @@
     clear(dom.dialogueLines);
     clear(dom.dialogueEffects);
     clear(dom.dialogueChoices);
+    if (focusReturn && document.contains(focusReturn) && !focusReturn.closest("[hidden]")) safeFocus(focusReturn);
     if (cb) cb();
   }
 
@@ -1526,7 +1693,16 @@
     if (ev && ev.type === "match") {
       if (typeof ev.power === "number") extras.push({ text: "パワー " + ev.power + " / 基準 " + ev.threshold, tone: "info" });
       if (ev.rank) extras.push({ text: "ランク " + ev.rank, tone: "info" });
-      if (ev.won !== undefined) extras.push({ text: ev.won ? "勝利" : "敗北", tone: ev.won ? "up" : "down" });
+      if (ev.won !== undefined) {
+        if (ev.kind === "final") {
+          extras.push({ text: ev.won ? "勝利" : "敗北", tone: ev.won ? "up" : "down" });
+        } else {
+          extras.push({ text: "通過", tone: "up" });
+          if (typeof ev.power === "number" && typeof ev.threshold === "number" && ev.power < ev.threshold) {
+            extras.push({ text: "辛勝（判定は相手、連携で突破）", tone: "info" });
+          }
+        }
+      }
       if (Array.isArray(ev.supports)) {
         ev.supports.forEach(function (support) {
           if (!support) return;
@@ -1563,19 +1739,51 @@
     return clamp(Math.round(100 - Math.abs(pos - 50) * 2), 0, 100);
   }
 
+  function gaugePeriod(kind) {
+    if (engine && typeof engine.timingGaugePeriod === "function") {
+      try {
+        var period = engine.timingGaugePeriod(state, kind);
+        if (typeof period === "number" && isFinite(period) && period > 0) return period;
+      } catch (err) {
+        /* 下の RULES 参照へ */
+      }
+    }
+    return RULES.GAUGE_PERIOD_MS;
+  }
+
+  function updateGaugeA11y(gaugeEl, valueEl, session, t) {
+    if (!gaugeEl) return;
+    if (session.lastA11yAt !== null && t - session.lastA11yAt < GAUGE_A11Y_INTERVAL_MS) return;
+    session.lastA11yAt = t;
+    var value = Math.round(session.pos);
+    gaugeEl.setAttribute("aria-valuenow", String(value));
+    gaugeEl.setAttribute("aria-valuetext", "位置 " + value + " / 100");
+    if (valueEl) valueEl.textContent = String(value);
+  }
+
+  function resetGaugeA11y(gaugeEl, valueEl) {
+    if (!gaugeEl) return;
+    gaugeEl.setAttribute("aria-valuenow", "50");
+    gaugeEl.setAttribute("aria-valuetext", "位置 50 / 100");
+    if (valueEl) valueEl.textContent = "50";
+  }
+
   function startWorkLoop() {
     if (!workSession) return;
     var session = workSession;
     session.active = true;
     session.pos = 50;
+    session.lastA11yAt = null;
+    var period = gaugePeriod("work");
     var start = nowMs();
     function frame(ts) {
       if (workSession !== session || !session.active) return;
       var t = typeof ts === "number" ? ts : nowMs();
-      var phaseT = ((t - start) / GAUGE_PERIOD_MS) % 1;
+      var phaseT = ((t - start) / period) % 1;
       var pos = phaseT < 0.5 ? phaseT * 200 : (1 - phaseT) * 200;
       session.pos = clamp(pos, 0, 100);
       dom.workMarker.style.left = session.pos.toFixed(2) + "%";
+      updateGaugeA11y(dom.workGauge, dom.workGaugeValue, session, t);
       session.raf = window.requestAnimationFrame(frame);
     }
     session.raf = window.requestAnimationFrame(frame);
@@ -1583,10 +1791,11 @@
 
   function openWorkGauge() {
     if (!state || dialogue || matchSession || workSession) return;
-    workSession = { active: false, pos: 50, raf: null };
+    workSession = { active: false, pos: 50, raf: null, lastA11yAt: null };
     dom.workPanel.hidden = false;
     dom.workResult.textContent = "";
     dom.workStop.disabled = false;
+    resetGaugeA11y(dom.workGauge, dom.workGaugeValue);
     if (dom.actionSection) dom.actionSection.classList.add("is-busy");
     startWorkLoop();
     safeFocus(dom.workStop);
@@ -1594,19 +1803,40 @@
 
   function stopWorkGauge() {
     if (!workSession || !workSession.active) return;
+    var session = workSession;
     workSession.active = false;
     if (workSession.raf !== null) {
       window.cancelAnimationFrame(workSession.raf);
       workSession.raf = null;
     }
     var precision = precisionFromPos(workSession.pos);
-    workSession = null;
-    dom.workPanel.hidden = true;
-    dom.workResult.textContent = "";
-    if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+    dom.workStop.disabled = true;
     if (precision >= 70) sfx.success();
     else sfx.fail();
-    doAction({ type: "work", precision: precision });
+    var beforeFunds = (state.stats && typeof state.stats.funds === "number") ? state.stats.funds : 0;
+    var applied = applyAction({ type: "work", precision: precision });
+    if (!applied) {
+      workSession = null;
+      dom.workPanel.hidden = true;
+      dom.workResult.textContent = "";
+      if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+      return;
+    }
+    var afterFunds = (applied.state.stats && typeof applied.state.stats.funds === "number")
+      ? applied.state.stats.funds
+      : beforeFunds;
+    dom.workResult.textContent = "精度 " + precision + " ／ 獲得 " + formatMoney(afterFunds - beforeFunds);
+    window.requestAnimationFrame(function () {
+      window.setTimeout(function () {
+        if (workSession !== session) return;
+        workSession = null;
+        if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
+        dom.workPanel.hidden = true;
+        dom.workResult.textContent = "";
+        if (applied.event) openEventDialogue(applied.event, function () { proceed(); });
+        else proceed();
+      }, 700);
+    });
   }
 
   /* ---------- Match screen ---------- */
@@ -1700,6 +1930,15 @@
     dom.matchTips.hidden = tips.length === 0;
   }
 
+  function matchIsComplete() {
+    if (!matchSession) return false;
+    var rounds = matchSession.rounds;
+    var match = (state && state.match) ? state.match : null;
+    var scores = (match && Array.isArray(match.scores)) ? match.scores : matchSession.scores;
+    var round = (match && typeof match.round === "number") ? match.round : matchSession.completed;
+    return (Array.isArray(scores) && scores.length >= rounds) || round >= rounds;
+  }
+
   function openMatchScreen() {
     if (!matchSession) return;
     setPhase(PHASES.MATCH);
@@ -1716,6 +1955,7 @@
     dom.matchPlayerVisual.style.setProperty("--char-color", charColor(playerId));
     dom.matchPlayerName.textContent = charName(playerId);
     dom.matchCommentary.textContent = (def && def.intro) ? def.intro : "";
+    hideMatchError();
     resetMatchResultPanel();
     dom.matchGaugePanel.hidden = true;
     dom.matchStrategyPanel.hidden = false;
@@ -1724,6 +1964,18 @@
     renderMatchBracket();
     renderMatchStrategy();
     renderMatchStatus();
+    if (state.match && matchIsComplete()) {
+      /* 最終ラウンド保存後に閉じたセーブの再開: ゲージを再開せず結果確定へ直行する */
+      matchSession.completed = matchSession.rounds;
+      if (state.match && Array.isArray(state.match.scores)) {
+        matchSession.scores = state.match.scores.slice();
+      }
+      dom.matchStrategyPanel.hidden = true;
+      dom.matchGaugePanel.hidden = true;
+      renderMatchStatus();
+      finishMatchFlow();
+      return;
+    }
     if (state.match && state.match.strategy) {
       dom.matchStrategyPanel.hidden = true;
       startMatchGauge();
@@ -1733,17 +1985,39 @@
     }
   }
 
+  function showMatchError(message, retry) {
+    var text = message || "試合を続けられませんでした";
+    if (!dom.matchError) {
+      toast(text, "bad");
+      return;
+    }
+    dom.matchError.hidden = false;
+    dom.matchError.textContent = text;
+    if (dom.matchRetry) {
+      dom.matchRetry.hidden = !retry;
+      if (retry && (!dom.menuOverlay || dom.menuOverlay.hidden)) safeFocus(dom.matchRetry);
+    }
+  }
+
+  function hideMatchError() {
+    if (dom.matchError) {
+      dom.matchError.hidden = true;
+      dom.matchError.textContent = "";
+    }
+    if (dom.matchRetry) dom.matchRetry.hidden = true;
+  }
+
   function chooseMatchStrategy(strategy) {
     if (!matchSession || matchSession.result) return;
     var res;
     try {
       res = engine.chooseStrategy(state, strategy);
     } catch (err) {
-      toast("作戦を選べませんでした", "bad");
+      showMatchError("作戦を選べませんでした。", false);
       return;
     }
     if (!res || !res.ok) {
-      toast((res && res.error) ? res.error : "作戦を選べませんでした", "bad");
+      showMatchError((res && res.error) ? res.error : "作戦を選べませんでした。", false);
       return;
     }
     state = res.state;
@@ -1767,19 +2041,14 @@
     if (!matchSession || matchSession.result || matchSession.gaugeActive) return;
     matchSession.gaugeActive = true;
     matchSession.pos = 50;
+    matchSession.lastA11yAt = null;
+    hideMatchError();
     dom.matchGaugePanel.hidden = false;
     dom.matchStop.disabled = false;
+    resetGaugeA11y(dom.matchGauge, dom.matchGaugeValue);
     dom.matchTimingResult.textContent = "";
     dom.matchTimingResult.className = "match-timing-result";
-    var def = (content && content.matches) ? content.matches[matchSession.kind] : null;
-    var roundLines = (def && Array.isArray(def.roundLines)) ? def.roundLines : [];
-    if (roundLines.length) {
-      var lineIndex = Math.min(roundLines.length - 1, matchSession.completed);
-      dom.matchCommentary.textContent = String(roundLines[lineIndex]);
-    }
-    var period = GAUGE_PERIOD_MS;
-    var support = (state.match && Array.isArray(state.match.support)) ? state.match.support : [];
-    if (support.indexOf("kurogane_analyze") !== -1) period = period * 1.1;
+    var period = gaugePeriod("match");
     var start = nowMs();
     var session = matchSession;
     function frame(ts) {
@@ -1789,6 +2058,7 @@
       var pos = phaseT < 0.5 ? phaseT * 200 : (1 - phaseT) * 200;
       session.pos = clamp(pos, 0, 100);
       dom.matchMarker.style.left = session.pos.toFixed(2) + "%";
+      updateGaugeA11y(dom.matchGauge, dom.matchGaugeValue, session, t);
       session.raf = window.requestAnimationFrame(frame);
     }
     session.raf = window.requestAnimationFrame(frame);
@@ -1807,13 +2077,11 @@
     try {
       res = engine.submitTiming(data, state, precision);
     } catch (err) {
-      toast("タイミングを記録できませんでした", "bad");
-      retryMatchGauge();
+      showMatchError("タイミングを記録できませんでした。", true);
       return;
     }
-    if (!res || !res.state) {
-      toast("タイミングを記録できませんでした", "bad");
-      retryMatchGauge();
+    if (!res || res.ok === false || !res.state) {
+      showMatchError((res && res.error) ? res.error : "タイミングを記録できませんでした。", true);
       return;
     }
     state = res.state;
@@ -1833,6 +2101,12 @@
     if (good) sfx.success();
     else sfx.fail();
     renderMatchStatus();
+    var matchDef = (content && content.matches) ? content.matches[matchSession.kind] : null;
+    var roundLines = (matchDef && Array.isArray(matchDef.roundLines)) ? matchDef.roundLines : [];
+    var roundLine = roundLines[matchSession.completed - 1];
+    if (roundLine) {
+      dom.matchCommentary.textContent = "第" + matchSession.completed + "ラウンド: " + String(roundLine);
+    }
     var session = matchSession;
     if (session.completed >= session.rounds) {
       window.setTimeout(function () {
@@ -1846,17 +2120,26 @@
   }
 
   function resetMatchResultPanel() {
+    if (dom.matchResultTitle) dom.matchResultTitle.textContent = "結果";
     if (dom.matchPower) dom.matchPower.textContent = "-";
     if (dom.matchThreshold) dom.matchThreshold.textContent = "-";
     if (dom.matchRank) dom.matchRank.textContent = "-";
+    if (dom.matchVerdict) {
+      dom.matchVerdict.hidden = true;
+      dom.matchVerdict.textContent = "";
+      dom.matchVerdict.className = "match-verdict";
+    }
     if (dom.matchSupports) clear(dom.matchSupports);
     if (dom.matchResult) {
       dom.matchResult.hidden = true;
-      dom.matchResult.classList.remove("is-win", "is-lose");
+      dom.matchResult.classList.remove("is-win", "is-lose", "is-pass");
     }
   }
 
   function renderMatchResult(result, ev) {
+    var kind = matchSession ? matchSession.kind : "region";
+    var isFinal = kind === "final";
+    var passed = isFinal ? !!result.won : true;
     dom.matchPower.textContent = (typeof result.power === "number") ? String(result.power) : "-";
     dom.matchThreshold.textContent = (typeof result.threshold === "number") ? String(result.threshold) : "-";
     dom.matchRank.textContent = result.rank || "—";
@@ -1874,12 +2157,31 @@
       });
     }
     dom.matchResult.hidden = false;
-    dom.matchResult.classList.toggle("is-win", !!result.won);
-    dom.matchResult.classList.toggle("is-lose", !result.won);
+    dom.matchResult.classList.toggle("is-win", passed);
+    dom.matchResult.classList.toggle("is-pass", !isFinal);
+    dom.matchResult.classList.toggle("is-lose", !passed);
+    if (dom.matchResultTitle) dom.matchResultTitle.textContent = isFinal ? "結果" : "結果: 通過";
+    if (dom.matchVerdict) {
+      var verdictText;
+      var verdictClass;
+      if (isFinal) {
+        verdictText = result.won ? "勝利" : "敗北";
+        verdictClass = result.won ? "is-win" : "is-lose";
+      } else {
+        verdictText = "通過";
+        verdictClass = "is-pass";
+        if (typeof result.power === "number" && typeof result.threshold === "number" && result.power < result.threshold) {
+          verdictText = "通過（辛勝: 判定は相手、連携で突破）";
+        }
+      }
+      dom.matchVerdict.hidden = false;
+      dom.matchVerdict.textContent = verdictText;
+      dom.matchVerdict.className = "match-verdict " + verdictClass;
+    }
     safeFocus(dom.matchContinue);
-    if (result.won) sfx.success();
+    if (passed) sfx.success();
     else sfx.fail();
-    if (matchSession && matchSession.kind === "final" && result.won && !reducedMotion()) spawnConfetti();
+    if (isFinal && result.won && !reducedMotion()) spawnConfetti();
   }
 
   function spawnConfetti() {
@@ -1901,26 +2203,27 @@
     }
   }
 
-  function retryMatchGauge() {
-    var session = matchSession;
-    window.setTimeout(function () {
-      if (matchSession === session && session && !session.result && !session.gaugeActive) startMatchGauge();
-    }, 700);
+  function retryMatchAfterError() {
+    if (!matchSession || matchSession.result) return;
+    hideMatchError();
+    if (matchIsComplete()) finishMatchFlow();
+    else startMatchGauge();
   }
 
   function finishMatchFlow() {
-    if (!matchSession) return;
+    if (!matchSession || matchSession.result) return;
     var res;
     try {
       res = engine.finishMatch(data, content, state);
     } catch (err) {
-      toast("試合結果の計算に失敗しました", "bad");
+      showMatchError("試合結果の計算に失敗しました。", true);
       return;
     }
-    if (!res || !res.state) {
-      toast("試合結果を取得できませんでした", "bad");
+    if (!res || res.ok === false || !res.state) {
+      showMatchError((res && res.error) ? res.error : "試合結果を取得できませんでした。", true);
       return;
     }
+    hideMatchError();
     state = res.state;
     saveState();
     matchSession.result = res.result || {};
@@ -1928,9 +2231,12 @@
     dom.matchGaugePanel.hidden = true;
     dom.matchStrategyPanel.hidden = true;
     if (typeof matchSession.result.avgTiming === "number" || typeof matchSession.result.avgBond === "number") {
-      dom.matchCommentary.textContent =
+      var avgText =
         "タイミング平均 " + formatNumber(matchSession.result.avgTiming) +
         " ／ 絆平均 " + formatNumber(matchSession.result.avgBond);
+      dom.matchCommentary.textContent = dom.matchCommentary.textContent
+        ? dom.matchCommentary.textContent + " ／ " + avgText
+        : avgText;
     }
     renderMatchBracket();
     renderMatchResult(matchSession.result, matchSession.resultEvent);
@@ -1950,6 +2256,7 @@
       if (matchSession.raf !== null) window.cancelAnimationFrame(matchSession.raf);
     }
     matchSession = null;
+    hideMatchError();
     dom.matchGaugePanel.hidden = true;
     dom.matchResult.hidden = true;
     dom.matchStrategyPanel.hidden = false;
@@ -1964,7 +2271,9 @@
     var result = matchSession.result;
     var ev = matchSession.resultEvent;
     var def = (content && content.matches) ? content.matches[kind] : null;
-    var textLines = result.won
+    var isFinal = kind === "final";
+    var passed = isFinal ? !!result.won : true;
+    var textLines = passed
       ? ((def && Array.isArray(def.resultWin)) ? def.resultWin : [])
       : ((def && Array.isArray(def.resultLose)) ? def.resultLose : []);
     var lines = textLines.map(function (text) {
@@ -1974,6 +2283,7 @@
     if (!ev) {
       ev = {
         type: "match",
+        kind: kind,
         title: matchName(kind),
         place: playerPlace(),
         lines: lines,
@@ -1981,7 +2291,7 @@
         power: result.power,
         threshold: result.threshold,
         rank: result.rank,
-        won: result.won,
+        won: passed,
         supports: result.supports
       };
     } else if (lines.length && (!Array.isArray(ev.lines) || !ev.lines.length)) {
@@ -2160,11 +2470,12 @@
   /* ---------- Session / flow ---------- */
 
   function resetSession() {
-    morningDay = -1;
-    nightDay = -1;
+    morningTick = -1;
+    nightTick = -1;
     placePickerOpen = false;
     lastStagePlace = null;
     endingDone = false;
+    lastTimelineAnnounce = "";
     if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
     if (dom.workPanel) dom.workPanel.hidden = true;
   }
@@ -2187,9 +2498,12 @@
   }
 
   function updateTitleScreen() {
-    var saved = readSavedState();
+    var savedInfo = readSavedStateInfo();
+    var saved = savedInfo.state;
     dom.btnContinue.disabled = !saved;
-    if (saved) {
+    if (savedInfo.corrupt) {
+      dom.titleSaveInfo.textContent = "セーブデータを読み込めませんでした（データは保持しています）。「はじめから」で新規開始できます。";
+    } else if (saved) {
       try {
         var place = (saved.locations && saved.locations[saved.playerId]) || "？";
         dom.titleSaveInfo.textContent = "セーブデータ: " + engine.dayLabel(data, saved) + " " + engine.slotLabel(data, saved) + "／現在地: " + place;
@@ -2208,8 +2522,19 @@
       "・クリア " + (collection.clears || 0) + "回）";
   }
 
-  function startNewGame() {
+  function confirmOverwriteSave() {
+    var raw = readRawStorage(SAVE_KEY);
+    if (raw === null || raw === undefined || raw === "") return true;
+    try {
+      return window.confirm("セーブデータがあります。はじめから開始すると上書きされます。よろしいですか？");
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function startNewGame(options) {
     if (!engine) return;
+    if (!(options && options.skipConfirm) && !confirmOverwriteSave()) return;
     stopAllLoops();
     hideMenu();
     if (dialogue) {
@@ -2294,15 +2619,17 @@
       showEnding(null);
       return;
     }
-    var day = dayOfTick(state.tick);
-    var slot = slotIndex(state.tick);
-    if (slot === 0 && morningDay !== day) {
-      showMorningBoard(day);
-      return;
-    }
-    if (slot === 3 && nightDay !== day) {
-      showNightBoard(day);
-      return;
+    if (!isStoryOnlyMode()) {
+      var slotText = engine.slotLabel(data, state);
+      var slotList = slots();
+      if (slotText === slotList[0] && morningTick !== state.tick) {
+        showMorningBoard(state.tick);
+        return;
+      }
+      if (slotText === slotList[slotList.length - 1] && nightTick !== state.tick) {
+        showNightBoard(state.tick);
+        return;
+      }
     }
     var res = null;
     busy = true;
@@ -2453,23 +2780,29 @@
     errEl.textContent = message || "行動できませんでした。";
   }
 
-  function doAction(action) {
-    if (!state || dialogue || matchSession || workSession) return;
+  function applyAction(action) {
+    if (!state || dialogue || matchSession || (workSession && workSession.active)) return null;
     var res = null;
     try {
       res = engine.performAction(data, content, state, action);
     } catch (err) {
       showActionError("行動エラー: " + (err && err.message ? err.message : err));
-      return;
+      return null;
     }
     if (!res || !res.ok) {
       showActionError((res && res.error) ? res.error : "その行動は実行できません。");
-      return;
+      return null;
     }
     state = res.state;
     placePickerOpen = false;
     saveState();
     renderAll();
+    return res;
+  }
+
+  function doAction(action) {
+    var res = applyAction(action);
+    if (!res) return;
     if (res.event) {
       openEventDialogue(res.event, function () { proceed(); });
     } else {
@@ -2488,14 +2821,38 @@
 
   /* ---------- Menu ---------- */
 
+  function backgroundScreens() {
+    return [dom.titleScreen, dom.mainScreen, dom.matchScreen, dom.endingScreen, dom.dialogueOverlay];
+  }
+
+  function setBackgroundInert(active) {
+    backgroundScreens().forEach(function (el) {
+      if (!el) return;
+      if (active) {
+        if ("inert" in el) el.inert = true;
+        else el.setAttribute("aria-hidden", "true");
+      } else if ("inert" in el) {
+        el.inert = false;
+      } else {
+        el.removeAttribute("aria-hidden");
+      }
+    });
+  }
+
   function showMenu() {
     if (!state || !dom.menuOverlay) return;
+    menuFocusReturn = document.activeElement;
     dom.menuOverlay.hidden = false;
+    setBackgroundInert(true);
     safeFocus(dom.btnMenuResume);
   }
 
   function hideMenu() {
-    if (dom.menuOverlay) dom.menuOverlay.hidden = true;
+    if (!dom.menuOverlay || dom.menuOverlay.hidden) return;
+    dom.menuOverlay.hidden = true;
+    setBackgroundInert(false);
+    if (menuFocusReturn && document.contains(menuFocusReturn)) safeFocus(menuFocusReturn);
+    menuFocusReturn = null;
   }
 
   /* ---------- Event handlers ---------- */
@@ -2515,6 +2872,7 @@
     else if (action === "work") openWorkGauge();
     else if (action === "rest") doAction({ type: "rest" });
     else if (action === "gear") doAction({ type: "gear" });
+    else if (action === "epilogue-next") proceed();
     else if (action === "talk") {
       placePickerOpen = !placePickerOpen;
       renderActionPanel();
@@ -2522,6 +2880,7 @@
   }
 
   function onStageNpcClick(e) {
+    if (dialogue || matchSession || workSession) return;
     var btn = (e.target && e.target.closest) ? e.target.closest("[data-char-id]") : null;
     if (!btn || !dom.stageNpcs.contains(btn)) return;
     sfx.click();
@@ -2529,6 +2888,7 @@
   }
 
   function onMinimapClick(e) {
+    if (dialogue || matchSession || workSession) return;
     var node = (e.target && e.target.closest) ? e.target.closest("[data-place]") : null;
     if (!node) return;
     sfx.click();
@@ -2536,6 +2896,7 @@
   }
 
   function onMinimapKeydown(e) {
+    if (dialogue || matchSession || workSession) return;
     var key = e.key;
     if (key !== "Enter" && key !== " " && key !== "Spacebar") return;
     var node = (e.target && e.target.closest) ? e.target.closest("[data-place]") : null;
@@ -2551,6 +2912,28 @@
     currentAxis = tab.getAttribute("data-axis");
     sfx.click();
     renderRelations();
+    var active = dom.axisTabs.querySelector("[data-axis='" + currentAxis + "']");
+    safeFocus(active);
+  }
+
+  function onAxisTabKeydown(e) {
+    var key = e.key;
+    if (key !== "ArrowRight" && key !== "ArrowLeft" && key !== "Home" && key !== "End") return;
+    var tabs = Array.prototype.slice.call(dom.axisTabs.querySelectorAll("[role='tab']"));
+    if (!tabs.length) return;
+    var index = tabs.indexOf(document.activeElement);
+    if (index === -1) index = tabs.findIndex(function (tab) { return tab.getAttribute("aria-selected") === "true"; });
+    if (index === -1) index = 0;
+    var nextIndex = index;
+    if (key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (key === "Home") nextIndex = 0;
+    else nextIndex = tabs.length - 1;
+    e.preventDefault();
+    currentAxis = tabs[nextIndex].getAttribute("data-axis");
+    renderRelations();
+    var active = dom.axisTabs.querySelector("[data-axis='" + currentAxis + "']");
+    safeFocus(active);
   }
 
   function onMatchStrategyClick(e) {
@@ -2581,8 +2964,31 @@
     advanceDialogue();
   }
 
+  function trapMenuFocus(e) {
+    if (e.key !== "Tab") return false;
+    if (!dom.menuOverlay || dom.menuOverlay.hidden) return false;
+    var focusables = dom.menuOverlay.querySelectorAll(
+      "button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+    );
+    if (!focusables.length) return false;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !dom.menuOverlay.contains(active)) {
+        e.preventDefault();
+        safeFocus(last);
+      }
+    } else if (active === last || !dom.menuOverlay.contains(active)) {
+      e.preventDefault();
+      safeFocus(first);
+    }
+    return true;
+  }
+
   function onDocumentKeydown(e) {
     if (e.repeat) return;
+    if (trapMenuFocus(e)) return;
     var key = e.key;
     var isActivate = key === "Enter" || key === " " || key === "Spacebar";
     var target = e.target;
@@ -2594,7 +3000,7 @@
         hideMenu();
         return;
       }
-      if (dialogue || matchSession || workSession) return;
+      if (dialogue) return;
       showMenu();
       return;
     }
@@ -2646,7 +3052,7 @@
       renderAll();
       proceed();
     });
-    dom.btnRestart.addEventListener("click", function () { sfx.click(); startNewGame(); });
+    dom.btnRestart.addEventListener("click", function () { sfx.click(); startNewGame({ skipConfirm: true }); });
     dom.btnEndingTitle.addEventListener("click", function () { sfx.click(); returnToTitle(); });
 
     dom.dialogueNext.addEventListener("click", function () { advanceDialogue(); });
@@ -2658,9 +3064,11 @@
     dom.minimapSvg.addEventListener("click", onMinimapClick);
     dom.minimapSvg.addEventListener("keydown", onMinimapKeydown);
     dom.axisTabs.addEventListener("click", onAxisTabClick);
+    dom.axisTabs.addEventListener("keydown", onAxisTabKeydown);
     dom.matchStrategies.addEventListener("click", onMatchStrategyClick);
     dom.matchStop.addEventListener("click", function () { stopMatchGauge(); });
     dom.matchContinue.addEventListener("click", function () { sfx.click(); onMatchContinue(); });
+    if (dom.matchRetry) dom.matchRetry.addEventListener("click", function () { sfx.click(); retryMatchAfterError(); });
     dom.workStop.addEventListener("click", function () { stopWorkGauge(); });
 
     dom.btnMenuResume.addEventListener("click", function () { sfx.click(); hideMenu(); });

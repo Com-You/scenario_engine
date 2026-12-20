@@ -46,6 +46,22 @@ _EXTERNAL_REFERENCE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("external href", re.compile(r"\bhref\s*=\s*[\"']?https?:", re.IGNORECASE)),
     ("protocol-relative src", re.compile(r"\bsrc\s*=\s*[\"']?//", re.IGNORECASE)),
     ("protocol-relative href", re.compile(r"\bhref\s*=\s*[\"']?//", re.IGNORECASE)),
+    (
+        "external form action",
+        re.compile(r"<form\b[^>]*\baction\s*=\s*[\"']?https?:", re.IGNORECASE),
+    ),
+    (
+        "protocol-relative form action",
+        re.compile(r"<form\b[^>]*\baction\s*=\s*[\"']?//", re.IGNORECASE),
+    ),
+    (
+        "external srcset",
+        re.compile(r"\bsrcset\s*=\s*[\"']?(?:[^\"'>]*?[\s,])?https?:", re.IGNORECASE),
+    ),
+    (
+        "protocol-relative srcset",
+        re.compile(r"\bsrcset\s*=\s*[\"']?(?:[^\"'>]*?[\s,])?//", re.IGNORECASE),
+    ),
     ("@import", re.compile(r"@import\b", re.IGNORECASE)),
     ("external url()", re.compile(r"url\(\s*[\"']?https?:", re.IGNORECASE)),
     ("protocol-relative url()", re.compile(r"url\(\s*[\"']?//", re.IGNORECASE)),
@@ -378,7 +394,9 @@ def _assert_no_external_references(html: str) -> None:
     """最終 HTML に外部参照が残っていないことを検証する（HTML コメントは除外）。
 
     http(s) 参照に加え、プロトコル相対（``//``）の script src / link href /
-    src / href / CSS ``url()`` も外部参照として検出する。
+    src / href / srcset / form action / CSS ``url()`` も外部参照として検出する。
+    CSP meta の内容（``http://`` 等の文字列を含み得る）は参照属性ではないため
+    誤検出しない（``src=`` 等の属性や ``url()`` の直後のみを対象にする）。
     """
     visible = _HTML_COMMENT.sub("", html)
     for label, pattern in _EXTERNAL_REFERENCE_PATTERNS:
@@ -433,6 +451,7 @@ def build_single_html(source_dir: str | Path, *, output: str | Path | None = Non
         content = _read_utf8(root / rel_path)
         _assert_inline_closing_tag_absent(wrapper, rel_path, content)
         inline = f"<{wrapper}>\n{content}\n</{wrapper}>"
+        # str.replace は置換文字列を解釈しない（$& 等はリテラルのまま入る）。
         html = html.replace(tag, inline, 1)
     _assert_no_external_references(html)
     if output is not None:
