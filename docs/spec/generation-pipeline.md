@@ -58,7 +58,7 @@
 - 作業ディレクトリは `run_dir/work/`（生成物を置かず、ツールを deny する `opencode.json` のみを置く制御ディレクトリ）。`opencode.json` は一意な一時ファイル＋`os.replace` で書き、既存の symlink / ハードリンクのリンク先を書き換えない。
 - **ツール権限**: 生成 CLI はツール無効・読み取り専用の設定で起動する（具体的なフラグ/設定は design で確定）。
 - 子プロセスの環境変数は許可リストのみ: `PATH` `SystemRoot` `SystemDrive` `ComSpec` `PATHEXT` `TEMP` `TMP` `HOME` `USERPROFILE` `APPDATA` `LOCALAPPDATA` `PROGRAMDATA` `LANG` `SCENARIO_OPENCODE_CLI` `OPENCODE_MODEL` `SCENARIO_MODEL`。照合と秘密系の除外は大小文字非依存で行い、出力キーは許可リスト表記へ正規化する。`*_KEY|*_TOKEN|*_SECRET|*_PASSWORD` は許可リストにあっても渡さない。`run_cli` の `env` を省略した場合も同じ許可リストだけを子へ渡す（親環境を全継承しない）。
-- 子プロセスの stdout は 1 MiB（`1024 * 1024` バイト）を上限に有界捕捉し、超過時は子プロセスを終了して `GeneratorError` を送出する（出力内容は例外メッセージに含めない）。stderr は別スレッドでドレインしてパイプ詰まりを防ぐ。
+- 子プロセスの stdout は 1 MiB（`1024 * 1024` バイト）を上限に有界捕捉し、超過時は子プロセスを終了して `GeneratorError` を送出する（出力内容は例外メッセージに含めない）。stderr は別スレッドでドレインしてパイプ詰まりを防ぐ。ドレインの `join` がタイムアウトした場合（孫プロセスがパイプを保持する等）は部分出力を返さず `GeneratorError` にする。明示 `env` を渡した場合は許可リストを通さずそのまま使うため、製品コードは `build_child_env(os.environ)` を使う。
 - `extract_text_events` は `llm_cli` の公開関数で、`--format json` の `type=="text"` イベントの `part.text`（または `event.text`）を連結し、イベントが無ければ stdout をそのまま返す。応答はテキストとしてのみ扱い JSON を抽出する。eval / exec / シェル実行はしない。
 - 意味チェック応答の埋め込み JSON 抽出はコードフェンス・波括弧候補から行い、キー集合が `{"ok"}` のみで値が bool であることを厳格に検証する。
 

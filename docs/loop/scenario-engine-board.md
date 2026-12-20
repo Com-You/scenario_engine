@@ -139,3 +139,7 @@ created: 2026-12-19
 | 2026-12-20 | 実装ゲート: sample-game-hardening R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 899 passed・arch exit 0 | [重大]/[警告]なし。層宣言8エッジ・allowed増加なし・RULES単一正本・境界契約を確認 |
 | 2026-12-20 | 実装ゲート: sample-game-hardening R1 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 61 pass・pytest 40 passed | [重大]/[警告]なし。RULES挙動一致・境界正負対照・ラッパ非握り潰しを再実行で確認 |
 | 2026-12-20 | 実装ゲート: sample-game-hardening R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 899 passed・distプローブ外部参照0 | [重大]/[警告]なし。外部参照検出・story境界・層宣言・RULES無害性を確認 |
+| 2026-12-20 | 実装ゲート: residual-hardening R1 | 依頼者 | 承認 | 分離:可・サブエージェント審査 / verify 903 passed・tests 331 passed | [重大]/[警告]なし。残余提案の完遂と人間ゲート項目の除外理由を確認 |
+| 2026-12-20 | 実装ゲート: residual-hardening R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 903 passed・arch exit 0 | [重大]/[警告]なし。後始末・例外優先順・env契約・サイズ先判定を確認 |
+| 2026-12-20 | 実装ゲート: residual-hardening R1 | QAリード | 承認 | 分離:可・サブエージェント審査 / 対象6テスト再実行 6 passed・全903 passed | [重大]/[警告]なし。追加6テストが修正前実装で赤になることを確認 |
+| 2026-12-20 | 実装ゲート: residual-hardening R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 903 passed・独立プローブ再確認 | [重大]/[警告]なし。有界待機・env許可リスト・story境界を確認 |

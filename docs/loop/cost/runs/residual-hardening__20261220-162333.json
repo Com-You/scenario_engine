@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "residual-hardening",
+  "level": "L4",
+  "observed_at": "2026-12-20T16:23:33+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 11.9,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/residual-hardening.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "src 修正（run_cli の join 未完了検出・明示 env 注意喚起・load_part1_story の stat 先判定）と spec/design 同期", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト追加6本（孫プロセス、env 透過、NaN経路、サイズ先判定、DOM監査拡張）・verify 903 passed・architecture exit 0", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装ゲート4ペルソナ承認・Retro・cost", "verify": "OK", "cost_note": null }
+  ]
+}

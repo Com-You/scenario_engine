@@ -30,7 +30,7 @@ sample_game/part1_japan1/dist/part1_japan1.html（単一HTML・外部参照な�
 ## Python 側 API（`src/scenario_engine/sample_game_export.py`）
 
 - `SAMPLE_GAME_SCHEMA_VERSION = 1`
-- `load_part1_story(path: str | Path | None = None) -> BeatPack`: 既定 `data/part1_story.json` を `BeatPack.from_dict` で検証して返す。入力境界として 1 MiB（`STORY_JSON_MAX_BYTES = 1024 * 1024`）以下・UTF-8（BOM なし）・NaN/Infinity なし・過深ネストなしを要求し、違反は `ValueError`（ファイル不在・`OSError` は `OSError` のまま、JSON 不正・BeatPack 検証失敗は `ValueError`）。
+- `load_part1_story(path: str | Path | None = None) -> BeatPack`: 既定 `data/part1_story.json` を `BeatPack.from_dict` で検証して返す。入力境界として 1 MiB（`STORY_JSON_MAX_BYTES = 1024 * 1024`）以下・UTF-8（BOM なし）・NaN/Infinity なし・過深ネストなしを要求し、違反は `ValueError`（ファイル不在・`OSError` は `OSError` のまま、JSON 不正・BeatPack 検証失敗は `ValueError`）。サイズ超過は `stat` で読込前に拒否し、読込時にも再確認する（TOCTOU 緩和）。
 - `export_part1_sample_game_data(*, seed: int = 0, settings: WorldSettings | None = None, templates: Iterable[dict] | None = None, story: BeatPack | None = None) -> dict[str, Any]`:
   - 決定的。返す辞書のトップレベルキー: `schemaVersion`, `title`, `theme`, `worldRules`, `victoryCondition`, `slots`, `places`, `axes`, `characters`, `scenes`, `story`。
   - `slots`: `["午前","午後","夕方","夜"]`。`places`: `["部室","アリーナ控室","ゲーセン","屋上","商店街"]`。
