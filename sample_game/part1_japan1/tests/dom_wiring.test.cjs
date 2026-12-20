@@ -101,3 +101,36 @@ test("index.html と main.js にコメント外の外部URL参照が無い", () 
   assert.equal(/https?:\/\//i.test(htmlWithoutComments), false, "index.html に外部URLが無い");
   assert.equal(/https?:\/\//i.test(jsWithoutComments), false, "main.js に外部URLが無い");
 });
+
+test("game_data.js と styles.css に </script> と </style の文字列が無い", () => {
+  for (const [name, relativePath] of [
+    ["game_data.js", "src/game_data.js"],
+    ["styles.css", "src/styles.css"],
+  ]) {
+    const source = fs.readFileSync(path.join(GAME_ROOT, relativePath), "utf8");
+    assert.equal(source.indexOf("</script>"), -1, `${name} に </script> が無い`);
+    assert.equal(source.indexOf("</style"), -1, `${name} に </style が無い`);
+  }
+});
+
+test("architecture-rules の allowed に sample_game_export を指す抑止エントリが無い", () => {
+  const rulesPath = path.join(
+    GAME_ROOT,
+    "..",
+    "..",
+    "docs",
+    "architecture-rules.json",
+  );
+  const rules = JSON.parse(fs.readFileSync(rulesPath, "utf8"));
+  assert.ok(Array.isArray(rules.allowed), "allowed 配列がある");
+  const offending = rules.allowed.filter((entry) => {
+    const to = entry && typeof entry.to === "string" ? entry.to : "";
+    const file = entry && typeof entry.file === "string" ? entry.file : "";
+    return (
+      to === "sample_game_export" ||
+      file === "sample_game_export" ||
+      file.includes("sample_game_export")
+    );
+  });
+  assert.deepEqual(offending, [], "sample_game_export を指す allowed エントリが無い");
+});

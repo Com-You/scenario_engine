@@ -3497,6 +3497,59 @@ def test_run_cliの明示envはそのまま使われる(
     assert "UNRELATED_VALUE_789" not in json.dumps(child_env)
 
 
+def test_run_cliの明示envは許可リスト外キーもそのまま渡す(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CUSTOM_FLAG", "visible")
+    child_code = "import os; print(os.environ.get('CUSTOM_FLAG', 'MISSING'))"
+    default_output = run_cli(sys.executable, ["-c", child_code], timeout=30, cwd=tmp_path)
+    assert default_output.strip() == "MISSING"
+    explicit_env = {
+        "PATH": os.environ.get("PATH", ""),
+        "SystemRoot": os.environ.get("SystemRoot", ""),
+        "CUSTOM_FLAG": "visible",
+    }
+    explicit_output = run_cli(
+        sys.executable,
+        ["-c", child_code],
+        timeout=30,
+        cwd=tmp_path,
+        env=explicit_env,
+    )
+    assert explicit_output.strip() == "visible"
+
+
+def test_run_cliはドレインスレッド未完了の部分出力を成功扱いしない(tmp_path: Path) -> None:
+    # 孫プロセスが stdout パイプを保持する境界事象を実 subprocess で再現する。
+    # 固定 sleep で同期するのではなく、パイプ保持によりドレイン join がタイムアウトする状況を作る。
+    child_code = (
+        "import subprocess, sys\n"
+        "subprocess.Popen(\n"
+        "    [sys.executable, '-c', 'import time; time.sleep(6)'],\n"
+        "    stdout=None,\n"
+        "    stderr=subprocess.DEVNULL,\n"
+        ")\n"
+        "print('PARTIAL-SENTINEL', flush=True)\n"
+    )
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "SystemRoot": os.environ.get("SystemRoot", ""),
+    }
+    started = time.monotonic()
+    with pytest.raises(GeneratorError) as exc_info:
+        run_cli(
+            sys.executable,
+            ["-c", child_code],
+            timeout=30,
+            cwd=tmp_path,
+            env=env,
+        )
+    elapsed = time.monotonic() - started
+    assert not isinstance(exc_info.value, GeneratorTimeoutError)
+    assert "PARTIAL-SENTINEL" not in str(exc_info.value)
+    assert elapsed < 15.0
+
+
 def test_run_cliのstdoutは1MiBちょうどを受理する(tmp_path: Path) -> None:
     child_code = "import sys; sys.stdout.write('a' * (1024 * 1024))"
     output = run_cli(sys.executable, ["-c", child_code], timeout=30, cwd=tmp_path)

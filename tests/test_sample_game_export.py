@@ -698,6 +698,38 @@ def test_load_part1_story_は入力境界を検証する(tmp_path: Path) -> None
         load_part1_story(broken)
 
 
+def test_load_part1_story_は既存数値フィールドのNaNを拒否する(tmp_path: Path) -> None:
+    """既存の数値フィールドを NaN に置換した JSON を parse_constant 経路で拒否する。"""
+    story_object = json.loads(RAW_STORY_PATH.read_text(encoding="utf-8"))
+    first_beat = story_object["beats"][0]
+    assert "priority" in first_beat
+    first_beat["priority"] = float("nan")
+    nan_path = tmp_path / "existing_priority_nan.json"
+    nan_text = json.dumps(story_object, ensure_ascii=False, allow_nan=True)
+    assert "NaN" in nan_text
+    nan_path.write_text(nan_text, encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_part1_story(nan_path)
+
+
+def test_load_part1_story_はサイズ超過を読込前に拒否する(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """1 MiB+1 のファイルは read_bytes を呼ばずに stat 判定で ValueError になる。"""
+    raw_bytes = RAW_STORY_PATH.read_bytes()
+    max_bytes = 1024 * 1024
+    too_big = tmp_path / "too_big_before_read.json"
+    too_big.write_bytes(raw_bytes + b" " * (max_bytes + 1 - len(raw_bytes)))
+    assert too_big.stat().st_size == max_bytes + 1
+
+    def fail_read_bytes(self: Path) -> bytes:
+        raise AssertionError("サイズ超過ファイルを読み込んではならない")
+
+    monkeypatch.setattr(Path, "read_bytes", fail_read_bytes)
+    with pytest.raises(ValueError):
+        load_part1_story(too_big)
+
+
 def test_architecture_rulesにsample_game_export隔離契約がある() -> None:
     """architecture-rules.json に既存8層→sample_game_export の禁止契約がある。"""
     rules_path = REPO_ROOT / "docs" / "architecture-rules.json"
