@@ -1747,6 +1747,56 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   .ending-sequence-controls { flex-wrap: wrap; }
 }
 
+/* ---------- Watch mode（自動再生） ---------- */
+
+/* ウォッチ中は操作バー以外を触れなくする（スクリプトからの .click() は通る） */
+.app[data-watch="on"] > :not(#watch-controls) { pointer-events: none; }
+
+.watch-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 130;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.6);
+  border-radius: 999px;
+  background: rgba(12, 18, 27, 0.94);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(var(--accent-rgb), 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.watch-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+#btn-watch-pause[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: rgba(255, 212, 121, 0.6);
+  background: rgba(255, 212, 121, 0.08);
+}
+
+@media (max-width: 720px) {
+  .watch-controls {
+    bottom: 10px;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 16px;
+  }
+  .watch-label { display: none; }
+}
+
+
 
 
 
@@ -1771,6 +1821,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       <div class="title-actions">
         <button id="btn-new-game" type="button" class="btn btn-primary btn-large">はじめから</button>
         <button id="btn-continue" type="button" class="btn btn-secondary btn-large" disabled>つづきから</button>
+        <button id="btn-watch" type="button" class="btn btn-secondary btn-large">眺める</button>
       </div>
       <div class="title-actions title-actions-sub">
         <button id="btn-gallery" type="button" class="btn btn-secondary">ギャラリー</button>
@@ -1789,6 +1840,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
           <li><strong>試合</strong>: ブラケットを勝ち上がり、作戦とタイミングで決める。関係値が高い仲間はサポートとして参戦。</li>
           <li><strong>決断と周回</strong>: 選択は記録され、後日談・称号・回収帳に残る。オートセーブは常に最新を保持。</li>
           <li><strong>キー操作</strong>: Enter / Space で会話送り・ゲージ停止、数字キーで行動、A オート、S 既読スキップ、B バックログ、Esc でメニュー / モーダルを閉じる。</li>
+          <li><strong>眺める</strong>: 自動再生で最後まで進み、エンディング後は次の周へループする。下部のバーで一時停止・速度・終了を操作できる。</li>
         </ul>
       </details>
       <p class="title-controls">操作: マウス / タッチ / キーボード</p>
@@ -2320,6 +2372,13 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       </footer>
     </div>
   </section>
+
+  <div id="watch-controls" class="watch-controls" role="group" aria-label="ウォッチ操作" hidden>
+    <span id="watch-label" class="watch-label">ウォッチ中</span>
+    <button id="btn-watch-pause" type="button" class="btn btn-ghost btn-small" aria-pressed="false">一時停止</button>
+    <button id="btn-watch-speed" type="button" class="btn btn-ghost btn-small">速度 1x</button>
+    <button id="btn-watch-exit" type="button" class="btn btn-secondary btn-small">終了</button>
+  </div>
 
 </div>
 
@@ -7093,6 +7152,149 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
         effects: { primary: 2, secondary: 2 }
       }
     ],
+    endingParts: {
+      outcome: {
+        champion: [
+          "日本一の賞状が、まだ壁に馴染んでいない。それでも、ここに立ったことは確かだ。",
+          "最後の一撃が決まった瞬間の歓声は、しばらく耳から離れなかった。",
+          "勝った、と何度も口に出してみる。そのたびに、少しだけ実感が近づいてくる。"
+        ],
+        finalist: [
+          "あと一歩、という言葉が、こんなに重いとは思わなかった。",
+          "準優勝の盾は、悔しさと同じくらい確かなものだった。",
+          "決勝の舞台で出し切った。その事実だけは、負けても消えない。"
+        ],
+        bad_burnout: [
+          "気づけば、体は限界を超えていた。それでも、誰も止めなかった。",
+          "燃え尽きた、というより、燃やし続けた結果だ。静かな部室に、時計の音だけが残る。",
+          "うまく言葉にできない疲れだけが、確かに残っている。"
+        ],
+        bad_broken: [
+          "壊れたのは機体だけではない。それは、誰も口に出さなかった。",
+          "崩れる音は、思ったより静かだった。",
+          "修復には時間がかかる。その時間も、きっと練習になる。"
+        ],
+        hidden: [
+          "誰も知らない扉が、まだ開いていた。",
+          "表の記録には残らない何かが、確かにここにあった。",
+          "もう一つの結末を、あなたは知ってしまった。"
+        ],
+        true: [
+          "すべての伏線が、静かに手を繋いだ。",
+          "ここが始まりだったのだと、今なら分かる。",
+          "何度目かの周回で、ようやく本当の顔を見た気がした。"
+        ]
+      },
+      relationship: {
+        epi_minato: [
+          "ミナトのノートには、最後のページにだけ、選手の名前が並んでいた。",
+          "短い言葉の奥に、いつも長い想いがあった。今なら、それが分かる。",
+          "「期待している」の一言を、これから何度も思い出すのだろう。"
+        ],
+        epi_sena: [
+          "ユキが置いていったタオルは、まだ部室の棚にある。",
+          "「大丈夫、任せて」と言い続けた彼女の背中に、どれだけ支えられたか。",
+          "隣にいるのが当たり前になって、感謝を言うのを忘れていた。"
+        ],
+        epi_sena_romance: [
+          "帰り道の歩幅が、いつの間にか揃っていた。",
+          "手を繋ぐ理由を探すより、繋いでしまえばいい。ユキは笑って、そう言った。",
+          "次の試合のない日に、何を話そうか。それだけで、明日が楽しみだ。"
+        ],
+        epi_akagi: [
+          "赤城からのメッセージは、相変わらず短くて喧嘩腰だ。",
+          "「次は負けねえ」の一言に、どれだけ救われたか。",
+          "悔しさを分かち合える相手がいるのは、贅沢なことだと思う。"
+        ],
+        epi_kurogane: [
+          "レンは決勝のあと、静かにヘッドホンを外した。それだけで、多くを語った。",
+          "言葉の少ない相手の「悪くなかった」は、一等賞より重い。",
+          "次に会ったら、今度はこちらから話しかけよう。そう思えるようになった。"
+        ],
+        epi_none: [
+          "特別に近づいた人も、傷つけた人もいない。それだけの五日間だった。",
+          "名前のない関係のまま、季節だけが進んでいく。",
+          "次は自分から動こう。予選の用紙を見ながら、そう決めた。"
+        ]
+      },
+      romance: [
+        "誰かと手が触れて、それだけで一日が変わった気がした。",
+        "好き、という言葉の手前で、何度も立ち止まった。",
+        "心臓の音を、相手に聞かれたらどうしよう。そう思うくらいには、近かった。"
+      ],
+      decision: {
+        final: {
+          minato: [
+            "ミナトは「行きなさい」とだけ言って、背中を向けた。それで十分だった。",
+            "試合のあと、ミナトは「よくやった」と短く言った。それ以上は、いらなかった。"
+          ],
+          yuki: [
+            "ユキはタオルを握ったまま、「おかえりなさい」と笑った。",
+            "「大丈夫、任せて」の言葉が、最後まで隣にあった。"
+          ],
+          akagi: [
+            "赤城は肩を叩いて、「次は負けねえ」と笑った。",
+            "「俺の分も」と言ったのは赤城だ。その言葉は、試合のあとも残った。"
+          ],
+          kurogane: [
+            "レンは「……悪くなかった」と、それだけ言った。",
+            "「待ってる」と言ったレンが、最後に小さく手を振った。"
+          ]
+        },
+        yuki: {
+          honest: [
+            "ユキは「話してくれて、ありがとう」と、少し泣きそうな顔で笑った。",
+            "本音を聞いたユキは、何も大袈裟に言わず、ただ隣にいてくれた。"
+          ],
+          dodge: [
+            "ユキは何も聞かなかった。その優しさが、少しだけ痛かった。",
+            "ごまかした夜、屋上の風だけが正直だった。"
+          ]
+        },
+        semi: {
+          cheer: [
+            "赤城は「おう！」と大きな声で返して、機体へ向かった。",
+            "激励に、赤城は拳を上げた。それだけで、戦う理由が増えた。"
+          ],
+          provoke: [
+            "赤城は「言ったな？」と笑った。本気の顔だった。",
+            "挑発に乗ったのは、赤城らしかった。おかげで、こちらも本気になれた。"
+          ],
+          silent: [
+            "赤城は何も言わず、静かにハッチを閉めた。その背中が、答えだった。",
+            "黙って構えたら、赤城は「いい目だ」とだけ言った。"
+          ]
+        }
+      },
+      arc: {
+        minato: [
+          "ミナトのノートの赤線が、昨日より一行増えていた。あの人は、ずっとそうやって全員を見ている。",
+          "厳しい人ほど、自分のことには不器用だ。そう気づけたのは、最後の最後だった。"
+        ],
+        sena: [
+          "ユキはもう「平気」とだけは言わない。それが、少し嬉しい。",
+          "誰かを支える人の支え方を、ようやく少し分かった気がする。"
+        ],
+        akagi: [
+          "赤城は負けを認めるたびに、強くなっている。悔しさを隠さないからだろう。",
+          "ライバルという言葉が、前より優しく聞こえる。次に会うのが、少し楽しみだ。"
+        ],
+        kurogane_jr: [
+          "レンが、自分の言葉で話すようになった。それは、小さくない変化だ。",
+          "無口な相手が一度だけ言った「ありがとう」を、俺は忘れない。"
+        ]
+      },
+      witness: [
+        "自分がいない場所でも、みんなは生きていた。それが少し寂しくて、少し嬉しい。",
+        "世界は俺のためには止まらない。でも、誰かが俺の分まで走ってくれていた。",
+        "見ていた出来事は、どれも小さなものだった。小さなものが、チームを作る。"
+      ],
+      hidden: [
+        "これは二度目の物語だ。一度目に見えなかったものが、今は見える。",
+        "周回するたびに、誰かの顔が少し違って見える。",
+        "もう知っている。それでも、また同じ選択をしたくなる。"
+      ]
+    },
     ui: {
       stats: {
         skill: "技術",
@@ -8641,6 +8843,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   const WORLD_SUMMARY_MAX = 200;
   const WORLD_KIND_MAX = 50;
   const DEFAULT_FALLBACK_ENDING_KEY = "END-fallback";
+  const WITNESS_PART_MIN = 3;
   const ROUTE_FLAG_KEYS = Object.freeze([
     "minato_notebook",
     "sena_tired",
@@ -12708,7 +12911,14 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     };
   }
 
-  function relationCard(data, state) {
+  /**
+   * 関係スコアの候補を順位付けして返す（final 決断は +20、同点は trust→データ順）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態。
+   * @returns {{candidates: Array<object>, anyChanged: boolean, maxScore: number}} 順位付け結果。
+   */
+  function relationRanking(data, state) {
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     const axes = axesList(data);
     const playerId = state.playerId;
@@ -12739,14 +12949,20 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       candidates.push({ id: c.id, score: score, trust: trust, order: order });
       order += 1;
     }
-    if (candidates.length === 0) return "epi_none";
-    if (!anyChanged || maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
     candidates.sort((x, y) => {
       if (x.score !== y.score) return y.score - x.score;
       if (x.trust !== y.trust) return y.trust - x.trust;
       return x.order - y.order;
     });
-    const winner = candidates[0].id;
+    return { candidates: candidates, anyChanged: anyChanged, maxScore: maxScore };
+  }
+
+  function relationCard(data, state) {
+    const ranking = relationRanking(data, state);
+    if (ranking.candidates.length === 0) return "epi_none";
+    if (!ranking.anyChanged || ranking.maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
+    const winner = ranking.candidates[0].id;
+    const playerId = state.playerId;
     if (winner === "sena") {
       const romance = getRelationship(state, playerId, "sena", "romance");
       if (romance >= ROMANCE_CARD_MIN && hasFlag(state, "ユキに本音")) return "epi_sena_romance";
@@ -12756,6 +12972,18 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     if (winner === "akagi") return "epi_akagi";
     if (winner === "kurogane_jr") return "epi_kurogane";
     return "epi_none";
+  }
+
+  /**
+   * 最上位の関係相手（関係スコア1位）を返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態。
+   * @returns {(string|null)} キャラクター ID。候補が無ければ null。
+   */
+  function topRelationPartner(data, state) {
+    const ranking = relationRanking(data, state);
+    return ranking.candidates.length > 0 ? ranking.candidates[0].id : null;
   }
 
   function epilogueSummary(content, cardId) {
@@ -12920,35 +13148,206 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   }
 
   /**
-   * エンディングの後日談カードを返す（endings.cards を優先し、無ければ content.epilogues）。
+   * バリアント値を文字列配列へ正規化する（文字列以外・空文字は捨てる）。
    *
-   * @param {object} ctx 文脈。
+   * @param {*} value 文字列または文字列配列。
+   * @returns {string[]} 有効なバリアント。
+   */
+  function stringVariants(value) {
+    const out = [];
+    const list = Array.isArray(value) ? value : [value];
+    for (const item of list) {
+      if (typeof item !== "string" || item.length === 0) continue;
+      out.push(item);
+    }
+    return out;
+  }
+
+  /**
+   * content.endingParts からカテゴリのバリアントを引く（無い・型不正は空配列）。
+   *
+   * keys を順に辿る。途中で配列・文字列に到達した場合は空を返す（より深いキーは無い）。
+   *
+   * @param {object} parts endingParts。
+   * @param {string} category パート名。
+   * @param {string[]} keys 参照キー。
+   * @returns {string[]} バリアント。
+   */
+  function resolveEndingPart(parts, category, keys) {
+    if (!isObj(parts)) return [];
+    let node = parts[category];
+    if (node === undefined) return [];
+    for (const key of keys) {
+      if (!isObj(node)) return [];
+      if (!hasOwn(node, key)) return [];
+      node = node[key];
+    }
+    return stringVariants(node);
+  }
+
+  /**
+   * パートのバリアントを決定的に1つ選ぶ（hash(seed, "ending", パート名)）。
+   *
    * @param {object} state ゲーム状態。
+   * @param {string} partName パート名。
+   * @param {string[]} variants バリアント。
+   * @returns {string} 選ばれた文。無ければ空文字。
+   */
+  function pickEndingVariant(state, partName, variants) {
+    if (!Array.isArray(variants) || variants.length === 0) return "";
+    const seed = state && isFiniteNumber(state.seed) ? state.seed : 1;
+    return variants[hash(seed, "ending", partName) % variants.length];
+  }
+
+  /**
+   * エンディングの後日談を返す。
+   *
+   * v3 形式 `epilogueFor(ctx, state)` と旧形式 `epilogueFor(data, content, state, collection)` の
+   * 両方を受け付ける。content に endingParts があれば
+   * outcome → relationship → romance → decision → arc → witness → hidden の順に
+   * 決定的に合成して `\n\n` で連結する（無い・空・型不正のパートは黙ってスキップ）。
+   * endingParts が無い content では従来のカード本文へフォールバックする。
+   * title は endings.cards[cardId].title、hidden は合成時は空文字（隠し文は本文に含める）。
+   *
+   * @param {object} arg1 文脈（ctx）またはゲームデータ。
+   * @param {object} arg2 ゲーム状態（ctx 形式）またはコンテンツ。
+   * @param {object} [arg3] ゲーム状態（旧形式）。
+   * @param {object} [arg4] コレクション（旧形式）。
    * @returns {(object|null)} {id, title, text, hidden}。未終了なら null。
    */
-  function epilogueFor(ctx, state) {
-    requireCtx(ctx);
-    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) return null;
-    const entry = endingEntryOf(ctx, state);
-    const cardId = entry ? entry.cardId : relationCard(ctx.data, state);
-    const cards = ctx.endings && isObj(ctx.endings.cards) ? ctx.endings.cards : {};
-    if (isObj(cards[cardId])) {
-      const card = cards[cardId];
+  function epilogueFor(arg1, arg2, arg3, arg4) {
+    let data;
+    let content;
+    let state;
+    let endings;
+    let collection;
+    let cast;
+    const looksLikeCtx =
+      isObj(arg1) &&
+      (hasOwn(arg1, "data") || hasOwn(arg1, "content") || hasOwn(arg1, "cast") || hasOwn(arg1, "endings"));
+    if (looksLikeCtx) {
+      requireCtx(arg1);
+      data = arg1.data;
+      content = arg1.content;
+      endings = arg1.endings;
+      cast = arg1.cast;
+      state = arg2;
+      collection = { cards: ctxMeta(arg1).cards };
+    } else {
+      data = arg1;
+      content = arg2;
+      state = arg3;
+      endings = { registry: {}, cards: {} };
+      collection = isObj(arg4) ? arg4 : { cards: [], titles: [], clears: 0 };
+      cast = undefined;
+    }
+    if (!isObj(state)) return null;
+    const hasEndingKey = typeof state.endingKey === "string" && state.endingKey.length > 0;
+    const legacyEnding = isObj(state.ending) ? state.ending : null;
+    if (!hasEndingKey && !legacyEnding) return null;
+
+    const registry = isObj(endings) && isObj(endings.registry) ? endings.registry : {};
+    const entry = hasEndingKey && isObj(registry[state.endingKey]) ? registry[state.endingKey] : null;
+    const cardId = entry
+      ? entry.cardId
+      : legacyEnding && typeof legacyEnding.cardId === "string"
+        ? legacyEnding.cardId
+        : relationCard(data, state);
+    const cards = isObj(endings) && isObj(endings.cards) ? endings.cards : {};
+    const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
+    const cardDef = isObj(cards[cardId]) ? cards[cardId] : null;
+    const epiDef = isObj(epilogues[cardId]) ? epilogues[cardId] : null;
+    const title =
+      cardDef && typeof cardDef.title === "string"
+        ? cardDef.title
+        : epiDef && typeof epiDef.title === "string"
+          ? epiDef.title
+          : "";
+    const endingParts = content && isObj(content.endingParts) ? content.endingParts : null;
+    if (!endingParts) {
+      const source = cardDef || epiDef || {};
       return {
         id: cardId,
-        title: typeof card.title === "string" ? card.title : "",
-        text: typeof card.text === "string" ? card.text : "",
-        hidden: typeof card.hidden === "string" ? card.hidden : ""
+        title: title,
+        text: typeof source.text === "string" ? source.text : "",
+        hidden: typeof source.hidden === "string" ? source.hidden : ""
       };
     }
-    const epilogues = ctx.content && isObj(ctx.content.epilogues) ? ctx.content.epilogues : {};
-    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : {};
-    return {
-      id: cardId,
-      title: typeof epi.title === "string" ? epi.title : "",
-      text: typeof epi.text === "string" ? epi.text : "",
-      hidden: typeof epi.hidden === "string" ? epi.hidden : ""
+
+    const outcome = entry
+      ? entry.outcome
+      : legacyEnding && typeof legacyEnding.outcome === "string"
+        ? legacyEnding.outcome
+        : playOutcome(state);
+    const parts = [];
+    const appendPart = (partName, variants) => {
+      const picked = pickEndingVariant(state, partName, variants);
+      if (picked.length > 0) parts.push(picked);
     };
+
+    appendPart("outcome", resolveEndingPart(endingParts, "outcome", [String(outcome)]));
+    appendPart("relationship", resolveEndingPart(endingParts, "relationship", [cardId]));
+
+    const partner = topRelationPartner(data, state);
+    if (
+      partner &&
+      getRelationship(state, state.playerId, partner, "romance") >= ROMANCE_CARD_MIN
+    ) {
+      let variants = resolveEndingPart(endingParts, "romance", [partner]);
+      if (variants.length === 0) variants = resolveEndingPart(endingParts, "romance", []);
+      appendPart("romance", variants);
+    }
+
+    const decisions = isObj(state.decisions) ? state.decisions : {};
+    let decisionId = null;
+    for (const id of ["final", "yuki", "semi"]) {
+      if (typeof decisions[id] === "string" && decisions[id].length > 0) {
+        decisionId = id;
+        break;
+      }
+    }
+    if (decisionId) {
+      const optionId = decisions[decisionId];
+      let variants = resolveEndingPart(endingParts, "decision", [decisionId, optionId]);
+      if (variants.length === 0) {
+        variants = resolveEndingPart(endingParts, "decision", [decisionId + ":" + optionId]);
+      }
+      appendPart("decision", variants);
+    }
+
+    const arcs = isObj(state.arcs) ? state.arcs : {};
+    const charList = data && Array.isArray(data.characters) ? data.characters : [];
+    let arcCharId = null;
+    let arcStage = -1;
+    for (const c of charList) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      const stage = isInt(arcs[c.id]) ? arcs[c.id] : 0;
+      if (stage > arcStage) {
+        arcStage = stage;
+        arcCharId = c.id;
+      }
+    }
+    if (arcCharId && arcStage >= RULES.ARC_STAGES) {
+      appendPart("arc", resolveEndingPart(endingParts, "arc", [arcCharId]));
+    }
+
+    const order = maskOrder(state, cast, data);
+    const playerId = state.playerId;
+    const worldLog = isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    let witnessed = 0;
+    for (const worldEntry of worldLog) {
+      if (isObj(worldEntry) && maskHas(worldEntry.witnessMask, order, playerId)) witnessed += 1;
+    }
+    if (witnessed >= WITNESS_PART_MIN) {
+      appendPart("witness", resolveEndingPart(endingParts, "witness", []));
+    }
+
+    const ownedCards = collection && Array.isArray(collection.cards) ? collection.cards : [];
+    if (ownedCards.indexOf(cardId) !== -1) {
+      appendPart("hidden", resolveEndingPart(endingParts, "hidden", []));
+    }
+
+    return { id: cardId, title: title, text: parts.join("\n\n"), hidden: "" };
   }
 
   function emptyCollection() {
@@ -13318,6 +13717,18 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   var SKIP_ADVANCE_MS = 70;
   var ENDING_STEP_MS = 2400;
 
+  /* ウォッチ（自動再生）の演出定数。ルール数値は RULES を参照する。 */
+  var WATCH_POLL_MS = 120;
+  var WATCH_ADVANCE_MS = 600;
+  var WATCH_ACTION_DELAY_MS = 350;
+  var WATCH_STRATEGY_DELAY_MS = 450;
+  var WATCH_MATCH_TIMING_MS = 700;
+  var WATCH_MATCH_RESULT_MS = 900;
+  var WATCH_ENDING_MS = 8000;
+  var WATCH_REST_STAMINA = 30;
+  var WATCH_ACCURACY_BASE = 60;
+  var WATCH_ACCURACY_SPAN = 36;
+
   var CHAR_COLORS = {
     player: "#38bdf8",
     minato: "#60a5fa",
@@ -13412,6 +13823,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   var impactTimer = null;
   var lastTimelineAnnounce = "";
   var metaCorruptNotified = false;
+  var watch = null;
 
   /* ---------- Small helpers ---------- */
 
@@ -15570,6 +15982,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
   function scheduleAdvance() {
     clearAdvanceTimers();
+    if (isWatching()) return;
     if (!dialogue || dialogue.typing || (dialogue.choices && dialogue.choices.length)) return;
     if (anyModalOpen()) return;
     if (settings.auto) {
@@ -16224,7 +16637,12 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       window.cancelAnimationFrame(matchSession.raf);
       matchSession.raf = null;
     }
-    var precision = precisionFromPos(matchSession.pos);
+    recordMatchTiming(precisionFromPos(matchSession.pos));
+  }
+
+  /* 手動ゲージ停止とウォッチ自動適用の共通後処理。 */
+  function recordMatchTiming(precision) {
+    if (!matchSession) return;
     var perfect = precision >= 90;
     matchImpact(perfect);
     var res = null;
@@ -17456,8 +17874,9 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     workSession = null;
     if (dom.workPanel) dom.workPanel.hidden = true;
     resetSession();
+    var seed = (options && typeof options.seed === "number" && isFinite(options.seed)) ? options.seed : 1;
     try {
-      state = callEngine("createNewGame", [makeCtx(), 1], [data, content, 1]);
+      state = callEngine("createNewGame", [makeCtx(), seed], [data, content, seed]);
     } catch (err) {
       toast("ゲームを開始できませんでした: " + (err && err.message ? err.message : err), "bad");
       return;
@@ -17524,6 +17943,302 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     document.body.dataset.place = "部室";
     showScreen("title");
     updateTitleScreen();
+  }
+
+  /* ---------- Watch mode（自動再生） ---------- */
+
+  function isWatching() {
+    return !!(watch && watch.active);
+  }
+
+  /* engine.hash は非公開のため、同じ FNV-1a を決定的な精度算出に使う。 */
+  function watchHash() {
+    var parts = [];
+    for (var i = 0; i < arguments.length; i += 1) parts.push(String(arguments[i]));
+    var source = parts.join("\u001f");
+    var h = 0x811c9dc5;
+    for (var j = 0; j < source.length; j += 1) {
+      h ^= source.charCodeAt(j);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  function syncWatchControls() {
+    if (dom.btnWatchPause) {
+      var paused = !!(watch && watch.paused);
+      dom.btnWatchPause.setAttribute("aria-pressed", paused ? "true" : "false");
+      dom.btnWatchPause.textContent = paused ? "再開" : "一時停止";
+    }
+    if (dom.btnWatchSpeed) dom.btnWatchSpeed.textContent = "速度 " + (watch ? watch.speed : 1) + "x";
+    if (dom.watchLabel) dom.watchLabel.textContent = (watch && watch.paused) ? "一時停止中" : "ウォッチ中";
+  }
+
+  function watchArmPoll() {
+    if (!watch || !watch.active || watch.paused || watch.poll !== null) return;
+    watch.poll = window.setInterval(watchStep, WATCH_POLL_MS);
+  }
+
+  function watchDisarmPoll() {
+    if (watch && watch.poll !== null) {
+      window.clearInterval(watch.poll);
+      watch.poll = null;
+    }
+  }
+
+  function startWatch() {
+    if (watch || !engine) return;
+    watch = {
+      active: true,
+      paused: false,
+      speed: 1,
+      poll: null,
+      pendingKey: null,
+      pendingFn: null,
+      readyAt: 0,
+      remaining: 0,
+      acting: false,
+      context: "",
+      endingHandled: false,
+      gaugePaused: false
+    };
+    if (dom.app) dom.app.setAttribute("data-watch", "on");
+    if (dom.watchControls) dom.watchControls.hidden = false;
+    syncWatchControls();
+    startNewGame({ skipConfirm: true, seed: 1 });
+    watchArmPoll();
+  }
+
+  function watchTogglePause() {
+    if (!watch) return;
+    if (watch.paused) {
+      watch.paused = false;
+      if (watch.pendingKey) watch.readyAt = nowMs() + watch.remaining;
+      watch.remaining = 0;
+      if (watch.gaugePaused) {
+        watch.gaugePaused = false;
+        startMatchGauge();
+      }
+      if (dialogue && dialogue.typing && dialogue.timer === null) typeNext();
+      watchArmPoll();
+    } else {
+      watch.paused = true;
+      watch.remaining = watch.pendingKey ? Math.max(0, watch.readyAt - nowMs()) : 0;
+      watchDisarmPoll();
+      if (dialogue && dialogue.timer !== null) {
+        window.clearTimeout(dialogue.timer);
+        dialogue.timer = null;
+      }
+      if (matchSession && matchSession.gaugeActive) {
+        matchSession.gaugeActive = false;
+        if (matchSession.raf !== null) {
+          window.cancelAnimationFrame(matchSession.raf);
+          matchSession.raf = null;
+        }
+        watch.gaugePaused = true;
+      }
+    }
+    syncWatchControls();
+  }
+
+  function watchToggleSpeed() {
+    if (!watch) return;
+    watch.speed = watch.speed === 1 ? 2 : 1;
+    watch.pendingKey = null;
+    syncWatchControls();
+    sfx.ui();
+  }
+
+  function watchExit() {
+    if (!watch) return;
+    watchDisarmPoll();
+    watch.pendingKey = null;
+    watch.pendingFn = null;
+    watch = null;
+    if (dom.app) dom.app.removeAttribute("data-watch");
+    if (dom.watchControls) dom.watchControls.hidden = true;
+    returnToTitle();
+  }
+
+  function watchAct(fn) {
+    if (!watch || typeof fn !== "function") return;
+    watch.acting = true;
+    try {
+      fn();
+    } catch (err) {
+      watch.acting = false;
+      watch.paused = true;
+      watchDisarmPoll();
+      syncWatchControls();
+      toast("ウォッチを一時停止しました: " + (err && err.message ? err.message : err), "bad");
+      return;
+    }
+    watch.acting = false;
+  }
+
+  function watchWait(key, delayMs, fn, fixed) {
+    if (!watch) return;
+    if (watch.pendingKey !== key) {
+      watch.pendingKey = key;
+      watch.pendingFn = fn;
+      watch.readyAt = nowMs() + (fixed ? delayMs : delayMs / watch.speed);
+    }
+    if (nowMs() < watch.readyAt) return;
+    var action = watch.pendingFn;
+    watch.pendingKey = null;
+    watch.pendingFn = null;
+    watch.readyAt = 0;
+    watchAct(action);
+  }
+
+  function watchStep() {
+    if (!watch || !watch.active || watch.paused || watch.acting) return;
+    var context = (phase === PHASES.ENDING || endingDone)
+      ? "ending"
+      : dialogue
+        ? "dialogue"
+        : matchSession
+          ? "match"
+          : (dom.morningBoard && !dom.morningBoard.hidden)
+            ? "morning"
+            : (dom.nightBoard && !dom.nightBoard.hidden)
+              ? "night"
+              : "action";
+    if (watch.context !== context) {
+      watch.context = context;
+      watch.pendingKey = null;
+      watch.pendingFn = null;
+      watch.readyAt = 0;
+    }
+    if (context === "ending") {
+      watchEndingStep();
+      return;
+    }
+    if (context === "dialogue") {
+      watchDialogueStep();
+      return;
+    }
+    if (context === "match") {
+      watchMatchStep();
+      return;
+    }
+    if (context === "morning") {
+      watchWait("morning", WATCH_ACTION_DELAY_MS, function () { dom.btnMorningStart.click(); });
+      return;
+    }
+    if (context === "night") {
+      watchWait("night", WATCH_ACTION_DELAY_MS, function () { dom.btnNightNext.click(); });
+      return;
+    }
+    if (phase === PHASES.ACTION && state) watchActionStep();
+  }
+
+  function watchDialogueStep() {
+    if (!dialogue || dialogue.typing) return;
+    var hasChoices = !!(dialogue.choices && dialogue.choices.length);
+    if (hasChoices) {
+      if (dialogue.chosen) return;
+      watchWait(
+        "choice:" + dialogue.index + ":" + dialogue.lines.length + ":" + dialogue.choices.length,
+        WATCH_ADVANCE_MS,
+        function () {
+          if (!dialogue) return;
+          var first = dom.dialogueChoices.querySelector("button");
+          if (first) first.click();
+        }
+      );
+      return;
+    }
+    watchWait("line:" + dialogue.index + ":" + dialogue.lineId, WATCH_ADVANCE_MS, advanceDialogue);
+  }
+
+  function watchMatchStep() {
+    if (!matchSession) return;
+    if (dom.matchRetry && !dom.matchRetry.hidden) {
+      watchWait("retry:" + matchSession.completed, WATCH_ADVANCE_MS, function () {
+        if (dom.matchRetry) dom.matchRetry.click();
+      });
+      return;
+    }
+    if (matchSession.result) {
+      watchWait("result:" + matchSession.completed, WATCH_MATCH_RESULT_MS, function () {
+        if (dom.matchContinue) dom.matchContinue.click();
+      });
+      return;
+    }
+    if (matchSession.gaugeActive) {
+      var round = (state && state.match && typeof state.match.round === "number")
+        ? state.match.round
+        : matchSession.completed;
+      watchWait("timing:" + round, WATCH_MATCH_TIMING_MS, watchApplyTiming);
+      return;
+    }
+    if (dom.matchStrategyPanel && !dom.matchStrategyPanel.hidden) {
+      watchWait("strategy:" + matchSession.kind, WATCH_STRATEGY_DELAY_MS, function () {
+        var btn = dom.matchStrategies.querySelector('[data-strategy="attack"]');
+        if (btn) btn.click();
+      });
+    }
+  }
+
+  function watchApplyTiming() {
+    if (!matchSession || !matchSession.gaugeActive) return;
+    matchSession.gaugeActive = false;
+    if (matchSession.raf !== null) {
+      window.cancelAnimationFrame(matchSession.raf);
+      matchSession.raf = null;
+    }
+    var seed = (state && typeof state.seed === "number" && isFinite(state.seed)) ? state.seed : 1;
+    var tick = (state && typeof state.tick === "number") ? state.tick : 0;
+    var round = (state && state.match && typeof state.match.round === "number")
+      ? state.match.round + 1
+      : matchSession.completed + 1;
+    var value = watchHash(seed, tick, "watch", round) % WATCH_ACCURACY_SPAN + WATCH_ACCURACY_BASE;
+    matchSession.pos = value;
+    if (dom.matchMarker) dom.matchMarker.style.left = value + "%";
+    if (dom.matchGauge) {
+      dom.matchGauge.setAttribute("aria-valuenow", String(value));
+      dom.matchGauge.setAttribute("aria-valuetext", "位置 " + value + " / 100");
+    }
+    if (dom.matchGaugeValue) dom.matchGaugeValue.textContent = String(value);
+    recordMatchTiming(value);
+  }
+
+  function watchActionStep() {
+    if (!state) return;
+    if (isStoryOnlyMode()) {
+      watchWait("epilogue:" + state.tick, WATCH_ACTION_DELAY_MS, proceed);
+      return;
+    }
+    watchWait("action:" + state.tick, WATCH_ACTION_DELAY_MS, watchFreeAction);
+  }
+
+  function watchFreeAction() {
+    if (!state || dialogue || matchSession || workSession) return;
+    var place = playerPlace();
+    var stamina = (state.stats && typeof state.stats.stamina === "number") ? state.stats.stamina : 0;
+    var action;
+    if (occupantsAt(place).length) action = { type: "talk", place: place };
+    else if (stamina < WATCH_REST_STAMINA) action = { type: "rest" };
+    else action = { type: "practice", menu: "suguri" };
+    var res = applyAction(action);
+    if (!res && action.type !== "rest") res = applyAction({ type: "rest" });
+    if (!res && action.type !== "practice") res = applyAction({ type: "practice", menu: "suguri" });
+    if (!res) return;
+    if (res.event) openEventDialogue(res.event, function () { proceed(); });
+    else proceed();
+  }
+
+  function watchEndingStep() {
+    if (!watch.endingHandled) {
+      watch.endingHandled = true;
+      if (endingSeq) skipEndingSequence();
+    }
+    watchWait("ending", WATCH_ENDING_MS, function () {
+      var seed = (state && typeof state.seed === "number" && isFinite(state.seed)) ? state.seed : 1;
+      watch.endingHandled = false;
+      startNewGame({ skipConfirm: true, seed: seed + 1 });
+    }, true);
   }
 
   function proceed() {
@@ -17927,6 +18642,16 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
   function onDocumentKeydown(e) {
     if (e.repeat) return;
+    if (isWatching()) {
+      var watchTarget = e.target;
+      var inWatchBar = !!(watchTarget && watchTarget.closest && watchTarget.closest("#watch-controls"));
+      var watchKeyAllowed = e.key === "Tab" ||
+        (inWatchBar && (e.key === "Enter" || e.key === " " || e.key === "Spacebar"));
+      if (!watchKeyAllowed) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (trapModalFocus(e)) return;
     var key = e.key;
     var isActivate = key === "Enter" || key === " " || key === "Spacebar";
@@ -18004,6 +18729,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     dom.titleStageBg = $("title-stage-bg");
     dom.btnNewGame = $("btn-new-game");
     dom.btnContinue = $("btn-continue");
+    dom.btnWatch = $("btn-watch");
     dom.btnGallery = $("btn-gallery");
     dom.btnSettings = $("btn-settings");
     dom.btnSaves = $("btn-saves");
@@ -18197,6 +18923,12 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
     dom.fatalError = $("fatal-error");
     dom.fatalMessage = $("fatal-message");
+
+    dom.watchControls = $("watch-controls");
+    dom.watchLabel = $("watch-label");
+    dom.btnWatchPause = $("btn-watch-pause");
+    dom.btnWatchSpeed = $("btn-watch-speed");
+    dom.btnWatchExit = $("btn-watch-exit");
   }
 
   /* ---------- Bind events ---------- */
@@ -18204,6 +18936,10 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   function bindEvents() {
     dom.btnNewGame.addEventListener("click", function () { startNewGame(); });
     dom.btnContinue.addEventListener("click", function () { continueGame(); });
+    if (dom.btnWatch) dom.btnWatch.addEventListener("click", startWatch);
+    if (dom.btnWatchPause) dom.btnWatchPause.addEventListener("click", watchTogglePause);
+    if (dom.btnWatchSpeed) dom.btnWatchSpeed.addEventListener("click", watchToggleSpeed);
+    if (dom.btnWatchExit) dom.btnWatchExit.addEventListener("click", watchExit);
     if (dom.btnGallery) dom.btnGallery.addEventListener("click", openGallery);
     if (dom.btnSettings) dom.btnSettings.addEventListener("click", openSettings);
     if (dom.btnSaves) dom.btnSaves.addEventListener("click", openSaveModal);

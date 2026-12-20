@@ -30,6 +30,7 @@
   const WORLD_SUMMARY_MAX = 200;
   const WORLD_KIND_MAX = 50;
   const DEFAULT_FALLBACK_ENDING_KEY = "END-fallback";
+  const WITNESS_PART_MIN = 3;
   const ROUTE_FLAG_KEYS = Object.freeze([
     "minato_notebook",
     "sena_tired",
@@ -4097,7 +4098,14 @@
     };
   }
 
-  function relationCard(data, state) {
+  /**
+   * 関係スコアの候補を順位付けして返す（final 決断は +20、同点は trust→データ順）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態。
+   * @returns {{candidates: Array<object>, anyChanged: boolean, maxScore: number}} 順位付け結果。
+   */
+  function relationRanking(data, state) {
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     const axes = axesList(data);
     const playerId = state.playerId;
@@ -4128,14 +4136,20 @@
       candidates.push({ id: c.id, score: score, trust: trust, order: order });
       order += 1;
     }
-    if (candidates.length === 0) return "epi_none";
-    if (!anyChanged || maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
     candidates.sort((x, y) => {
       if (x.score !== y.score) return y.score - x.score;
       if (x.trust !== y.trust) return y.trust - x.trust;
       return x.order - y.order;
     });
-    const winner = candidates[0].id;
+    return { candidates: candidates, anyChanged: anyChanged, maxScore: maxScore };
+  }
+
+  function relationCard(data, state) {
+    const ranking = relationRanking(data, state);
+    if (ranking.candidates.length === 0) return "epi_none";
+    if (!ranking.anyChanged || ranking.maxScore < NONE_CARD_MAX_SCORE) return "epi_none";
+    const winner = ranking.candidates[0].id;
+    const playerId = state.playerId;
     if (winner === "sena") {
       const romance = getRelationship(state, playerId, "sena", "romance");
       if (romance >= ROMANCE_CARD_MIN && hasFlag(state, "ユキに本音")) return "epi_sena_romance";
@@ -4145,6 +4159,18 @@
     if (winner === "akagi") return "epi_akagi";
     if (winner === "kurogane_jr") return "epi_kurogane";
     return "epi_none";
+  }
+
+  /**
+   * 最上位の関係相手（関係スコア1位）を返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態。
+   * @returns {(string|null)} キャラクター ID。候補が無ければ null。
+   */
+  function topRelationPartner(data, state) {
+    const ranking = relationRanking(data, state);
+    return ranking.candidates.length > 0 ? ranking.candidates[0].id : null;
   }
 
   function epilogueSummary(content, cardId) {
@@ -4309,35 +4335,206 @@
   }
 
   /**
-   * エンディングの後日談カードを返す（endings.cards を優先し、無ければ content.epilogues）。
+   * バリアント値を文字列配列へ正規化する（文字列以外・空文字は捨てる）。
    *
-   * @param {object} ctx 文脈。
+   * @param {*} value 文字列または文字列配列。
+   * @returns {string[]} 有効なバリアント。
+   */
+  function stringVariants(value) {
+    const out = [];
+    const list = Array.isArray(value) ? value : [value];
+    for (const item of list) {
+      if (typeof item !== "string" || item.length === 0) continue;
+      out.push(item);
+    }
+    return out;
+  }
+
+  /**
+   * content.endingParts からカテゴリのバリアントを引く（無い・型不正は空配列）。
+   *
+   * keys を順に辿る。途中で配列・文字列に到達した場合は空を返す（より深いキーは無い）。
+   *
+   * @param {object} parts endingParts。
+   * @param {string} category パート名。
+   * @param {string[]} keys 参照キー。
+   * @returns {string[]} バリアント。
+   */
+  function resolveEndingPart(parts, category, keys) {
+    if (!isObj(parts)) return [];
+    let node = parts[category];
+    if (node === undefined) return [];
+    for (const key of keys) {
+      if (!isObj(node)) return [];
+      if (!hasOwn(node, key)) return [];
+      node = node[key];
+    }
+    return stringVariants(node);
+  }
+
+  /**
+   * パートのバリアントを決定的に1つ選ぶ（hash(seed, "ending", パート名)）。
+   *
    * @param {object} state ゲーム状態。
+   * @param {string} partName パート名。
+   * @param {string[]} variants バリアント。
+   * @returns {string} 選ばれた文。無ければ空文字。
+   */
+  function pickEndingVariant(state, partName, variants) {
+    if (!Array.isArray(variants) || variants.length === 0) return "";
+    const seed = state && isFiniteNumber(state.seed) ? state.seed : 1;
+    return variants[hash(seed, "ending", partName) % variants.length];
+  }
+
+  /**
+   * エンディングの後日談を返す。
+   *
+   * v3 形式 `epilogueFor(ctx, state)` と旧形式 `epilogueFor(data, content, state, collection)` の
+   * 両方を受け付ける。content に endingParts があれば
+   * outcome → relationship → romance → decision → arc → witness → hidden の順に
+   * 決定的に合成して `\n\n` で連結する（無い・空・型不正のパートは黙ってスキップ）。
+   * endingParts が無い content では従来のカード本文へフォールバックする。
+   * title は endings.cards[cardId].title、hidden は合成時は空文字（隠し文は本文に含める）。
+   *
+   * @param {object} arg1 文脈（ctx）またはゲームデータ。
+   * @param {object} arg2 ゲーム状態（ctx 形式）またはコンテンツ。
+   * @param {object} [arg3] ゲーム状態（旧形式）。
+   * @param {object} [arg4] コレクション（旧形式）。
    * @returns {(object|null)} {id, title, text, hidden}。未終了なら null。
    */
-  function epilogueFor(ctx, state) {
-    requireCtx(ctx);
-    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) return null;
-    const entry = endingEntryOf(ctx, state);
-    const cardId = entry ? entry.cardId : relationCard(ctx.data, state);
-    const cards = ctx.endings && isObj(ctx.endings.cards) ? ctx.endings.cards : {};
-    if (isObj(cards[cardId])) {
-      const card = cards[cardId];
+  function epilogueFor(arg1, arg2, arg3, arg4) {
+    let data;
+    let content;
+    let state;
+    let endings;
+    let collection;
+    let cast;
+    const looksLikeCtx =
+      isObj(arg1) &&
+      (hasOwn(arg1, "data") || hasOwn(arg1, "content") || hasOwn(arg1, "cast") || hasOwn(arg1, "endings"));
+    if (looksLikeCtx) {
+      requireCtx(arg1);
+      data = arg1.data;
+      content = arg1.content;
+      endings = arg1.endings;
+      cast = arg1.cast;
+      state = arg2;
+      collection = { cards: ctxMeta(arg1).cards };
+    } else {
+      data = arg1;
+      content = arg2;
+      state = arg3;
+      endings = { registry: {}, cards: {} };
+      collection = isObj(arg4) ? arg4 : { cards: [], titles: [], clears: 0 };
+      cast = undefined;
+    }
+    if (!isObj(state)) return null;
+    const hasEndingKey = typeof state.endingKey === "string" && state.endingKey.length > 0;
+    const legacyEnding = isObj(state.ending) ? state.ending : null;
+    if (!hasEndingKey && !legacyEnding) return null;
+
+    const registry = isObj(endings) && isObj(endings.registry) ? endings.registry : {};
+    const entry = hasEndingKey && isObj(registry[state.endingKey]) ? registry[state.endingKey] : null;
+    const cardId = entry
+      ? entry.cardId
+      : legacyEnding && typeof legacyEnding.cardId === "string"
+        ? legacyEnding.cardId
+        : relationCard(data, state);
+    const cards = isObj(endings) && isObj(endings.cards) ? endings.cards : {};
+    const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
+    const cardDef = isObj(cards[cardId]) ? cards[cardId] : null;
+    const epiDef = isObj(epilogues[cardId]) ? epilogues[cardId] : null;
+    const title =
+      cardDef && typeof cardDef.title === "string"
+        ? cardDef.title
+        : epiDef && typeof epiDef.title === "string"
+          ? epiDef.title
+          : "";
+    const endingParts = content && isObj(content.endingParts) ? content.endingParts : null;
+    if (!endingParts) {
+      const source = cardDef || epiDef || {};
       return {
         id: cardId,
-        title: typeof card.title === "string" ? card.title : "",
-        text: typeof card.text === "string" ? card.text : "",
-        hidden: typeof card.hidden === "string" ? card.hidden : ""
+        title: title,
+        text: typeof source.text === "string" ? source.text : "",
+        hidden: typeof source.hidden === "string" ? source.hidden : ""
       };
     }
-    const epilogues = ctx.content && isObj(ctx.content.epilogues) ? ctx.content.epilogues : {};
-    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : {};
-    return {
-      id: cardId,
-      title: typeof epi.title === "string" ? epi.title : "",
-      text: typeof epi.text === "string" ? epi.text : "",
-      hidden: typeof epi.hidden === "string" ? epi.hidden : ""
+
+    const outcome = entry
+      ? entry.outcome
+      : legacyEnding && typeof legacyEnding.outcome === "string"
+        ? legacyEnding.outcome
+        : playOutcome(state);
+    const parts = [];
+    const appendPart = (partName, variants) => {
+      const picked = pickEndingVariant(state, partName, variants);
+      if (picked.length > 0) parts.push(picked);
     };
+
+    appendPart("outcome", resolveEndingPart(endingParts, "outcome", [String(outcome)]));
+    appendPart("relationship", resolveEndingPart(endingParts, "relationship", [cardId]));
+
+    const partner = topRelationPartner(data, state);
+    if (
+      partner &&
+      getRelationship(state, state.playerId, partner, "romance") >= ROMANCE_CARD_MIN
+    ) {
+      let variants = resolveEndingPart(endingParts, "romance", [partner]);
+      if (variants.length === 0) variants = resolveEndingPart(endingParts, "romance", []);
+      appendPart("romance", variants);
+    }
+
+    const decisions = isObj(state.decisions) ? state.decisions : {};
+    let decisionId = null;
+    for (const id of ["final", "yuki", "semi"]) {
+      if (typeof decisions[id] === "string" && decisions[id].length > 0) {
+        decisionId = id;
+        break;
+      }
+    }
+    if (decisionId) {
+      const optionId = decisions[decisionId];
+      let variants = resolveEndingPart(endingParts, "decision", [decisionId, optionId]);
+      if (variants.length === 0) {
+        variants = resolveEndingPart(endingParts, "decision", [decisionId + ":" + optionId]);
+      }
+      appendPart("decision", variants);
+    }
+
+    const arcs = isObj(state.arcs) ? state.arcs : {};
+    const charList = data && Array.isArray(data.characters) ? data.characters : [];
+    let arcCharId = null;
+    let arcStage = -1;
+    for (const c of charList) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      const stage = isInt(arcs[c.id]) ? arcs[c.id] : 0;
+      if (stage > arcStage) {
+        arcStage = stage;
+        arcCharId = c.id;
+      }
+    }
+    if (arcCharId && arcStage >= RULES.ARC_STAGES) {
+      appendPart("arc", resolveEndingPart(endingParts, "arc", [arcCharId]));
+    }
+
+    const order = maskOrder(state, cast, data);
+    const playerId = state.playerId;
+    const worldLog = isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    let witnessed = 0;
+    for (const worldEntry of worldLog) {
+      if (isObj(worldEntry) && maskHas(worldEntry.witnessMask, order, playerId)) witnessed += 1;
+    }
+    if (witnessed >= WITNESS_PART_MIN) {
+      appendPart("witness", resolveEndingPart(endingParts, "witness", []));
+    }
+
+    const ownedCards = collection && Array.isArray(collection.cards) ? collection.cards : [];
+    if (ownedCards.indexOf(cardId) !== -1) {
+      appendPart("hidden", resolveEndingPart(endingParts, "hidden", []));
+    }
+
+    return { id: cardId, title: title, text: parts.join("\n\n"), hidden: "" };
   }
 
   function emptyCollection() {

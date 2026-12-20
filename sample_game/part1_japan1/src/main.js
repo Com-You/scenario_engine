@@ -42,6 +42,18 @@
   var SKIP_ADVANCE_MS = 70;
   var ENDING_STEP_MS = 2400;
 
+  /* ウォッチ（自動再生）の演出定数。ルール数値は RULES を参照する。 */
+  var WATCH_POLL_MS = 120;
+  var WATCH_ADVANCE_MS = 600;
+  var WATCH_ACTION_DELAY_MS = 350;
+  var WATCH_STRATEGY_DELAY_MS = 450;
+  var WATCH_MATCH_TIMING_MS = 700;
+  var WATCH_MATCH_RESULT_MS = 900;
+  var WATCH_ENDING_MS = 8000;
+  var WATCH_REST_STAMINA = 30;
+  var WATCH_ACCURACY_BASE = 60;
+  var WATCH_ACCURACY_SPAN = 36;
+
   var CHAR_COLORS = {
     player: "#38bdf8",
     minato: "#60a5fa",
@@ -136,6 +148,7 @@
   var impactTimer = null;
   var lastTimelineAnnounce = "";
   var metaCorruptNotified = false;
+  var watch = null;
 
   /* ---------- Small helpers ---------- */
 
@@ -2294,6 +2307,7 @@
 
   function scheduleAdvance() {
     clearAdvanceTimers();
+    if (isWatching()) return;
     if (!dialogue || dialogue.typing || (dialogue.choices && dialogue.choices.length)) return;
     if (anyModalOpen()) return;
     if (settings.auto) {
@@ -2948,7 +2962,12 @@
       window.cancelAnimationFrame(matchSession.raf);
       matchSession.raf = null;
     }
-    var precision = precisionFromPos(matchSession.pos);
+    recordMatchTiming(precisionFromPos(matchSession.pos));
+  }
+
+  /* 手動ゲージ停止とウォッチ自動適用の共通後処理。 */
+  function recordMatchTiming(precision) {
+    if (!matchSession) return;
     var perfect = precision >= 90;
     matchImpact(perfect);
     var res = null;
@@ -4180,8 +4199,9 @@
     workSession = null;
     if (dom.workPanel) dom.workPanel.hidden = true;
     resetSession();
+    var seed = (options && typeof options.seed === "number" && isFinite(options.seed)) ? options.seed : 1;
     try {
-      state = callEngine("createNewGame", [makeCtx(), 1], [data, content, 1]);
+      state = callEngine("createNewGame", [makeCtx(), seed], [data, content, seed]);
     } catch (err) {
       toast("ゲームを開始できませんでした: " + (err && err.message ? err.message : err), "bad");
       return;
@@ -4248,6 +4268,302 @@
     document.body.dataset.place = "部室";
     showScreen("title");
     updateTitleScreen();
+  }
+
+  /* ---------- Watch mode（自動再生） ---------- */
+
+  function isWatching() {
+    return !!(watch && watch.active);
+  }
+
+  /* engine.hash は非公開のため、同じ FNV-1a を決定的な精度算出に使う。 */
+  function watchHash() {
+    var parts = [];
+    for (var i = 0; i < arguments.length; i += 1) parts.push(String(arguments[i]));
+    var source = parts.join("\u001f");
+    var h = 0x811c9dc5;
+    for (var j = 0; j < source.length; j += 1) {
+      h ^= source.charCodeAt(j);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  function syncWatchControls() {
+    if (dom.btnWatchPause) {
+      var paused = !!(watch && watch.paused);
+      dom.btnWatchPause.setAttribute("aria-pressed", paused ? "true" : "false");
+      dom.btnWatchPause.textContent = paused ? "再開" : "一時停止";
+    }
+    if (dom.btnWatchSpeed) dom.btnWatchSpeed.textContent = "速度 " + (watch ? watch.speed : 1) + "x";
+    if (dom.watchLabel) dom.watchLabel.textContent = (watch && watch.paused) ? "一時停止中" : "ウォッチ中";
+  }
+
+  function watchArmPoll() {
+    if (!watch || !watch.active || watch.paused || watch.poll !== null) return;
+    watch.poll = window.setInterval(watchStep, WATCH_POLL_MS);
+  }
+
+  function watchDisarmPoll() {
+    if (watch && watch.poll !== null) {
+      window.clearInterval(watch.poll);
+      watch.poll = null;
+    }
+  }
+
+  function startWatch() {
+    if (watch || !engine) return;
+    watch = {
+      active: true,
+      paused: false,
+      speed: 1,
+      poll: null,
+      pendingKey: null,
+      pendingFn: null,
+      readyAt: 0,
+      remaining: 0,
+      acting: false,
+      context: "",
+      endingHandled: false,
+      gaugePaused: false
+    };
+    if (dom.app) dom.app.setAttribute("data-watch", "on");
+    if (dom.watchControls) dom.watchControls.hidden = false;
+    syncWatchControls();
+    startNewGame({ skipConfirm: true, seed: 1 });
+    watchArmPoll();
+  }
+
+  function watchTogglePause() {
+    if (!watch) return;
+    if (watch.paused) {
+      watch.paused = false;
+      if (watch.pendingKey) watch.readyAt = nowMs() + watch.remaining;
+      watch.remaining = 0;
+      if (watch.gaugePaused) {
+        watch.gaugePaused = false;
+        startMatchGauge();
+      }
+      if (dialogue && dialogue.typing && dialogue.timer === null) typeNext();
+      watchArmPoll();
+    } else {
+      watch.paused = true;
+      watch.remaining = watch.pendingKey ? Math.max(0, watch.readyAt - nowMs()) : 0;
+      watchDisarmPoll();
+      if (dialogue && dialogue.timer !== null) {
+        window.clearTimeout(dialogue.timer);
+        dialogue.timer = null;
+      }
+      if (matchSession && matchSession.gaugeActive) {
+        matchSession.gaugeActive = false;
+        if (matchSession.raf !== null) {
+          window.cancelAnimationFrame(matchSession.raf);
+          matchSession.raf = null;
+        }
+        watch.gaugePaused = true;
+      }
+    }
+    syncWatchControls();
+  }
+
+  function watchToggleSpeed() {
+    if (!watch) return;
+    watch.speed = watch.speed === 1 ? 2 : 1;
+    watch.pendingKey = null;
+    syncWatchControls();
+    sfx.ui();
+  }
+
+  function watchExit() {
+    if (!watch) return;
+    watchDisarmPoll();
+    watch.pendingKey = null;
+    watch.pendingFn = null;
+    watch = null;
+    if (dom.app) dom.app.removeAttribute("data-watch");
+    if (dom.watchControls) dom.watchControls.hidden = true;
+    returnToTitle();
+  }
+
+  function watchAct(fn) {
+    if (!watch || typeof fn !== "function") return;
+    watch.acting = true;
+    try {
+      fn();
+    } catch (err) {
+      watch.acting = false;
+      watch.paused = true;
+      watchDisarmPoll();
+      syncWatchControls();
+      toast("ウォッチを一時停止しました: " + (err && err.message ? err.message : err), "bad");
+      return;
+    }
+    watch.acting = false;
+  }
+
+  function watchWait(key, delayMs, fn, fixed) {
+    if (!watch) return;
+    if (watch.pendingKey !== key) {
+      watch.pendingKey = key;
+      watch.pendingFn = fn;
+      watch.readyAt = nowMs() + (fixed ? delayMs : delayMs / watch.speed);
+    }
+    if (nowMs() < watch.readyAt) return;
+    var action = watch.pendingFn;
+    watch.pendingKey = null;
+    watch.pendingFn = null;
+    watch.readyAt = 0;
+    watchAct(action);
+  }
+
+  function watchStep() {
+    if (!watch || !watch.active || watch.paused || watch.acting) return;
+    var context = (phase === PHASES.ENDING || endingDone)
+      ? "ending"
+      : dialogue
+        ? "dialogue"
+        : matchSession
+          ? "match"
+          : (dom.morningBoard && !dom.morningBoard.hidden)
+            ? "morning"
+            : (dom.nightBoard && !dom.nightBoard.hidden)
+              ? "night"
+              : "action";
+    if (watch.context !== context) {
+      watch.context = context;
+      watch.pendingKey = null;
+      watch.pendingFn = null;
+      watch.readyAt = 0;
+    }
+    if (context === "ending") {
+      watchEndingStep();
+      return;
+    }
+    if (context === "dialogue") {
+      watchDialogueStep();
+      return;
+    }
+    if (context === "match") {
+      watchMatchStep();
+      return;
+    }
+    if (context === "morning") {
+      watchWait("morning", WATCH_ACTION_DELAY_MS, function () { dom.btnMorningStart.click(); });
+      return;
+    }
+    if (context === "night") {
+      watchWait("night", WATCH_ACTION_DELAY_MS, function () { dom.btnNightNext.click(); });
+      return;
+    }
+    if (phase === PHASES.ACTION && state) watchActionStep();
+  }
+
+  function watchDialogueStep() {
+    if (!dialogue || dialogue.typing) return;
+    var hasChoices = !!(dialogue.choices && dialogue.choices.length);
+    if (hasChoices) {
+      if (dialogue.chosen) return;
+      watchWait(
+        "choice:" + dialogue.index + ":" + dialogue.lines.length + ":" + dialogue.choices.length,
+        WATCH_ADVANCE_MS,
+        function () {
+          if (!dialogue) return;
+          var first = dom.dialogueChoices.querySelector("button");
+          if (first) first.click();
+        }
+      );
+      return;
+    }
+    watchWait("line:" + dialogue.index + ":" + dialogue.lineId, WATCH_ADVANCE_MS, advanceDialogue);
+  }
+
+  function watchMatchStep() {
+    if (!matchSession) return;
+    if (dom.matchRetry && !dom.matchRetry.hidden) {
+      watchWait("retry:" + matchSession.completed, WATCH_ADVANCE_MS, function () {
+        if (dom.matchRetry) dom.matchRetry.click();
+      });
+      return;
+    }
+    if (matchSession.result) {
+      watchWait("result:" + matchSession.completed, WATCH_MATCH_RESULT_MS, function () {
+        if (dom.matchContinue) dom.matchContinue.click();
+      });
+      return;
+    }
+    if (matchSession.gaugeActive) {
+      var round = (state && state.match && typeof state.match.round === "number")
+        ? state.match.round
+        : matchSession.completed;
+      watchWait("timing:" + round, WATCH_MATCH_TIMING_MS, watchApplyTiming);
+      return;
+    }
+    if (dom.matchStrategyPanel && !dom.matchStrategyPanel.hidden) {
+      watchWait("strategy:" + matchSession.kind, WATCH_STRATEGY_DELAY_MS, function () {
+        var btn = dom.matchStrategies.querySelector('[data-strategy="attack"]');
+        if (btn) btn.click();
+      });
+    }
+  }
+
+  function watchApplyTiming() {
+    if (!matchSession || !matchSession.gaugeActive) return;
+    matchSession.gaugeActive = false;
+    if (matchSession.raf !== null) {
+      window.cancelAnimationFrame(matchSession.raf);
+      matchSession.raf = null;
+    }
+    var seed = (state && typeof state.seed === "number" && isFinite(state.seed)) ? state.seed : 1;
+    var tick = (state && typeof state.tick === "number") ? state.tick : 0;
+    var round = (state && state.match && typeof state.match.round === "number")
+      ? state.match.round + 1
+      : matchSession.completed + 1;
+    var value = watchHash(seed, tick, "watch", round) % WATCH_ACCURACY_SPAN + WATCH_ACCURACY_BASE;
+    matchSession.pos = value;
+    if (dom.matchMarker) dom.matchMarker.style.left = value + "%";
+    if (dom.matchGauge) {
+      dom.matchGauge.setAttribute("aria-valuenow", String(value));
+      dom.matchGauge.setAttribute("aria-valuetext", "位置 " + value + " / 100");
+    }
+    if (dom.matchGaugeValue) dom.matchGaugeValue.textContent = String(value);
+    recordMatchTiming(value);
+  }
+
+  function watchActionStep() {
+    if (!state) return;
+    if (isStoryOnlyMode()) {
+      watchWait("epilogue:" + state.tick, WATCH_ACTION_DELAY_MS, proceed);
+      return;
+    }
+    watchWait("action:" + state.tick, WATCH_ACTION_DELAY_MS, watchFreeAction);
+  }
+
+  function watchFreeAction() {
+    if (!state || dialogue || matchSession || workSession) return;
+    var place = playerPlace();
+    var stamina = (state.stats && typeof state.stats.stamina === "number") ? state.stats.stamina : 0;
+    var action;
+    if (occupantsAt(place).length) action = { type: "talk", place: place };
+    else if (stamina < WATCH_REST_STAMINA) action = { type: "rest" };
+    else action = { type: "practice", menu: "suguri" };
+    var res = applyAction(action);
+    if (!res && action.type !== "rest") res = applyAction({ type: "rest" });
+    if (!res && action.type !== "practice") res = applyAction({ type: "practice", menu: "suguri" });
+    if (!res) return;
+    if (res.event) openEventDialogue(res.event, function () { proceed(); });
+    else proceed();
+  }
+
+  function watchEndingStep() {
+    if (!watch.endingHandled) {
+      watch.endingHandled = true;
+      if (endingSeq) skipEndingSequence();
+    }
+    watchWait("ending", WATCH_ENDING_MS, function () {
+      var seed = (state && typeof state.seed === "number" && isFinite(state.seed)) ? state.seed : 1;
+      watch.endingHandled = false;
+      startNewGame({ skipConfirm: true, seed: seed + 1 });
+    }, true);
   }
 
   function proceed() {
@@ -4651,6 +4967,16 @@
 
   function onDocumentKeydown(e) {
     if (e.repeat) return;
+    if (isWatching()) {
+      var watchTarget = e.target;
+      var inWatchBar = !!(watchTarget && watchTarget.closest && watchTarget.closest("#watch-controls"));
+      var watchKeyAllowed = e.key === "Tab" ||
+        (inWatchBar && (e.key === "Enter" || e.key === " " || e.key === "Spacebar"));
+      if (!watchKeyAllowed) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (trapModalFocus(e)) return;
     var key = e.key;
     var isActivate = key === "Enter" || key === " " || key === "Spacebar";
@@ -4728,6 +5054,7 @@
     dom.titleStageBg = $("title-stage-bg");
     dom.btnNewGame = $("btn-new-game");
     dom.btnContinue = $("btn-continue");
+    dom.btnWatch = $("btn-watch");
     dom.btnGallery = $("btn-gallery");
     dom.btnSettings = $("btn-settings");
     dom.btnSaves = $("btn-saves");
@@ -4921,6 +5248,12 @@
 
     dom.fatalError = $("fatal-error");
     dom.fatalMessage = $("fatal-message");
+
+    dom.watchControls = $("watch-controls");
+    dom.watchLabel = $("watch-label");
+    dom.btnWatchPause = $("btn-watch-pause");
+    dom.btnWatchSpeed = $("btn-watch-speed");
+    dom.btnWatchExit = $("btn-watch-exit");
   }
 
   /* ---------- Bind events ---------- */
@@ -4928,6 +5261,10 @@
   function bindEvents() {
     dom.btnNewGame.addEventListener("click", function () { startNewGame(); });
     dom.btnContinue.addEventListener("click", function () { continueGame(); });
+    if (dom.btnWatch) dom.btnWatch.addEventListener("click", startWatch);
+    if (dom.btnWatchPause) dom.btnWatchPause.addEventListener("click", watchTogglePause);
+    if (dom.btnWatchSpeed) dom.btnWatchSpeed.addEventListener("click", watchToggleSpeed);
+    if (dom.btnWatchExit) dom.btnWatchExit.addEventListener("click", watchExit);
     if (dom.btnGallery) dom.btnGallery.addEventListener("click", openGallery);
     if (dom.btnSettings) dom.btnSettings.addEventListener("click", openSettings);
     if (dom.btnSaves) dom.btnSaves.addEventListener("click", openSaveModal);

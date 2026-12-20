@@ -1739,6 +1739,56 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   .ending-sequence-controls { flex-wrap: wrap; }
 }
 
+/* ---------- Watch mode（自動再生） ---------- */
+
+/* ウォッチ中は操作バー以外を触れなくする（スクリプトからの .click() は通る） */
+.app[data-watch="on"] > :not(#watch-controls) { pointer-events: none; }
+
+.watch-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 130;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.6);
+  border-radius: 999px;
+  background: rgba(12, 18, 27, 0.94);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(var(--accent-rgb), 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.watch-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+#btn-watch-pause[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: rgba(255, 212, 121, 0.6);
+  background: rgba(255, 212, 121, 0.08);
+}
+
+@media (max-width: 720px) {
+  .watch-controls {
+    bottom: 10px;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 16px;
+  }
+  .watch-label { display: none; }
+}
+
+
 
 
 

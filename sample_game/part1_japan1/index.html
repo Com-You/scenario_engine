@@ -25,6 +25,7 @@
       <div class="title-actions">
         <button id="btn-new-game" type="button" class="btn btn-primary btn-large">はじめから</button>
         <button id="btn-continue" type="button" class="btn btn-secondary btn-large" disabled>つづきから</button>
+        <button id="btn-watch" type="button" class="btn btn-secondary btn-large">眺める</button>
       </div>
       <div class="title-actions title-actions-sub">
         <button id="btn-gallery" type="button" class="btn btn-secondary">ギャラリー</button>
@@ -43,6 +44,7 @@
           <li><strong>試合</strong>: ブラケットを勝ち上がり、作戦とタイミングで決める。関係値が高い仲間はサポートとして参戦。</li>
           <li><strong>決断と周回</strong>: 選択は記録され、後日談・称号・回収帳に残る。オートセーブは常に最新を保持。</li>
           <li><strong>キー操作</strong>: Enter / Space で会話送り・ゲージ停止、数字キーで行動、A オート、S 既読スキップ、B バックログ、Esc でメニュー / モーダルを閉じる。</li>
+          <li><strong>眺める</strong>: 自動再生で最後まで進み、エンディング後は次の周へループする。下部のバーで一時停止・速度・終了を操作できる。</li>
         </ul>
       </details>
       <p class="title-controls">操作: マウス / タッチ / キーボード</p>
@@ -574,6 +576,13 @@
       </footer>
     </div>
   </section>
+
+  <div id="watch-controls" class="watch-controls" role="group" aria-label="ウォッチ操作" hidden>
+    <span id="watch-label" class="watch-label">ウォッチ中</span>
+    <button id="btn-watch-pause" type="button" class="btn btn-ghost btn-small" aria-pressed="false">一時停止</button>
+    <button id="btn-watch-speed" type="button" class="btn btn-ghost btn-small">速度 1x</button>
+    <button id="btn-watch-exit" type="button" class="btn btn-secondary btn-small">終了</button>
+  </div>
 
 </div>
 
