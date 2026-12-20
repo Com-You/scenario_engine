@@ -2650,23 +2650,39 @@ const btnHelpAudioEnhanced = document.getElementById('btn-help-audio-enhanced');
 
 const syncAudioModeUi = (mode: AudioMode) => {
   const isEnhanced = mode === 'enhanced';
+  const isOff = mode === 'off';
   if (btnAudioMode) {
-    btnAudioMode.textContent = isEnhanced ? '音響: 強化' : '音響: 標準';
+    btnAudioMode.textContent = isOff ? '音響: OFF' : isEnhanced ? '音響: 強化' : '音響: 標準';
     btnAudioMode.classList.toggle('audio-enhanced', isEnhanced);
   }
   if (btnPrepAudioMode) {
-    btnPrepAudioMode.textContent = isEnhanced ? '音響: 強化（臨場感）' : '音響: 標準（従来音）';
+    btnPrepAudioMode.textContent = isOff
+      ? '音響: OFF（無音）'
+      : isEnhanced
+      ? '音響: 強化（臨場感）'
+      : '音響: 標準（従来音）';
   }
   if (btnHelpAudioStandard) {
-    btnHelpAudioStandard.classList.toggle('active', !isEnhanced);
+    btnHelpAudioStandard.classList.toggle('active', mode === 'standard');
   }
   if (btnHelpAudioEnhanced) {
     btnHelpAudioEnhanced.classList.toggle('active', isEnhanced);
   }
 };
 
+let lastAudibleAudioMode: AudioMode = 'enhanced';
+
+const nextAudioModeInCycle = (mode: AudioMode): AudioMode =>
+  mode === 'standard' ? 'enhanced' : mode === 'enhanced' ? 'off' : 'standard';
+
 const applyAudioModeSetting = (mode: AudioMode, persist = true) => {
+  if (mode !== 'off') {
+    lastAudibleAudioMode = mode;
+  }
   game.audio.setAudioMode(mode);
+  if (mode === 'off') {
+    game.voice.stop();
+  }
   save.audioMode = mode;
   syncAudioModeUi(mode);
   if (persist) {
@@ -2680,16 +2696,16 @@ game.audio.onAudioModeChange(syncAudioModeUi);
 btnAudioMode?.addEventListener('click', (e) => {
   e.stopPropagation();
   game.audio.unlock();
-  const next: AudioMode = game.audio.getAudioMode() === 'enhanced' ? 'standard' : 'enhanced';
+  const next = nextAudioModeInCycle(game.audio.getAudioMode());
   applyAudioModeSetting(next);
-  game.audio.playUiClick();
+  if (next !== 'off') game.audio.playUiClick();
 });
 
 btnPrepAudioMode?.addEventListener('click', () => {
   game.audio.unlock();
-  const next: AudioMode = game.audio.getAudioMode() === 'enhanced' ? 'standard' : 'enhanced';
+  const next = nextAudioModeInCycle(game.audio.getAudioMode());
   applyAudioModeSetting(next);
-  game.audio.playUiClick();
+  if (next !== 'off') game.audio.playUiClick();
 });
 
 btnHelpAudioStandard?.addEventListener('click', () => {
@@ -2702,6 +2718,26 @@ btnHelpAudioEnhanced?.addEventListener('click', () => {
   game.audio.unlock();
   applyAudioModeSetting('enhanced');
   game.audio.playUiClick();
+});
+
+// [M] 音声ミュート（OFF ⇄ 直前のモード）。入力欄フォーカス中と指揮官戦闘中は既存操作を優先して無視する。
+const toggleAudioOffShortcut = () => {
+  const current = game.audio.getAudioMode();
+  const next: AudioMode = current === 'off' ? lastAudibleAudioMode : 'off';
+  applyAudioModeSetting(next);
+  if (next !== 'off') {
+    game.audio.playUiClick();
+  }
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const target = e.target instanceof HTMLElement ? e.target : null;
+  const tag = target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+  if (commanderUi.isBattleActive()) return;
+  e.preventDefault();
+  toggleAudioOffShortcut();
 });
 
 const btnMute = document.getElementById('btn-mute')!;
@@ -3010,7 +3046,7 @@ game.init().then(() => {
 
 loadSave().then((loaded) => {
   save = loaded;
-  applyAudioModeSetting(save.audioMode === 'standard' ? 'standard' : 'enhanced', false);
+  applyAudioModeSetting(save.audioMode ?? 'enhanced', false);
   game.setCredits(save.credits);
   game.setPilotProfile(save.pilot);
   game.setLoadout(save.equipped);

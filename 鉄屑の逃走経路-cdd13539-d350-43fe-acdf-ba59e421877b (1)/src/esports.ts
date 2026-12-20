@@ -1034,6 +1034,7 @@ export interface EsportsSave {
   lastReport: EsportsLastMatchReport | null;
   relationships: Record<string, number>;
   talkFlags: string[];
+  appliedTalkScenes: string[];
 }
 
 export function createDefaultEsportsSave(): EsportsSave {
@@ -1054,6 +1055,7 @@ export function createDefaultEsportsSave(): EsportsSave {
     lastReport: null,
     relationships: {},
     talkFlags: [],
+    appliedTalkScenes: [],
   };
 }
 
@@ -1122,6 +1124,12 @@ function sanitizeEsportsSave(raw: unknown): EsportsSave {
       )
     : [];
 
+  const appliedTalkScenes = Array.isArray(r.appliedTalkScenes)
+    ? Array.from(
+        new Set(r.appliedTalkScenes.filter((s): s is string => typeof s === 'string' && s.length > 0)),
+      )
+    : [];
+
   return {
     schemaVersion: 1,
     credits: Number.isFinite(r.credits) ? Math.max(0, Math.floor(r.credits!)) : def.credits,
@@ -1137,6 +1145,7 @@ function sanitizeEsportsSave(raw: unknown): EsportsSave {
     lastReport: r.lastReport ?? null,
     relationships,
     talkFlags,
+    appliedTalkScenes,
   };
 }
 

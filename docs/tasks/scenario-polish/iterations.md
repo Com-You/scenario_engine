@@ -31,6 +31,7 @@
 | 20 | ポストロードマップ再評価: 高帯域の新場面の発火率を実測し、片思い2場面の romance しきい値を 45/30→45/40 に調整 | 実測 0回→8回。帯域・golden 不変。verify OK（546 passed） |
 | 21 | 累積レビュー（エンジン／データ／ドキュメントの3独立レビュアー）と修正: c 予約・null variants・by_character の c 走査・未知軸警告・POV の player 判定・データの口調/整合・spec 更新 | [重大] 2件を修正、[重大] 0 に。verify OK（551 passed）。golden 不変 |
 | 22 | story pack の条件整合: 日常期間ウィンドウ、屋上ボーナスの同席条件、勝利 Beat の参加者。実 BeatPack を駆動する両エンディング到達テストを追加 | verify OK（553 passed）。golden 不変 |
+| 23 | ゲーム接続の総仕上げ: 3Dゲームに音声OFFモード、サンプルゲームの旧契約テストをv2へ書き直し（68/68）、export/dist 再生成、両ゲームを実ブラウザでテストプレイ | verify OK（910 passed）。golden 不変 |
 
 ## 現状
 

@@ -3,7 +3,7 @@ import { PilotProfile, PilotTraitId } from './pilot.js';
 
 export type ScreenMode = 'title' | 'prep' | 'frontline' | 'survival' | 'arena' | 'esports' | 'esports_world' | 'terraform' | 'warlord' | 'commander' | 'commander_battle' | 'cutscene' | 'playing' | 'gameover' | 'ending';
 
-export type AudioMode = 'standard' | 'enhanced';
+export type AudioMode = 'standard' | 'enhanced' | 'off';
 
 export type PilotGender = 'male' | 'female';
 

@@ -535,7 +535,21 @@ export class AudioEngine {
   }
 
   public isMuted(): boolean {
-    return this.muted;
+    return this.muted || this.audioMode === 'off';
+  }
+
+  private applyOutputGate(): void {
+    if (!this.ctx) return;
+    const silenced = this.isMuted();
+    if (this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(silenced ? 0 : 0.92, this.ctx.currentTime, 0.06);
+    }
+    if (this.humGain) {
+      this.humGain.gain.setTargetAtTime(silenced ? 0 : 0.012, this.ctx.currentTime, 0.05);
+    }
+    if (silenced) {
+      this.setThrusterActive(false);
+    }
   }
 
   public getAudioMode(): AudioMode {
@@ -548,12 +562,15 @@ export class AudioEngine {
     if (mode === 'standard') {
       this.resetCombatAudioState();
     }
-    debugLog('AUDIO', `音響モード切替: ${mode === 'enhanced' ? '強化（臨場感）' : '標準'}`);
+    this.applyOutputGate();
+    const label = mode === 'enhanced' ? '強化（臨場感）' : mode === 'off' ? 'OFF（無音）' : '標準';
+    debugLog('AUDIO', `音響モード切替: ${label}`);
     this.audioModeListeners.forEach((cb) => cb(mode));
   }
 
   public toggleAudioMode(): AudioMode {
-    const next: AudioMode = this.audioMode === 'enhanced' ? 'standard' : 'enhanced';
+    const next: AudioMode =
+      this.audioMode === 'standard' ? 'enhanced' : this.audioMode === 'enhanced' ? 'off' : 'standard';
     this.setAudioMode(next);
     return next;
   }
@@ -576,15 +593,7 @@ export class AudioEngine {
 
   public toggleMute(): boolean {
     this.muted = !this.muted;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.92, this.ctx.currentTime, 0.06);
-    }
-    if (this.humGain && this.ctx) {
-      this.humGain.gain.setTargetAtTime(this.muted ? 0 : 0.012, this.ctx.currentTime, 0.05);
-    }
-    if (this.muted) {
-      this.setThrusterActive(false);
-    }
+    this.applyOutputGate();
     debugLog('AUDIO', `音声ミュート切替: ${this.muted ? 'ミュートON' : 'ミュートOFF'}`);
     return this.muted;
   }
@@ -673,7 +682,7 @@ export class AudioEngine {
     comp.release.value = 0.18;
 
     const master = ctx.createGain();
-    master.gain.value = this.muted ? 0 : 0.92;
+    master.gain.value = this.isMuted() ? 0 : 0.92;
     comp.connect(master);
     master.connect(ctx.destination);
 
@@ -1135,7 +1144,7 @@ export class AudioEngine {
     if (this.schedulerId !== null) return;
     this.lastStepMs = performance.now();
     this.schedulerId = window.setInterval(() => {
-      if (!this.ctx || this.muted || this.ctx.state !== 'running' || this.customBgmUrl) return;
+      if (!this.ctx || this.isMuted() || this.ctx.state !== 'running' || this.customBgmUrl) return;
       let bpm = 76;
       if (isAceBgm(this.currentState)) {
         bpm = ACE_SYNTH_PROFILES[this.currentState].bpm;
@@ -2102,7 +2111,7 @@ export class AudioEngine {
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 140;
-    gain.gain.value = this.muted ? 0 : 0.012;
+    gain.gain.value = this.isMuted() ? 0 : 0.012;
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.masterGain ?? this.ctx.destination);
@@ -2112,7 +2121,7 @@ export class AudioEngine {
   }
 
   private ready(): boolean {
-    if (this.muted || !this.ctx) return false;
+    if (this.isMuted() || !this.ctx) return false;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -3264,7 +3273,7 @@ export class AudioEngine {
       this.thrusterActive = false;
       return;
     }
-    const want = active && !this.muted;
+    const want = active && !this.isMuted();
     const now = this.ctx.currentTime;
 
     if (want && !this.thrusterGain) {

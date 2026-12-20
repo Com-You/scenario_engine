@@ -95,7 +95,9 @@ function sanitizeSave(raw: unknown): PersistentSave {
       : 'rustbelt';
 
   const audioMode: AudioMode =
-    r.audioMode === 'standard' || r.audioMode === 'enhanced' ? r.audioMode : 'enhanced';
+    r.audioMode === 'standard' || r.audioMode === 'enhanced' || r.audioMode === 'off'
+      ? r.audioMode
+      : 'enhanced';
 
   return {
     schemaVersion: 8,

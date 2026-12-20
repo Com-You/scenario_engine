@@ -171,8 +171,9 @@ export class EsportsUiController {
       lines: [...ch.preMatchDialogue, ...talkLines],
       finishLabel: 'アリーナへ入場・試合開始！',
       onFinish: () => {
-        if (talk) {
+        if (talk && !save.appliedTalkScenes.includes(talk.scene.id)) {
           applyFieldTalkEffects(save, talk);
+          save.appliedTalkScenes.push(talk.scene.id);
           this.cb.persist();
         }
         this.cb.onStartMatch(ch);
@@ -259,6 +260,10 @@ export class EsportsUiController {
     const meta = getSpeakerMeta(line.speaker);
     const isLast = sess.index >= sess.lines.length - 1;
     const hype = Math.max(20, Math.min(100, line.hypePct ?? 70));
+    const isFieldTalk = line.roleTag === 'FIELD';
+    const rolePill = isFieldTalk
+      ? `<span class="esp-dlg-role-pill" style="background:rgba(255,210,76,0.14);border-color:rgba(255,210,76,0.5);color:#ffe9a8;" title="フィールド会話（シナリオプールから自動生成）">◆ FIELD TALK</span>`
+      : `<span class="esp-dlg-role-pill">${line.roleTag}</span>`;
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
@@ -286,7 +291,7 @@ export class EsportsUiController {
           <div class="esp-dlg-speech">
             <div class="esp-dlg-speaker-row">
               <span class="esp-dlg-speaker-name" style="color:${meta.accentColor};">${meta.name}</span>
-              <span class="esp-dlg-role-pill">${line.roleTag}</span>
+              ${rolePill}
               <span class="esp-dlg-callsign">[${meta.callsign}]</span>
             </div>
             <div class="esp-dlg-text">${line.text}</div>

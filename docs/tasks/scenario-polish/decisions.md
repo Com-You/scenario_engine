@@ -53,6 +53,16 @@
 - 検証: 向き付き決定表・複数AND・min/max境界・不正条件の除外（`tests/test_part1_data.py`）。
 - 再検討条件: 軸名の検証が必要になったとき（未知軸は既定値50で静かに評価される）/ pool を使わない構成で world を切り出すとき。
 
+## D-SAMPLE1: サンプルゲームの旧契約テストの扱い（2026-12-20 採用: テストを v2 へ書き直す）
+
+- 問い: `sample_game/part1_japan1/tests/engine.test.cjs` の42失敗を、engine 側で吸収するかテスト側で直すか。
+- 証拠: `docs/design/part1-sample-game.md`（approved）は state version 2・23キー、`createNewGame(data, content, seed)`、startMatch/finishMatch、22キー RULES を正と明記。engine.js はこれを実装済み（別ワーカーの自己検証 19/19）。テストは旧 v1（14キー・2引数・finalBattle*・15キー RULES）を前提にしていた。
+- 決定: engine.js は変更しない。テストを v2 契約へ書き直す。
+- 理由: 承認済み設計が SSOT。engine を旧テストに合わせると新契約を壊す。
+- 注意: テストの書き直しは検知力を落とさない（単純削除で緑にしない・境界と完全一致を維持・偽の緑を修正）。
+- 検証: `node --test sample_game/part1_japan1/tests/engine.test.cjs` → 68/68 pass、全体 verify 910 passed。
+- 再検討条件: 設計書が改訂されたとき。
+
 ## D-M7: 非対称場面の投入と golden 再生成の承認（2026-12-20 採用 M7a）
 
 - 問い: 片思い場面2本を追加してよいか。帯域と条件の設計、golden 再生成の可否。

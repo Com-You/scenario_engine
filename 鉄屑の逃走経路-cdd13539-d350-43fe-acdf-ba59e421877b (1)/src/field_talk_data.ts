@@ -234,11 +234,11 @@ export const FIELD_TALK_DATA = {
         "lines": [
           {
             "speaker": "a",
-            "text": "{a}「お、{b}。今日も{place}で待ってたぞ」"
+            "text": "{a}「{b}、来たんだな。今日も{place}で待ってたよ」"
           },
           {
             "speaker": "b",
-            "text": "{b}「悪りぃな、遅れて。……お前また先に練習してたろ」"
+            "text": "{b}「待たせてごめん。……{a}、また先に練習してたでしょ」"
           },
           {
             "speaker": "a",
@@ -246,18 +246,18 @@ export const FIELD_TALK_DATA = {
           },
           {
             "speaker": "b",
-            "text": "{b}「はは、じゃあ今日も一緒にやろうぜ」"
+            "text": "{b}「ふふ、じゃあ今日も一緒にやろう」"
           }
         ],
         "linesVariants": [
           [
             {
               "speaker": "a",
-              "text": "{a}「おはよう、{b}。今日もここで顔合わせたな」"
+              "text": "{a}「{b}、今日もここで顔を合わせたな」"
             },
             {
               "speaker": "b",
-              "text": "{b}「おはよう。いつもの場所だと、なんだか落ち着くよ」"
+              "text": "{b}「うん。いつもの場所だと、なんだか落ち着くよ」"
             }
           ],
           [
@@ -267,7 +267,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "b",
-              "text": "{b}「{b_honorific}と話すと一日が始めやすいんだよ」"
+              "text": "{b}「{a}と話すと一日が始めやすいんだよ」"
             },
             {
               "speaker": "a",
@@ -364,7 +364,7 @@ export const FIELD_TALK_DATA = {
         "lines": [
           {
             "speaker": "a",
-            "text": "{a}「さっきのラスト、{b}の判断マジで助かった」"
+            "text": "{a}「さっきのラスト、{b}の判断には助けられたよ」"
           },
           {
             "speaker": "b",
@@ -393,7 +393,7 @@ export const FIELD_TALK_DATA = {
           [
             {
               "speaker": "a",
-              "text": "{a}「あの判断、俺じゃできなかったと思う」"
+              "text": "{a}「あの判断、{a_first}にはできなかったと思う」"
             },
             {
               "speaker": "b",
@@ -493,7 +493,7 @@ export const FIELD_TALK_DATA = {
         "lines": [
           {
             "speaker": "a",
-            "text": "{a}「その戦術……俺はアリーナではリスク高すぎると思う」"
+            "text": "{a}「その戦術……{a_first}はアリーナではリスク高すぎると思う」"
           },
           {
             "speaker": "b",
@@ -655,7 +655,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "b",
-              "text": "{b}「……俺も意地を張ってた。謝るよ」"
+              "text": "{b}「……{b_first}も意地を張ってた。謝るよ」"
             }
           ],
           [
@@ -834,7 +834,7 @@ export const FIELD_TALK_DATA = {
           },
           {
             "speaker": "b",
-            "text": "{b}「ああ、{place}で。……正直、驚いたよ」"
+            "text": "{b}「ああ、あの時のことか。……正直、驚いたよ」"
           },
           {
             "speaker": "a",
@@ -853,7 +853,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "b",
-              "text": "{b}「ああ、{place}で見たやつだな」"
+              "text": "{b}「ああ、あの時見たやつだな」"
             },
             {
               "speaker": "a",
@@ -1465,22 +1465,22 @@ export const FIELD_TALK_DATA = {
           },
           {
             "speaker": "a",
-            "text": "{a}「{b}、焦るな。調子は悪くない。だが、基礎をおろそかにするなよ」"
+            "text": "{a}「{b}、焦らなくていい。調子は悪くない。だが、基礎をおろそかにはしないでください」"
           },
           {
             "speaker": "b",
-            "text": "{b}「……はい。『{b_catch}』、肝に銘じます」"
+            "text": "{b}「……はい。肝に銘じます」"
           },
           {
             "speaker": "a",
-            "text": "{a}「よし。今日の練習で見せてもらおう。期待しているぞ」"
+            "text": "{a}「よし。今日の練習で見せてください。期待しています」"
           }
         ],
         "linesVariants": [
           [
             {
               "speaker": "a",
-              "text": "{a}「{b}、少し話そう。近頃の調子は悪くないぞ」"
+              "text": "{a}「{b}、少し話しましょう。近頃の調子は悪くないですよ」"
             },
             {
               "speaker": "b",
@@ -1488,7 +1488,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "a",
-              "text": "{a}「課題は伸びしろだ。『{a_catch}』、この気持ちを忘れるな」"
+              "text": "{a}「課題は伸びしろです。この気持ちを忘れないでください」"
             }
           ],
           [
@@ -1627,7 +1627,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "a",
-              "text": "{a}「{b}、今日は絶対に勝とう。俺たちならできる」"
+              "text": "{a}「{b}、今日は絶対に勝とう。{a_first}たちならできる」"
             },
             {
               "speaker": "b",
@@ -1749,7 +1749,7 @@ export const FIELD_TALK_DATA = {
             },
             {
               "speaker": "b",
-              "text": "{b}「{b_first}も、{a}とだと調子が出る気がする。便利なやつだよな、{a_honorific}は」"
+              "text": "{b}「{b_first}も、{a}とだと調子が出る気がする。便利なやつだよな、{a}は」"
             },
             {
               "speaker": "a",

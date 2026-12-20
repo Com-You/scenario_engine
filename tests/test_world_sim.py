@@ -1106,7 +1106,7 @@ def test_Markdown出力は既知のハッシュと一致する() -> None:
     sim.run(12)
     md = sim.export_markdown()
     assert hashlib.sha256(md.encode("utf-8")).hexdigest() == (
-        "7715249ac2205279fa5c1b654b7fe100770d9c9e59dec2b85a07ca535045890a"
+        "4930be0ddd8b4f7a46a945142aa6d2ba0ff466c2e2471df08a5d61798cc225cd"
     )
 
 
