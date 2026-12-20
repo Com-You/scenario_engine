@@ -148,3 +148,7 @@ created: 2026-12-19
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・arch exit 0 | [重大]/[警告]なし。契約整合・層境界・export安全性・決定性を確認 |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 81 pass・pytest 49 passed | R1 [警告]（dom_wiring の v2 監査）は 6→13 テスト拡張後に解消確認 |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・dist 外部通信/eval 0 | [重大]/[警告]なし。セーブ/コレクション検証・インライン化・DOM描画・音声を確認 |
+| 2026-12-20 | 実装ゲート: sample-game-review-fixes R1 | 依頼者 | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・基盤と data の差分ゼロ | [重大]/[警告]なし。6視点レビュー指摘の修正と価値の非回帰を確認 |
+| 2026-12-20 | 実装ゲート: sample-game-review-fixes R1 | アーキテクト | 承認（R2） | 分離:可・サブエージェント審査 / verify 910 passed・arch exit 0 | R1 [警告]（main.js の 1600 複製）を修正後に解消確認。他 [重大]/[警告] なし |
+| 2026-12-20 | 実装ゲート: sample-game-review-fixes R1 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 92 pass・pytest 49 passed | R1 [警告]（T8 の pass 件数下限）を追加後に解消確認 |
+| 2026-12-20 | 実装ゲート: sample-game-review-fixes R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・dist 外部参照/eval 0 | [重大]/[警告]なし。コレクション/セーブ上限・退避・インライン化・CSP を確認 |

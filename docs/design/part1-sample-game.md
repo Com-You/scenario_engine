@@ -132,7 +132,7 @@ return {state: s, event: null}          # 自由行動待ち
 - `phase` は UI の表示ヒントで、engine の判断には使わない（UI が更新し、保存にも含める）。`forceStory` は試合後の強制ストーリー消化フラグで、保存対象（true なら次回解決時にストーリーを優先）。
 - `chapter` は 0 で開始し、最初の `resolveTick` が第1章カード（tick 非消費）を返して 1 になる。以後 8 / 16 で 2 / 3 へ進む。
 - `lastEffects` 上限 20、`log` 上限 50（`RULES`）。
-- セーブキーは `part1_sample_game_save_v2`。旧 `part1_sample_game_save_v1` は version 違いとして `ok:false` で無視し、削除・移行しない（既存値は破壊しない）。
+- セーブキーは `part1_sample_game_save_v2`。旧 `part1_sample_game_save_v1` は version 違いとして `ok:false` で無視し、削除・移行しない（既存値は破壊しない）。生のセーブ文字列は 256 KiB を上限とし、超過は `ok:false`。`sceneLastUsed` / `pairHistory` / `story.lastFired` のキー数にも上限を設け、validator とエンジンで一致させる。
 - 別キーの `part1_sample_collection_v1` に `{cards: [], titles: [], clears: 0}` を保存（既存セーブとは独立）。読込は外部入力として厳格に検証し、不正（JSON 不正・型不正・未知 ID・重複・上限超過・負数）は例外を投げず**空コレクションとして扱う**（既存の保存値は破壊しない）。`cards` / `titles` は既知 ID の文字列配列（各上限 100 件・要素 100 文字）、`clears` は 0 以上の整数（上限 10000）。旧 v1 セーブキーは version 違いとして `ok:false` で無視し、破壊しない。
 
 ## RULES（engine.js が公開）
@@ -143,7 +143,8 @@ return {state: s, event: null}          # 自由行動待ち
 `WORK_PER_PRECISION`(8) / `WORK_STAMINA_COST`(14) / `FRESH_WINDOW`(4) / `LOG_MAX`(50) /
 `LAST_EFFECTS_MAX`(20) / `SUPPORT_MIN`(55) / `MATCH_THRESHOLDS`(`{region:40, semi:55, final:60}`) /
 `MATCH_ROUNDS`(`{region:1, semi:2, final:3}`) / `SUPPORT_POWER_BONUS`(6) / `FINAL_WORDS_BONUS`(3) /
-`RANK_S_GAP`(15) / `RANK_A_GAP`(5) / `CHAPTER_COUNT`(3)。
+`RANK_S_GAP`(15) / `RANK_A_GAP`(5) / `CHAPTER_COUNT`(3) / `RENKEI_AFFINITY`(2) / `RENKEI_TRUST`(2) /
+`RENKEI_STAMINA_COST`(8) / `CHOUSEI_STAMINA_GAIN`(12) / `CHOUSEI_SKILL_GAIN`(2) / `GAUGE_PERIOD_MS`(1600)。
 UI は `RULES` のみ参照し、数値を複製しない。練習メニューの表示名・説明は `game_content.js` が持つ。
 
 ## エンジン API（公開・UMD）
@@ -160,10 +161,12 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
   `submitTiming(data, state, precision) -> {state, roundEvent}`（0..100 の有限数のみ。スコアは `Math.round(precision)` の整数。範囲外・非数は `ok:false`。ラウンド数は kind 別）,
   `finishMatch(data, content, state) -> {state, event, result}`（rank・power・won・支持効果の内訳）。
 - 決断: `chooseDecision(data, content, state, decisionId, optionId) -> {state, event, ok, error?}`。
+- 行動の確定値（`performAction`）: `suguri`=実力 +9（体力<20 は +3）・体力 -12 / `renkei`=同席 NPC 必須（不在は `ok:false`）で affinity +2・trust +2（相手→自分は +1）・体力 -8 / `chousei`=体力 +12（上限 100）・実力 +2 / `work`=資金 += 700 + round(precision*8)・体力 -14 / `rest`=体力 +30（上限 100）/ `gear`=資金 1200 以上かつ Lv<5 で資金 -1200・Lv+1。交流で会話が成立しない場合は tick を消費せず、`{type:"action", actionType:"talk", noTalk:true}` を返す（log 追記のみ）。
 - コレクション: `parseCollection(raw)`, `mergeCollection(collection, ending)`, `serializeCollection(collection)`
   （上記エンディング節の契約）。
 - 終了: `getEndingInfo(data, content, state, collection) -> {ended, clear, rank, tagline, card, title}`,
   `epilogueFor(data, content, state, collection) -> card`。
+- 補助: `timingGaugePeriod(state, kind) -> number`（基本 `GAUGE_PERIOD_MS`=1600。`kurogane_analyze` 発動中は ×1.1 の 1760）。
 - すべて入力を破壊せず新 state を返す。失敗は `ok:false`（または例外は引数型のみ）。
 
 ### イベント型（`event.type` と主フィールド）
@@ -190,7 +193,7 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
   3. `power` を計算（下記）。
   4. `akagi_spirit`（決勝のみ）: power に +6。
 - `power = Math.round(skill * 0.5 + avgTiming * 0.3 + gearLv * 4 + bondTerm + staminaMod + strategyMod)`。
-  - `bondTerm = avgBond * 0.2 * (strategy === "bond" ? 1.5 : 1)`（連携作戦は絆の寄与を 50% 増）。
+  - `bondTerm = avgBond * 0.3 * (strategy === "bond" ? 1.5 : 1)`（連携作戦は絆の寄与を 50% 増）。
   - `staminaMod` = 体力 >= 20 ? 5 : -5。
   - `strategyMod`: attack +3 / guard -5 / bond 0。
   - `avgTiming` はサポート補正後・丸め前の平均を使う。
@@ -232,9 +235,9 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
 
 - 基盤の p1_13（勝利）/ p1_14（敗北）発火後にエピローグカードを表示する。
 - **関係スコア**: 非プレイヤー4人それぞれの `player→相手` の `affinity + trust + romance`。決断 `final` で選んだ相手には +20 を加算して比較する。同点は `trust` が高い方、さらに同点なら `data.characters` の順。全員が初期値（軸 initial の合計）から変化していなければ「なし」カード。
-- カード ID: `epi_minato` / `epi_sena` / `epi_sena_romance`（ユキの romance >= 60 かつ `ユキに本音`）/ `epi_akagi` / `epi_kurogane` / `epi_none`。カードは「勝敗タイトル（日本一の新人／あと一歩）」と後日談本文を持つ。
+- カード ID: `epi_minato` / `epi_sena` / `epi_sena_romance`（ユキの romance >= 40 かつ `ユキに本音`）/ `epi_akagi` / `epi_kurogane` / `epi_none`（最大関係スコアが 130 未満）。カードは「勝敗タイトル（日本一の新人／あと一歩）」と後日談本文を持つ。
 - **称号**: `{勝敗称号}×{関係称号}`（例「日本一の新人・信頼の監督」）。関係称号はカード ID から決まる。
-- **コレクション API**（純関数）: `parseCollection(raw: string | null) -> {cards, titles, clears}`（不正は空。上記検証規則）、`mergeCollection(collection, ending) -> {collection, newCard, newTitle}`、`serializeCollection(collection) -> string`。UI が `part1_sample_collection_v1` を読み書きする。
+- **コレクション API**（純関数）: `parseCollection(raw: string | null) -> {cards, titles, clears}`（不正は空。上記検証規則）、`isValidCollection(raw) -> boolean`（例外なしの可否判定）、`mergeCollection(collection, ending) -> {collection, newCard, newTitle}`（保存上限を超える分は切り詰め、結果は常に `parseCollection` で受理される）、`serializeCollection(collection) -> string`（常に有効な文字列）。UI が `part1_sample_collection_v1` を読み書きし、不正値は `part1_sample_collection_v1.corrupt` へ退避してから空で再開する。
 - **回収率** = `cards` のうち重複を除いた数 / `content.epilogues` の総カード数（`epi_none` を含む。%・整数切り捨て）。表示は UI（`main.js`）が計算し、engine はコレクションの検証・統合・直列化のみを担う。`mergeCollection` の `clears` は `ending.clear === true` のときだけ加算する（敗北ではカード/称号のみ追加）。
 - コレクションに既にカードがある相手は、2周目に後日談へ隠し台詞を1行追加する（`epilogueFor(data, content, state, collection)` が参照）。
 
@@ -258,7 +261,10 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
   効果音は Web Audio 合成（クリック 60ms 矩形波、成功2音上昇、失敗下降、関係上昇は鈴）。ミュートトグル。
   ユーザー操作起点で `AudioContext.resume()`。BGM はなし。
 - **試合画面**: ブラケット（3枠）、相手機体ビジュアル（SVG）と自機、ラウンド表示、作戦選択、タイミングゲージ、
-  結果内訳（power / threshold / rank / 発動サポート）。
+  結果内訳（power / threshold / rank / 発動サポート）。地区予選・準決勝は進行保証のため結果ラベルを「通過/突破」とし
+  敗北表現を使わない（辛勝の注記可）。「勝利/敗北」は決勝のみ。
+- **試合の再開**: ロード時に `match.scores.length >= match.rounds` ならゲージを再開せず `finishMatch` へ直行する。
+  失敗時は1回だけエラーを表示し、無限リトライしない（メニュー/Esc は常に有効）。
 - **タイトル**: 舞台背景を流用した一枚絵風。「はじめから」「つづきから」、回収率、遊び方。
 - **エンディング**: CLEAR/ENDING 見出し、称号、後日談カード、最終ステータス・関係サマリー、回収帳、「もう一度」「タイトルへ」。
 - **キーボード**: Enter/Space で会話送り・ゲージ停止、数字キーで行動、Esc でタイトル確認。フォーカスリング常時表示。

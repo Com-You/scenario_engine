@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "sample-game-review-fixes",
+  "level": "L4",
+  "observed_at": "2026-12-20T21:34:21+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 122.3,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/sample-game-review-fixes.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "6視点レビューの統合と修正契約化（docs/tasks/sample-game-review-fixes/README.md）、spec/design 同期", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "実装4担当（engine E1-E13・UI U1-U20＋再開/通過・content C1-C6・Python P1/P3）と dist 再ビルド", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "独立テスト更新（engine 79・dom_wiring 13・T1-T8）・verify 910 passed・architecture exit 0・4ペルソナ実装ゲート承認（R2）", "verify": "OK", "cost_note": null }
+  ]
+}

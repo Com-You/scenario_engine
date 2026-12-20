@@ -23,6 +23,7 @@
 | AC-G31 | 非回帰 | 基盤 | 実装後 | 不変 | `src/scenario_engine/{domain,pool,selection,story,world,generation}` と `data/part1_dialogue.json`・`data/part1_story.json` の**本ループによる** diff がゼロ（並行セッションの台詞改訂はユーザー判断により独立コミット `cab6877` で採用済み。本ループの変更ではない）。33場面・16 Beat がすべて利用され既存テストが緑。verify passed・architecture exit 0 |
 | AC-G32 | 決定性・保存 | 同一seed・同一入力列 | 実行 | 一致 | state が deep equal。version 2 の save/load が往復し、不正 JSON・version 違い・未知キャラ/場所・範囲外は例外を投げず ok:false で既存状態を壊さない。コレクションは既存セーブキーと独立 |
 | AC-G33 | 実ブラウザ | 単一HTML/開発ページ | 実クリック | 動く | タイトル→はじめから→朝ボード→行動→移動→NPCクリック会話→試合→エンディング→セーブ/コンティニューが完了し、コンソールエラー0。単一HTMLで外部通信なし |
+| AC-G34 | レビュー修正 | 6視点レビューの [重大]/[警告] | 修正後 | 解消 | 交流の空振りは tick を消費しない／練習3メニューは効果が異なる／決勝後は余韻のみでエンディング連鎖／コレクションは上限内で常に有効な保存値になり破損時は退避して再開／256 KiB 超セーブは拒否／`epi_none`・`epi_sena_romance` に到達し得る／会話の確定行が aria-live で読み上げられる／DOM ID 監査は `$("id")` 形式も検査する。契約の詳細は `docs/tasks/sample-game-review-fixes/README.md` |
 
 ## 目的
 
