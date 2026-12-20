@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "sample-game-watch-mode",
+  "level": "L4",
+  "observed_at": "2026-12-21T06:38:51+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 29.5,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/sample-game-watch-mode.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "ウォッチモード実装（自動進行・速度・一時停止・ループ・終了）と spec/design 同期", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "実ブラウザ確認（自動進行・pause/resume/speed/exit）と記録", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "dom_wiring の監査追加（15→17）・実装ゲート4ペルソナ承認（R2）", "verify": "OK", "cost_note": null }
+  ]
+}

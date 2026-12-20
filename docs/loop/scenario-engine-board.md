@@ -143,6 +143,15 @@ created: 2026-12-19
 | 2026-12-20 | 実装ゲート: residual-hardening R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 903 passed・arch exit 0 | [重大]/[警告]なし。後始末・例外優先順・env契約・サイズ先判定を確認 |
 | 2026-12-20 | 実装ゲート: residual-hardening R1 | QAリード | 承認 | 分離:可・サブエージェント審査 / 対象6テスト再実行 6 passed・全903 passed | [重大]/[警告]なし。追加6テストが修正前実装で赤になることを確認 |
 | 2026-12-20 | 実装ゲート: residual-hardening R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 903 passed・独立プローブ再確認 | [重大]/[警告]なし。有界待機・env許可リスト・story境界を確認 |
+| 2026-12-20 | 設計ゲート: part1-product R1〜R4 | ボード | 承認 | 分離:可・サブエージェント審査 / docs/spec/part1-product.md・docs/design/part1-product.md | 依頼者・セキュリティはR2、アーキテクト・QAはR3/R4の指摘修正後に全員承認 |
+| 2026-12-20 | 実装ゲート: part1-product R1〜R3 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / verify passed・ブラウザ証跡拡張・README更新 | R1警告（ブラウザ証跡・README）を修正後に承認 |
+| 2026-12-20 | 実装ゲート: part1-product R1〜R3 | アーキテクト | 承認（R3） | 分離:可・サブエージェント審査 / verify passed・arch exit 0 | R1/R2警告（dist陳腐化・mergeMeta既知ID）を修正後に承認 |
+| 2026-12-20 | 実装ゲート: part1-product R1〜R3 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 113 pass・pytest 63 passed | R1重大（公開APIでない到達可能性レシピ・bad系生産経路なし）を修正後に承認 |
+| 2026-12-20 | 実装ゲート: part1-product R1〜R3 | セキュリティ | 承認（R2） | 分離:可・サブエージェント審査 / dist外部参照/eval 0・save上限確認 | R1警告（保存時128KiB検査）を修正後に承認 |
+| 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / ブラウザ4操作実測・スクリーンショット | ウォッチの pause/resume/speed/exit を実測。周回はヘッドレス証跡で補完 |
+| 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify passed・arch exit 0 | 合成の決定性・タイマー後始末・責務分離を確認 |
+| 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 127 pass | R1警告（ウォッチ静的監査）を dom_wiring 17件への拡張後に解消 |
+| 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / dist外部通信/eval 0 | タイマー後始末・決定性・秘密なしを確認 |
 | 2026-12-20 | 設計ゲート: part1-sample-game-rework R4 | ボード | 承認 | 分離:可・サブエージェント審査 / docs/spec/part1-sample-game.md・docs/design/part1-sample-game.md | 依頼者R2・セキュリティR2・アーキテクトR4・QAR4で全員承認（tick終端・試合式・決断観測値・強制終了・スキーマを順次確定） |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / verify 910 passed | R1 [重大] は並行セッション分の独立コミット `cab6877` 採用で解消（ユーザー判断）。他 [重大]/[警告] なし |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・arch exit 0 | [重大]/[警告]なし。契約整合・層境界・export安全性・決定性を確認 |

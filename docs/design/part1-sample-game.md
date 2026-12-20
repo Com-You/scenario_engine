@@ -238,6 +238,7 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
 - カード ID: `epi_minato` / `epi_sena` / `epi_sena_romance`（ユキの romance >= 40 かつ `ユキに本音`）/ `epi_akagi` / `epi_kurogane` / `epi_none`（最大関係スコアが 130 未満）。カードは「勝敗タイトル（日本一の新人／あと一歩）」と後日談本文を持つ。
 - **称号**: `{勝敗称号}×{関係称号}`（例「日本一の新人・信頼の監督」）。関係称号はカード ID から決まる。
 - **コレクション API**（純関数）: `parseCollection(raw: string | null) -> {cards, titles, clears}`（不正は空。上記検証規則）、`isValidCollection(raw) -> boolean`（例外なしの可否判定）、`mergeCollection(collection, ending) -> {collection, newCard, newTitle}`（保存上限を超える分は切り詰め、結果は常に `parseCollection` で受理される）、`serializeCollection(collection) -> string`（常に有効な文字列）。UI が `part1_sample_collection_v1` を読み書きし、不正値は `part1_sample_collection_v1.corrupt` へ退避してから空で再開する。
+- **合成エンディング**: `epilogueFor(data, content, state, collection)` は固定カードの選択だけでなく、`content.endingParts` から `outcome` → `relationship` → `romance` → `decision` → `arc` → `witness` → `hidden` の順に文を選んで `\n\n` で連結する（各パートは `hash(seed, "ending", パート名) % バリアント数` で決定的に選択。条件を満たさないパートはスキップし例外を出さない）。契約の詳細は `docs/tasks/ending-composition/README.md`、AC は AC-G36。
 - **回収率** = `cards` のうち重複を除いた数 / `content.epilogues` の総カード数（`epi_none` を含む。%・整数切り捨て）。表示は UI（`main.js`）が計算し、engine はコレクションの検証・統合・直列化のみを担う。`mergeCollection` の `clears` は `ending.clear === true` のときだけ加算する（敗北ではカード/称号のみ追加）。
 - コレクションに既にカードがある相手は、2周目に後日談へ隠し台詞を1行追加する（`epilogueFor(data, content, state, collection)` が参照）。
 
@@ -270,6 +271,7 @@ UI は `RULES` のみ参照し、数値を複製しない。練習メニュー�
 - **キーボード**: Enter/Space で会話送り・ゲージ停止、数字キーで行動、Esc でタイトル確認。フォーカスリング常時表示。
 - **レスポンシブ**: <=720px で舞台→行動→タブ（仲間/ログ/ステータス）の1カラム。ボタンは 44px 以上。
 - **デバッグ**: `window.PART1_SAMPLE_APP = { getState, data, engine, content }`。
+- **ウォッチモード**（眺めるだけの自動再生）: タイトルの `#btn-watch` で新規ゲームを開始し `#app[data-watch="on"]` にする。会話は全文表示後 600ms（2x は 300ms）で自動送り、章カードも自動で閉じる。決断は先頭の選択肢を自動選択。自由行動は同席 NPC がいれば交流、体力 30 未満なら休む、それ以外は素振り。試合は attack 作戦で、各ラウンドの精度を `hash(seed, tick, "watch", round) % 36 + 60`（60〜95）から `submitTiming` へ適用する。エンディングは 8 秒表示後に seed+1 で次の周を開始してループする。`#btn-watch-pause`（aria-pressed）・`#btn-watch-speed`・`#btn-watch-exit` を持ち、タイマーは pause/exit/ending で必ず clear する。手動プレイ・セーブ・エンジンは不変。
 - **機械可読な UI 契約**（dom_wiring テストの対象）: `#app` の `data-phase`（5種以上）、`#stage` の `data-place` / `data-slot`、`#btn-mute` の `aria-pressed`、試合内訳 `#match-power` / `#match-threshold` / `#match-rank` / `#match-supports`、ミニマップの各ノード `[data-place]`、主要ボタンはクラス `.btn` で CSS `min-height: 44px`。
 
 ## コンテンツ（game_content.js）
