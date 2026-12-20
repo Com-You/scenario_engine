@@ -605,3 +605,122 @@ def test_build_スクリプトは再現可能な単一HTMLを出力する(tmp_pa
     assert "<style>" in text
     expected = build_single_html(SOURCE_DIR)
     assert text.replace("\r\n", "\n") == expected.replace("\r\n", "\n")
+
+
+def test_build_single_html_はプロトコル相対の外部参照を拒否する(tmp_path: Path) -> None:
+    """src="//..." 等のプロトコル相対参照は ValueError で拒否し url(#...) は許可する。"""
+    src_relative = _write_source_fixture(
+        tmp_path / "src_relative",
+        index_html=INDEX_TEMPLATE.replace(
+            "</body>", '<script src="//cdn.example/x.js"></script>\n</body>'
+        ),
+    )
+    with pytest.raises(ValueError):
+        build_single_html(src_relative)
+
+    href_relative = _write_source_fixture(
+        tmp_path / "href_relative",
+        index_html=INDEX_TEMPLATE.replace(
+            "</head>", '<link rel="stylesheet" href="//cdn.example/x.css">\n</head>'
+        ),
+    )
+    with pytest.raises(ValueError):
+        build_single_html(href_relative)
+
+    css_url_relative = _write_source_fixture(
+        tmp_path / "css_url_relative",
+        css="body { background-image: url(//cdn.example/bg.png); }\n",
+    )
+    with pytest.raises(ValueError):
+        build_single_html(css_url_relative)
+
+    css_import_relative = _write_source_fixture(
+        tmp_path / "css_import_relative",
+        css="@import url(//cdn.example/a.css);\nbody { color: red; }\n",
+    )
+    with pytest.raises(ValueError):
+        build_single_html(css_import_relative)
+
+    fragment_css = _write_source_fixture(
+        tmp_path / "css_fragment",
+        css="body { background: url(#gradient); }\n",
+    )
+    built = build_single_html(fragment_css)
+    assert "url(#gradient)" in built
+
+
+def test_load_part1_story_は入力境界を検証する(tmp_path: Path) -> None:
+    """1 MiB・BOM・NaN・過深ネスト・欠落・壊れた JSON の境界を検証する。"""
+    raw_bytes = RAW_STORY_PATH.read_bytes()
+    max_bytes = 1024 * 1024
+    assert len(raw_bytes) < max_bytes
+
+    exact = tmp_path / "exact.json"
+    padding = max_bytes - len(raw_bytes)
+    exact.write_bytes(raw_bytes + b" " * padding)
+    assert exact.stat().st_size == max_bytes
+    loaded = load_part1_story(exact)
+    assert isinstance(loaded, BeatPack)
+    assert loaded.to_dict() == load_part1_story().to_dict()
+
+    too_big = tmp_path / "too_big.json"
+    too_big.write_bytes(raw_bytes + b" " * (padding + 1))
+    assert too_big.stat().st_size == max_bytes + 1
+    with pytest.raises(ValueError):
+        load_part1_story(too_big)
+
+    bom = tmp_path / "bom.json"
+    bom.write_bytes(b"\xef\xbb\xbf" + raw_bytes)
+    with pytest.raises(ValueError):
+        load_part1_story(bom)
+
+    nan_object = json.loads(raw_bytes.decode("utf-8"))
+    nan_object["unexpected_nan"] = float("nan")
+    nan_file = tmp_path / "nan.json"
+    nan_file.write_text(
+        json.dumps(nan_object, ensure_ascii=False, allow_nan=True), encoding="utf-8"
+    )
+    with pytest.raises(ValueError):
+        load_part1_story(nan_file)
+
+    deep = tmp_path / "deep.json"
+    deep.write_text("[" * 50000, encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_part1_story(deep)
+
+    missing = tmp_path / "missing.json"
+    with pytest.raises(OSError):
+        load_part1_story(missing)
+
+    broken = tmp_path / "broken.json"
+    broken.write_text('{"beats": [', encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_part1_story(broken)
+
+
+def test_architecture_rulesにsample_game_export隔離契約がある() -> None:
+    """architecture-rules.json に既存8層→sample_game_export の禁止契約がある。"""
+    rules_path = REPO_ROOT / "docs" / "architecture-rules.json"
+    rules = json.loads(rules_path.read_text(encoding="utf-8"))
+    contracts = rules["import-linter"]["contracts"]
+    matching = [
+        contract for contract in contracts if contract.get("name") == "sample-game-export-isolation"
+    ]
+    assert len(matching) == 1
+    contract = matching[0]
+    assert contract["type"] == "forbidden"
+    expected_sources = {
+        "domain",
+        "pool",
+        "selection",
+        "generation",
+        "infrastructure",
+        "cli",
+        "world",
+        "story",
+    }
+    forbidden = contract["forbidden"]
+    assert len(forbidden) == 8
+    assert {(entry["from"], entry["to"]) for entry in forbidden} == {
+        (source, "sample_game_export") for source in expected_sources
+    }

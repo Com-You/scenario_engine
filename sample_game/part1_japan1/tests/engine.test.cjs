@@ -2,9 +2,12 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const DATA = require("../src/game_data.js");
 const engine = require("../src/engine.js");
+const MAIN_JS_PATH = path.join(__dirname, "..", "src", "main.js");
 
 const CHAR_IDS = ["player", "minato", "akagi", "sena", "kurogane_jr"];
 const NPC_IDS = ["minato", "akagi", "sena", "kurogane_jr"];
@@ -2443,4 +2446,156 @@ test("c_role が無くても話者 c や {c} トークンがある場面は c �
   assert.ok(cSpeaker === "minato" || cSpeaker === "sena");
   assert.equal(speakerCTogether.event.pair.includes(cSpeaker), false);
   assert.equal(speakerCTogether.event.lines[1].text, charName(speakerCData, cSpeaker));
+});
+
+// --- sample-game-hardening: RULES contract and UI duplication guard ---
+
+const EXPECTED_RULES = {
+  STAT_MAX: 100,
+  PRACTICE_GAIN: 9,
+  PRACTICE_GAIN_LOW: 3,
+  PRACTICE_LOW_STAMINA: 20,
+  PRACTICE_STAMINA_COST: 12,
+  REST_GAIN: 30,
+  GEAR_COST: 1200,
+  GEAR_MAX: 5,
+  WORK_BASE: 700,
+  WORK_PER_PRECISION: 8,
+  WORK_STAMINA_COST: 14,
+  FINAL_THRESHOLD: 60,
+  FRESH_WINDOW: 4,
+  LOG_MAX: 50,
+  LAST_EFFECTS_MAX: 20,
+};
+
+test("engine.RULES は凍結され design 記載の15キーと厳密一致する", () => {
+  assert.equal(typeof engine.RULES, "object");
+  assert.notEqual(engine.RULES, null);
+  assert.equal(Object.isFrozen(engine.RULES), true);
+  assert.equal(Object.keys(engine.RULES).length, 15);
+  assert.deepEqual(Object.keys(engine.RULES).sort(), Object.keys(EXPECTED_RULES).sort());
+  assert.deepEqual(engine.RULES, EXPECTED_RULES);
+});
+
+test("RULES の値は各アクションの挙動と一致する", () => {
+  const data = freshData();
+  const rules = engine.RULES;
+
+  const practiceStartSkill = 10;
+  const normal = performActionFrom(data, { type: "practice" }, (s) => {
+    s.stats.skill = practiceStartSkill;
+    s.stats.stamina = rules.PRACTICE_LOW_STAMINA;
+  }).result;
+  const expectedNormalSkill = Math.min(
+    rules.STAT_MAX,
+    practiceStartSkill + rules.PRACTICE_GAIN,
+  );
+  const expectedNormalStamina = Math.max(
+    0,
+    rules.PRACTICE_LOW_STAMINA - rules.PRACTICE_STAMINA_COST,
+  );
+  assert.equal(normal.ok, true);
+  assert.equal(normal.state.stats.skill, expectedNormalSkill);
+  assert.equal(normal.state.stats.stamina, expectedNormalStamina);
+  assert.deepEqual(normal.event.statChanges, {
+    skill: expectedNormalSkill - practiceStartSkill,
+    stamina: expectedNormalStamina - rules.PRACTICE_LOW_STAMINA,
+  });
+
+  const lowStaminaStart = rules.PRACTICE_LOW_STAMINA - 1;
+  const low = performActionFrom(data, { type: "practice" }, (s) => {
+    s.stats.skill = practiceStartSkill;
+    s.stats.stamina = lowStaminaStart;
+  }).result;
+  const expectedLowSkill = Math.min(
+    rules.STAT_MAX,
+    practiceStartSkill + rules.PRACTICE_GAIN_LOW,
+  );
+  const expectedLowStamina = Math.max(0, lowStaminaStart - rules.PRACTICE_STAMINA_COST);
+  assert.equal(low.ok, true);
+  assert.equal(low.state.stats.skill, expectedLowSkill);
+  assert.equal(low.state.stats.stamina, expectedLowStamina);
+  assert.deepEqual(low.event.statChanges, {
+    skill: expectedLowSkill - practiceStartSkill,
+    stamina: expectedLowStamina - lowStaminaStart,
+  });
+
+  const capped = performActionFrom(data, { type: "practice" }, (s) => {
+    s.stats.skill = rules.STAT_MAX;
+    s.stats.stamina = rules.PRACTICE_LOW_STAMINA;
+  }).result;
+  assert.equal(capped.ok, true);
+  assert.equal(capped.state.stats.skill, rules.STAT_MAX);
+  assert.equal(capped.event.statChanges.skill, 0);
+
+  const restStart = 0;
+  const rested = performActionFrom(data, { type: "rest" }, (s) => {
+    s.stats.stamina = restStart;
+  }).result;
+  const expectedRestStamina = Math.min(rules.STAT_MAX, restStart + rules.REST_GAIN);
+  assert.equal(rested.ok, true);
+  assert.equal(rested.state.stats.stamina, expectedRestStamina);
+  assert.deepEqual(rested.event.statChanges, { stamina: expectedRestStamina - restStart });
+
+  const restNearCapStart = rules.STAT_MAX - 1;
+  const restedNearCap = performActionFrom(data, { type: "rest" }, (s) => {
+    s.stats.stamina = restNearCapStart;
+  }).result;
+  assert.equal(restedNearCap.ok, true);
+  assert.equal(restedNearCap.state.stats.stamina, rules.STAT_MAX);
+  assert.deepEqual(restedNearCap.event.statChanges, {
+    stamina: rules.STAT_MAX - restNearCapStart,
+  });
+
+  const gearStartFunds = rules.GEAR_COST;
+  const gearStartLv = rules.GEAR_MAX - 1;
+  const geared = performActionFrom(data, { type: "gear" }, (s) => {
+    s.stats.funds = gearStartFunds;
+    s.stats.gearLv = gearStartLv;
+  }).result;
+  assert.equal(geared.ok, true);
+  assert.equal(geared.state.stats.funds, gearStartFunds - rules.GEAR_COST);
+  assert.equal(geared.state.stats.gearLv, gearStartLv + 1);
+  assert.equal(geared.state.stats.gearLv, rules.GEAR_MAX);
+  assert.deepEqual(geared.event.statChanges, { funds: -rules.GEAR_COST, gearLv: 1 });
+
+  assertRejectedActionFrom(data, { type: "gear" }, (s) => {
+    s.stats.funds = rules.GEAR_COST - 1;
+    s.stats.gearLv = 0;
+  });
+  assertRejectedActionFrom(data, { type: "gear" }, (s) => {
+    s.stats.funds = rules.GEAR_COST;
+    s.stats.gearLv = rules.GEAR_MAX;
+  });
+
+  const precision = 37.25;
+  const workStartFunds = 500;
+  const workStartStamina = rules.WORK_STAMINA_COST + 5;
+  const worked = performActionFrom(data, { type: "work", precision }, (s) => {
+    s.stats.funds = workStartFunds;
+    s.stats.stamina = workStartStamina;
+  }).result;
+  const expectedGain =
+    rules.WORK_BASE + Math.round(precision * rules.WORK_PER_PRECISION);
+  const expectedWorkStamina = Math.max(0, workStartStamina - rules.WORK_STAMINA_COST);
+  assert.equal(worked.ok, true);
+  assert.equal(worked.state.stats.funds, workStartFunds + expectedGain);
+  assert.equal(worked.state.stats.stamina, expectedWorkStamina);
+  assert.deepEqual(worked.event.statChanges, {
+    funds: expectedGain,
+    stamina: expectedWorkStamina - workStartStamina,
+  });
+});
+
+test("UI の main.js は RULES を参照しルール由来の数値リテラルを複製しない", () => {
+  const source = fs.readFileSync(MAIN_JS_PATH, "utf8");
+  assert.equal(/\bRULES\b/.test(source), true, "main.js が RULES を参照する");
+  assert.equal(
+    /(?<![0-9.])1200(?![0-9.])/.test(source),
+    false,
+    "ルール由来の数値リテラル 1200 が含まれない",
+  );
+  for (const literal of ["実力 +9", "体力 -12", "体力 +30", "体力 -14", "¥700"]) {
+    assert.equal(source.includes(literal), false, `ルール由来の数値 ${literal} が含まれない`);
+  }
 });
