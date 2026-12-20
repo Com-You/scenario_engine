@@ -53,4 +53,9 @@
 | 承認ストア | `ApprovalStore`。`approvals.json` を正本に生成候補を pending / approved / rejected で管理し、人の操作を冪等に記録する | `data/generated/<run_id>/approvals.json`。承認済み chunk は派生データ |
 | chunk | 承認済み候補を ID 昇順に 1 ファイル ≤1 MiB へ分割した `approved_candidates-000.json` 以降の連番ファイル | `load_approved_candidates` が連番順に連結。approvals.json と不一致は `GenerationError` |
 | redaction | ログ出力前に `*_KEY` / `*_TOKEN` / `*_SECRET` / `*_PASSWORD` 環境変数の値を全文字列フィールドから `***` へマスクする処理 | 大小文字非依存。`log.jsonl` の秘密漏洩を防ぐ |
-| 1部 日本一編 サンプルゲーム | scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、日常行動→フィールド会話→ストーリー→決勝→エンディングを単一HTML・実行時LLMなしで遊べるサンプル | `sample_game/part1_japan1/`。正本は `docs/spec/part1-sample-game.md` / `docs/design/part1-sample-game.md` |
+| 1部 日本一編 サンプルゲーム | scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、5日間の大会キャンプ（舞台・試合・決断・22エンディング・周回）を単一HTML・実行時LLMなしで遊べる製品版サンプル | `sample_game/part1_japan1/`。正本は `docs/spec/part1-product.md` / `docs/design/part1-product.md`（基盤サンプルは `docs/spec/part1-sample-game.md`） |
+| witnessMask / knowMask | キャラのビットマスク。witnessMask=実際に目撃・参加した人、knowMask=目撃＋噂で知った人 | `data.characters` の順にビット割当。会話の話題は witness=直接、know のみ=伝聞 |
+| アーク（キャラの弧） | NPC ごとの3段階の内面の開示段階。関係値・フラグ・tick で進む | `arcs` に 0〜3 を保持。人物帳の秘密開示に反映 |
+| エンディング・レジストリ | 明示 ID・優先順・条件を持つエンディング定義の集合 | `game_endings.js`。解決は priority 順、全 ID 到達可能性をテスト |
+| 回収帳（メタ） | 回収したエンディング・後日談カード・称号・既読の永続記録 | `part1_meta_v1`。セーブとは独立キー |
+| NG+ | 回収・既読・人物帳だけを引き継ぎ、数値・関係値を初期化して再プレイする周回 | 真エンディングは NG+ 限定 |

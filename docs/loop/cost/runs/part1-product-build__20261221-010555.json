@@ -1,0 +1,21 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "part1-product-build",
+  "level": "L4",
+  "observed_at": "2026-12-21T01:05:55+09:00",
+  "iterations_used": 5,
+  "wall_time_minutes": 199.2,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/part1-product-build.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "3企画サブエージェントの提案統合と spec/design 起草", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "設計ゲート R1〜R4（4ペルソナ承認）", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装6担当（engine v3・content・cast・endings・UI・Python 7資産）", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "独立テスト v3 全面更新と契約不一致の解消（engine 98・world 3・dom_wiring 15・export 60）", "verify": "OK", "cost_note": null },
+    { "n": 5, "at": null, "task": "実装ゲート R1〜R3（4ペルソナ承認）・実ブラウザ確認・Retro・cost", "verify": "OK", "cost_note": null }
+  ]
+}
