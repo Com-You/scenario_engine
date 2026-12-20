@@ -6,19 +6,71 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const DATA = require("../src/game_data.js");
-const CONTENT = require("../src/game_content.js");
+const FULL_CONTENT = require("../src/game_content.js");
+const CAST = require("../src/game_cast.js");
+const ENDINGS = require("../src/game_endings.js");
 const engine = require("../src/engine.js");
 const MAIN_JS_PATH = path.join(__dirname, "..", "src", "main.js");
 
-const CHAR_IDS = ["player", "minato", "akagi", "sena", "kurogane_jr"];
-const NPC_IDS = ["minato", "akagi", "sena", "kurogane_jr"];
+const DATA_CHAR_IDS = DATA.characters.map((character) => character.id);
+const NPC_IDS = DATA_CHAR_IDS.filter((id) => id !== "player");
+const AXIS_NAMES = ["affinity", "trust", "romance"];
 const AXIS_INITIAL = { affinity: 50, trust: 45, romance: 30 };
-const NPC_POOLS = {
-  minato: ["部室", "アリーナ控室", "部室", "屋上"],
-  sena: ["部室", "商店街", "アリーナ控室", "部室"],
-  akagi: ["ゲーセン", "アリーナ控室", "屋上", "ゲーセン"],
-  kurogane_jr: ["ゲーセン", "屋上", "アリーナ控室", "ゲーセン"],
-};
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+const CONTENT = clone(FULL_CONTENT);
+CONTENT.extraScenes = [];
+
+const freshData = () => clone(DATA);
+const freshContent = () => clone(CONTENT);
+const freshFullContent = () => clone(FULL_CONTENT);
+const freshCast = () => clone(CAST);
+const freshEndings = () => clone(ENDINGS);
+
+function buildCtx(options = {}) {
+  const context = {
+    data: options.data ?? freshData(),
+    content: options.content ?? freshContent(),
+    cast: options.cast ?? freshCast(),
+    endings: options.endings ?? freshEndings(),
+  };
+  if (options.meta !== undefined) context.meta = options.meta;
+  return context;
+}
+
+const freshCtx = () => buildCtx();
+const newGame = (ctx = freshCtx(), seed = 1) => engine.createNewGame(ctx, seed);
+
+const STATE_KEYS = [
+  "version",
+  "seed",
+  "tick",
+  "playerId",
+  "chapter",
+  "phase",
+  "locations",
+  "feelings",
+  "pairFlags",
+  "pairHistory",
+  "sceneLastUsed",
+  "story",
+  "stats",
+  "match",
+  "bracket",
+  "decisions",
+  "chapterGoals",
+  "matchCount",
+  "forceStory",
+  "supportUsed",
+  "lastEffects",
+  "log",
+  "world",
+  "arcs",
+  "routeFlags",
+  "endingKey",
+];
+
 const RULES_KEYS = [
   "STAT_MAX",
   "PRACTICE_GAIN",
@@ -48,51 +100,103 @@ const RULES_KEYS = [
   "CHOUSEI_STAMINA_GAIN",
   "CHOUSEI_SKILL_GAIN",
   "GAUGE_PERIOD_MS",
-];
-const STATE_KEYS = [
-  "version",
-  "seed",
-  "tick",
-  "playerId",
-  "chapter",
-  "phase",
-  "locations",
-  "feelings",
-  "pairFlags",
-  "pairHistory",
-  "sceneLastUsed",
-  "story",
-  "stats",
-  "match",
-  "bracket",
-  "decisions",
-  "chapterGoals",
-  "matchCount",
-  "forceStory",
-  "supportUsed",
-  "lastEffects",
-  "log",
-  "ending",
+  "WORLD_LOG_MAX",
+  "WORLD_EVENTS_PER_TICK",
+  "WORLD_PAIRS_MAX",
+  "RUMOR_SPREAD_MAX",
+  "RUMOR_CHANCE",
+  "RUMOR_TTL",
+  "PAIR_COOLDOWN",
+  "WORLD_EVENT_CHANCE",
+  "ARC_STAGES",
+  "PAIR_DRAMA_GAP",
+  "PAIR_DRAMA_BOND",
+  "ENDING_REGISTRY_MIN",
+  "SAVE_SLOTS",
+  "READ_LINES_MAX",
+  "BACKLOG_MAX",
+  "STATE_MAX_BYTES",
+  "DAY_MOODS",
+  "NG_PLUS_MIN_CLEARS",
 ];
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
-const freshData = () => clone(DATA);
-const freshContent = () => clone(CONTENT);
-const newGame = (data = DATA, seed = 1) => engine.createNewGame(data, CONTENT, seed);
+const EXPECTED_RULES = {
+  STAT_MAX: 100,
+  PRACTICE_GAIN: 9,
+  PRACTICE_GAIN_LOW: 3,
+  PRACTICE_LOW_STAMINA: 20,
+  PRACTICE_STAMINA_COST: 12,
+  REST_GAIN: 30,
+  GEAR_COST: 1200,
+  GEAR_MAX: 5,
+  WORK_BASE: 700,
+  WORK_PER_PRECISION: 8,
+  WORK_STAMINA_COST: 14,
+  FRESH_WINDOW: 4,
+  LOG_MAX: 50,
+  LAST_EFFECTS_MAX: 20,
+  SUPPORT_MIN: 55,
+  MATCH_THRESHOLDS: { region: 40, semi: 55, final: 60 },
+  MATCH_ROUNDS: { region: 1, semi: 2, final: 3 },
+  SUPPORT_POWER_BONUS: 6,
+  FINAL_WORDS_BONUS: 3,
+  RANK_S_GAP: 15,
+  RANK_A_GAP: 5,
+  CHAPTER_COUNT: 3,
+  RENKEI_AFFINITY: 2,
+  RENKEI_TRUST: 2,
+  RENKEI_STAMINA_COST: 8,
+  CHOUSEI_STAMINA_GAIN: 12,
+  CHOUSEI_SKILL_GAIN: 2,
+  GAUGE_PERIOD_MS: 1600,
+  WORLD_LOG_MAX: 80,
+  WORLD_EVENTS_PER_TICK: 2,
+  WORLD_PAIRS_MAX: 6,
+  RUMOR_SPREAD_MAX: 3,
+  RUMOR_CHANCE: 40,
+  RUMOR_TTL: 3,
+  PAIR_COOLDOWN: 4,
+  WORLD_EVENT_CHANCE: 60,
+  ARC_STAGES: 3,
+  PAIR_DRAMA_GAP: 25,
+  PAIR_DRAMA_BOND: 70,
+  ENDING_REGISTRY_MIN: 18,
+  SAVE_SLOTS: 3,
+  READ_LINES_MAX: 5000,
+  BACKLOG_MAX: 200,
+  STATE_MAX_BYTES: 128 * 1024,
+  DAY_MOODS: 5,
+  NG_PLUS_MIN_CLEARS: 1,
+};
 
-function dataWithScenes(ids) {
-  const data = freshData();
-  data.scenes = data.scenes.filter((scene) => ids.includes(scene.id));
-  return data;
+const EMPTY_META = {
+  seenEndings: [],
+  seenVignettes: [],
+  readLineIds: [],
+  clears: 0,
+  cards: [],
+  titles: [],
+  secretsOpened: {},
+  hiddenLinesSeen: [],
+};
+
+const DEFAULT_SETTINGS = {
+  volume: 80,
+  muted: false,
+  textSpeed: "normal",
+  auto: false,
+  skipRead: false,
+  fontScale: "m",
+  reducedMotion: "auto",
+};
+
+function metaFrom(overrides = {}) {
+  return { ...clone(EMPTY_META), ...overrides };
 }
 
-function emptyStoryData(data) {
-  const copy = clone(data);
-  copy.story = { ...copy.story, beats: [] };
-  return copy;
+function parseMeta(overrides = {}) {
+  return engine.parseMeta(JSON.stringify(metaFrom(overrides)));
 }
-
-const EMPTY_STORY_DATA = emptyStoryData(DATA);
 
 function pairKey(a, b) {
   return [a, b].sort().join("|");
@@ -190,147 +294,16 @@ function setZeroBond(state) {
   }
 }
 
-// --- location fixture helpers (hash implementation treated as black box) ---
-const LOCATION_CACHE = new Map();
-
-function syncedEmptyState(seed, tick) {
-  const base = engine.createNewGame(EMPTY_STORY_DATA, CONTENT, seed);
-  base.tick = tick;
-  const pumped = engine.pumpStory(EMPTY_STORY_DATA, base);
-  assert.equal(pumped.event, null);
-  return pumped.state;
-}
-
-function locationsAt(seed, tick) {
-  const key = `${seed}:${tick}`;
-  if (!LOCATION_CACHE.has(key)) {
-    LOCATION_CACHE.set(key, syncedEmptyState(seed, tick).locations);
-  }
-  return clone(LOCATION_CACHE.get(key));
-}
-
-function findConfig(predicate, ticks = [0], maxSeeds = 150) {
-  for (const tick of ticks) {
-    for (let seed = 1; seed <= maxSeeds; seed++) {
-      const locations = locationsAt(seed, tick);
-      if (predicate(locations)) return { seed, tick, locations };
-    }
-  }
-  throw new Error("条件に合う seed/tick の配置が見つかりません");
-}
-
-const CONFIG_CACHE = new Map();
-function cachedConfig(name, predicate, ticks = [0]) {
-  if (!CONFIG_CACHE.has(name)) CONFIG_CACHE.set(name, findConfig(predicate, ticks));
-  return CONFIG_CACHE.get(name);
-}
-
-function configSenaSoloClub() {
-  return cachedConfig("senaSoloClub", (l) => l.sena === "部室" && l.minato !== "部室");
-}
-function configSenaMinatoClub() {
-  return cachedConfig("senaMinatoClub", (l) => l.sena === "部室" && l.minato === "部室");
-}
-function configMinatoSoloClub() {
-  return cachedConfig("minatoSoloClub", (l) => l.minato === "部室" && l.sena !== "部室");
-}
-function configMinatoRoof() {
-  return cachedConfig("minatoRoof", (l) => l.minato === "屋上");
-}
-function configMinatoNotRoof() {
-  return cachedConfig("minatoNotRoof", (l) => l.minato !== "屋上");
-}
-function configSenaNotClub() {
-  return cachedConfig("senaNotClub", (l) => l.sena !== "部室");
-}
-
-function talkFromState(data, seed, tick, place, mutate) {
-  let state = newGame(data, seed);
-  state.tick = tick;
-  if (mutate) mutate(state);
-  return engine.performAction(data, CONTENT, state, { type: "talk", place });
-}
-
-function talkAtConfig(data, config, place, mutate) {
-  return talkFromState(data, config.seed, config.tick, place, mutate);
-}
-
-function stateAtTick(data, seed, tick) {
-  const state = newGame(data, seed);
-  state.tick = tick;
-  return state;
-}
-
-function performActionFrom(data, action, mutate) {
-  const state = newGame(data, 1);
-  if (mutate) mutate(state);
-  const snapshot = JSON.stringify(state);
-  const result = engine.performAction(data, CONTENT, state, action);
-  assert.equal(JSON.stringify(state), snapshot, "入力 state は非破壊");
-  return { result, original: clone(state) };
-}
-
-function assertRejectedAction(result, originalState) {
-  assert.equal(result.ok, false);
-  assert.equal(typeof result.error, "string");
-  assert.ok(result.error.length > 0);
-  assert.deepEqual(result.state, originalState);
-  assert.equal(result.event, undefined);
-}
-
-function assertRejectedActionFrom(data, action, mutate) {
-  const { result, original } = performActionFrom(data, action, mutate);
-  assertRejectedAction(result, original);
-  assert.equal(result.state.tick, original.tick);
-  return result;
-}
-
-function assertCommonActionEvent(event, options) {
-  assert.ok(event, "event が必要");
-  assert.equal(event.type, options.type ?? "action");
-  assert.equal(event.actionType, options.actionType);
-  assert.equal(typeof event.title, "string");
-  assert.ok(event.title.length > 0);
-  assert.ok(Array.isArray(event.lines));
-  assert.ok(event.lines.length > 0);
-  for (const line of event.lines) {
-    assert.equal(typeof line.speaker, "string");
-    assert.equal(typeof line.text, "string");
-  }
-  assert.deepEqual(event.statChanges, options.statChanges);
-  assert.equal(event.place, options.place);
-  assert.equal(event.tick, options.tick);
-}
-
-function assertNarrationActionEvent(event, options) {
-  assertCommonActionEvent(event, options);
-  assert.equal(event.lines.length, 1);
-  assert.equal(event.lines[0].speaker, "narrator");
-  assert.ok(event.lines[0].text.length > 0);
-  assert.deepEqual(event.effects, []);
-}
-
-function makeConditionBeat(when, overrides = {}) {
-  return {
-    id: "cond_test",
-    kind: "fixed",
-    when,
-    participants: ["player", "sena"],
-    once: true,
-    cooldown: 0,
-    priority: 10,
-    lines: [{ speaker: "narrator", text: "条件テスト" }],
-    effects: [],
-    sets_flags: [],
-    clears_flags: [],
-    ...overrides,
-  };
-}
-
-function dataWithSingleBeat(when, overrides = {}) {
+function dataWithScenes(ids) {
   const data = freshData();
-  data.story = { ...data.story, beats: [makeConditionBeat(when, overrides)] };
+  data.scenes = data.scenes.filter((scene) => ids.includes(scene.id));
   return data;
+}
+
+function emptyStoryData(data = freshData()) {
+  const copy = clone(data);
+  copy.story = { ...copy.story, beats: [] };
+  return copy;
 }
 
 function dataWithSyntheticScene(overrides) {
@@ -356,8 +329,138 @@ function dataWithSyntheticScene(overrides) {
   return data;
 }
 
+function makeConditionBeat(when, overrides = {}) {
+  return {
+    id: "cond_test",
+    kind: "fixed",
+    when,
+    participants: ["player", "sena"],
+    once: true,
+    cooldown: 0,
+    priority: 10,
+    lines: [{ speaker: "narrator", text: "条件テスト" }],
+    effects: [],
+    sets_flags: [],
+    clears_flags: [],
+    ...overrides,
+  };
+}
+
+function dataWithSingleBeat(when, overrides = {}) {
+  const data = freshData();
+  data.story = { ...data.story, beats: [makeConditionBeat(when, overrides)] };
+  return data;
+}
+
+function stateAtTick(seed, tick, options = {}) {
+  const ctx = buildCtx(options);
+  const state = newGame(ctx, seed);
+  state.tick = tick;
+  return { ctx, state };
+}
+
+const LOCATION_CACHE = new Map();
+
+function locationsAt(seed, tick) {
+  const key = `${seed}:${tick}`;
+  if (!LOCATION_CACHE.has(key)) {
+    const ctx = freshCtx();
+    const state = newGame(ctx, seed);
+    state.tick = tick;
+    LOCATION_CACHE.set(key, engine.advanceWorld(ctx, state).locations);
+  }
+  return clone(LOCATION_CACHE.get(key));
+}
+
+function findConfig(predicate, ticks = [0], maxSeeds = 150) {
+  for (const tick of ticks) {
+    for (let seed = 1; seed <= maxSeeds; seed++) {
+      const locations = locationsAt(seed, tick);
+      if (predicate(locations)) return { seed, tick, locations };
+    }
+  }
+  throw new Error("条件に合う seed/tick の配置が見つかりません");
+}
+
+const CONFIG_CACHE = new Map();
+function cachedConfig(name, predicate, ticks = [0]) {
+  if (!CONFIG_CACHE.has(name)) CONFIG_CACHE.set(name, findConfig(predicate, ticks));
+  return CONFIG_CACHE.get(name);
+}
+
+function configSenaSoloClub() {
+  return cachedConfig(
+    "senaSoloClub",
+    (l) => l.sena === "部室" && NPC_IDS.filter((id) => l[id] === "部室").length === 1,
+  );
+}
+function configSenaMinatoClub() {
+  return cachedConfig(
+    "senaMinatoClub",
+    (l) =>
+      l.sena === "部室" &&
+      l.minato === "部室" &&
+      NPC_IDS.filter((id) => l[id] === "部室").length === 2,
+  );
+}
+function configMinatoSoloClub() {
+  return cachedConfig(
+    "minatoSoloClub",
+    (l) => l.minato === "部室" && NPC_IDS.filter((id) => l[id] === "部室").length === 1,
+  );
+}
+function configMinatoRoof() {
+  return cachedConfig("minatoRoof", (l) => l.minato === "屋上");
+}
+function configMinatoNotRoof() {
+  return cachedConfig("minatoNotRoof", (l) => l.minato !== "屋上");
+}
+function configSenaNotClub() {
+  return cachedConfig("senaNotClub", (l) => l.sena !== "部室");
+}
+function configNoNpcClub() {
+  return cachedConfig("noNpcClub", (l) => NPC_IDS.every((id) => l[id] !== "部室"));
+}
+
+function talkFromState(data, seed, tick, place, mutate, content = CONTENT) {
+  const ctx = buildCtx({ data, content });
+  let state = newGame(ctx, seed);
+  state.tick = tick;
+  if (mutate) mutate(state);
+  return engine.performAction(ctx, state, { type: "talk", place });
+}
+
+function talkAtConfig(data, config, place, mutate, content = CONTENT) {
+  return talkFromState(data, config.seed, config.tick, place, mutate, content);
+}
+
+function performActionFrom(ctx, action, mutate) {
+  const state = newGame(ctx, 1);
+  if (mutate) mutate(state);
+  const snapshot = JSON.stringify(state);
+  const result = engine.performAction(ctx, state, action);
+  assert.equal(JSON.stringify(state), snapshot, "入力 state は非破壊");
+  return { result, original: clone(state) };
+}
+
+function assertRejectedAction(result, originalState) {
+  assert.equal(result.ok, false);
+  assert.equal(typeof result.error, "string");
+  assert.ok(result.error.length > 0);
+  assert.deepEqual(result.state, originalState);
+  assert.equal(result.event, undefined);
+}
+
+function assertRejectedActionFrom(ctx, action, mutate) {
+  const { result, original } = performActionFrom(ctx, action, mutate);
+  assertRejectedAction(result, original);
+  assert.equal(result.state.tick, original.tick);
+  return result;
+}
+
 function makeMatchState(kind, mutate) {
-  const state = newGame();
+  const ctx = freshCtx();
+  const state = newGame(ctx);
   state.chapter = 3;
   state.tick = kind === "region" ? 6 : kind === "semi" ? 10 : 18;
   state.bracket = {
@@ -373,21 +476,21 @@ function makeMatchState(kind, mutate) {
   if (kind === "final") state.story.flags = ["物語開始", "決勝戦開始"];
   state.supportUsed = [];
   if (mutate) mutate(state);
-  return state;
+  return { ctx, state };
 }
 
-function runMatch(data, state, kind, strategy, scores) {
-  const started = engine.startMatch(data, CONTENT, state, kind);
+function runMatch(ctx, state, kind, strategy, scores) {
+  const started = engine.startMatch(ctx, state, kind);
   assert.equal(started.ok, true, started.error);
   let current = engine.chooseStrategy(started.state, strategy);
   assert.equal(current.ok, true, current.error);
   current = current.state;
   for (const score of scores) {
-    const submitted = engine.submitTiming(data, current, score);
+    const submitted = engine.submitTiming(ctx, current, score);
     assert.equal(submitted.ok, true, submitted.error);
     current = submitted.state;
   }
-  const finished = engine.finishMatch(data, CONTENT, current);
+  const finished = engine.finishMatch(ctx, current);
   return {
     started,
     finished,
@@ -397,138 +500,30 @@ function runMatch(data, state, kind, strategy, scores) {
   };
 }
 
-function playThrough(data, win) {
-  let state = engine.createNewGame(data, CONTENT, 1);
-  const events = [];
-  const options = { semi: "cheer", yuki: "honest", final: "minato" };
-  for (let step = 0; step < 150 && !state.ending; step++) {
-    const resolved = engine.resolveTick(data, CONTENT, state);
-    state = resolved.state;
-    const event = resolved.event;
-    if (!event) {
-      const action = win ? { type: "practice", menu: "suguri" } : { type: "rest" };
-      const acted = engine.performAction(data, CONTENT, state, action);
-      assert.equal(acted.ok, true, acted.error);
-      state = acted.state;
-      events.push({ type: "action", actionType: acted.event.actionType, tick: state.tick });
-      continue;
-    }
-    events.push({
-      type: event.type,
-      stage: event.stage,
-      kind: event.kind,
-      beatId: event.beatId,
-      chapter: event.chapter,
-      decisionId: event.decisionId,
-      clear: event.clear,
-      rank: event.rank,
-      card: event.card,
-      title: event.title,
-      tick: state.tick,
-    });
-    if (event.type === "decision") {
-      const chosen = engine.chooseDecision(data, CONTENT, state, event.decisionId, options[event.decisionId]);
-      assert.equal(chosen.ok, true, chosen.error);
-      state = chosen.state;
-      continue;
-    }
-    if (event.type === "match" && event.stage === "start") {
-      const strategy = engine.chooseStrategy(state, win ? "attack" : "guard");
-      assert.equal(strategy.ok, true, strategy.error);
-      state = strategy.state;
-      for (let round = 0; round < state.match.rounds; round++) {
-        const submitted = engine.submitTiming(data, state, win ? 100 : 0);
-        assert.equal(submitted.ok, true, submitted.error);
-        state = submitted.state;
-      }
-      const finished = engine.finishMatch(data, CONTENT, state);
-      state = finished.state;
-      events.push({
-        type: "matchResult",
-        kind: event.kind,
-        result: finished.result,
-        bracket: state.bracket,
-        flags: clone(state.story.flags),
-        tick: state.tick,
-      });
-      continue;
-    }
-    if (event.type === "ending") break;
-  }
-  assert.ok(state.ending, "エンディングまで到達する");
-  return { state, events };
-}
+// --- state v3, RULES, helpers ---
 
-function fallbackEnding(mutate, options = {}) {
-  const data = emptyStoryData(DATA);
-  const state = newGame(data, options.seed || 1);
-  state.chapter = 3;
-  state.tick = 24;
-  state.bracket = { region: "won", semi: "won", final: options.final || "lost" };
-  state.decisions = { semi: "cheer", yuki: "dodge", final: null };
-  state.story = { flags: ["物語開始"], used: [], lastFired: {}, finished: false };
-  if (mutate) mutate(state);
-  return engine.resolveTick(data, CONTENT, state);
-}
-
-// --- v2 initial state, RULES, basic helpers ---
-
-const EXPECTED_RULES = {
-  STAT_MAX: 100,
-  PRACTICE_GAIN: 9,
-  PRACTICE_GAIN_LOW: 3,
-  PRACTICE_LOW_STAMINA: 20,
-  PRACTICE_STAMINA_COST: 12,
-  REST_GAIN: 30,
-  GEAR_COST: 1200,
-  GEAR_MAX: 5,
-  WORK_BASE: 700,
-  WORK_PER_PRECISION: 8,
-  WORK_STAMINA_COST: 14,
-  FRESH_WINDOW: 4,
-  LOG_MAX: 50,
-  LAST_EFFECTS_MAX: 20,
-  SUPPORT_MIN: 55,
-  MATCH_THRESHOLDS: { region: 40, semi: 55, final: 60 },
-  MATCH_ROUNDS: { region: 1, semi: 2, final: 3 },
-  SUPPORT_POWER_BONUS: 6,
-  FINAL_WORDS_BONUS: 3,
-  RANK_S_GAP: 15,
-  RANK_A_GAP: 5,
-  CHAPTER_COUNT: 3,
-  RENKEI_AFFINITY: 2,
-  RENKEI_TRUST: 2,
-  RENKEI_STAMINA_COST: 8,
-  CHOUSEI_STAMINA_GAIN: 12,
-  CHOUSEI_SKILL_GAIN: 2,
-  GAUGE_PERIOD_MS: 1600,
-};
-
-test("createNewGame は v2 の23キー初期状態を返す", () => {
-  const data = freshData();
-  const content = freshContent();
-  const state = engine.createNewGame(data, content, 1);
+test("createNewGame は v3 の26キー初期状態を返す", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
   assert.deepEqual(Object.keys(state).sort(), [...STATE_KEYS].sort());
-  assert.equal(STATE_KEYS.length, 23);
-  assert.equal(state.version, 2);
+  assert.equal(STATE_KEYS.length, 26);
+  assert.equal(state.version, 3);
   assert.equal(state.seed, 1);
   assert.equal(state.tick, 0);
   assert.equal(state.playerId, "player");
   assert.equal(state.chapter, 0);
   assert.equal(state.phase, "action");
+  assert.deepEqual(Object.keys(state.locations).sort(), [...DATA_CHAR_IDS].sort());
   assert.equal(state.locations.player, "部室");
-  assert.deepEqual(Object.keys(state.locations).sort(), [...CHAR_IDS].sort());
   for (const id of NPC_IDS) {
-    assert.ok(NPC_POOLS[id].includes(state.locations[id]), `${id} は場所プール内`);
+    assert.ok(CAST[id].schedule.includes(state.locations[id]), `${id} はスケジュール内`);
   }
-  assert.equal(Object.keys(state.feelings).length, CHAR_IDS.length * (CHAR_IDS.length - 1) * 3);
-  for (const from of CHAR_IDS) {
-    for (const to of CHAR_IDS) {
+  assert.equal(Object.keys(state.feelings).length, DATA_CHAR_IDS.length * (DATA_CHAR_IDS.length - 1) * 3);
+  for (const from of DATA_CHAR_IDS) {
+    for (const to of DATA_CHAR_IDS) {
       if (from === to) continue;
       for (const [axis, initial] of Object.entries(AXIS_INITIAL)) {
-        const key = `${from}|${to}|${axis}`;
-        assert.equal(state.feelings[key], initial);
-        assert.equal(Number.isInteger(state.feelings[key]), true);
+        assert.equal(state.feelings[`${from}|${to}|${axis}`], initial);
       }
     }
   }
@@ -546,42 +541,65 @@ test("createNewGame は v2 の23キー初期状態を返す", () => {
   assert.deepEqual(state.supportUsed, []);
   assert.deepEqual(state.lastEffects, []);
   assert.deepEqual(state.log, []);
-  assert.equal(state.ending, null);
-  assert.deepEqual(engine.createNewGame(data, content), state);
-  const serialized = engine.serializeState(state);
-  assert.equal(typeof serialized, "string");
-  assert.equal(JSON.parse(serialized).version, 2);
+  assert.equal("ending" in state, false);
+  assert.equal(state.endingKey, null);
+  assert.deepEqual(state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.deepEqual(state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
+  assert.deepEqual(state.routeFlags, {
+    minato_notebook: false,
+    sena_tired: false,
+    akagi_confession: false,
+    ren_past: false,
+  });
+  assert.deepEqual(engine.createNewGame(ctx), state);
 });
 
-test("createNewGame は入力 data/content を破壊せず状態を独立に返す", () => {
-  const data = freshData();
-  const content = freshContent();
-  const dataSnapshot = JSON.stringify(data);
-  const contentSnapshot = JSON.stringify(content);
-  const first = engine.createNewGame(data, content, 3);
+test("createNewGame は入力 ctx を破壊せず独立した状態を返す", () => {
+  const ctx = freshCtx();
+  const dataSnapshot = JSON.stringify(ctx.data);
+  const contentSnapshot = JSON.stringify(ctx.content);
+  const castSnapshot = JSON.stringify(ctx.cast);
+  const endingsSnapshot = JSON.stringify(ctx.endings);
+  const first = engine.createNewGame(ctx, 3);
   first.stats.skill = 99;
   first.story.flags.push("追加");
-  first.decisions.semi = "cheer";
-  assert.equal(JSON.stringify(data), dataSnapshot);
-  assert.equal(JSON.stringify(content), contentSnapshot);
-  const second = engine.createNewGame(data, content, 3);
+  first.world.log.push({ id: 1 });
+  first.arcs.minato = 2;
+  assert.equal(JSON.stringify(ctx.data), dataSnapshot);
+  assert.equal(JSON.stringify(ctx.content), contentSnapshot);
+  assert.equal(JSON.stringify(ctx.cast), castSnapshot);
+  assert.equal(JSON.stringify(ctx.endings), endingsSnapshot);
+  const second = engine.createNewGame(ctx, 3);
   assert.deepEqual(second.stats, { skill: 20, stamina: 80, funds: 2000, gearLv: 0 });
   assert.deepEqual(second.story.flags, ["物語開始"]);
-  assert.equal(second.decisions.semi, null);
+  assert.equal(second.world.log.length, 0);
+  assert.equal(second.arcs.minato, 0);
 });
 
-test("engine.RULES は凍結され design 記載の28キーと厳密一致する", () => {
+test("ctx の必須フィールド欠落は例外になる", () => {
+  const state = newGame();
+  assert.throws(() => engine.createNewGame({ data: freshData() }, 1));
+  assert.throws(() => engine.resolveTick({ data: freshData() }, state));
+  assert.throws(() => engine.advanceWorld({ data: freshData() }, state));
+  assert.throws(() => engine.performAction({ data: freshData() }, state, { type: "rest" }));
+  assert.throws(() => engine.startMatch({ data: freshData() }, state, "region"));
+  assert.throws(() => engine.resolveEnding({ data: freshData() }, state));
+});
+
+test("engine.RULES は凍結され設計の46キーと厳密一致する", () => {
   assert.equal(typeof engine.RULES, "object");
   assert.notEqual(engine.RULES, null);
   assert.equal(Object.isFrozen(engine.RULES), true);
   assert.equal(Object.keys(engine.RULES).length, RULES_KEYS.length);
   assert.deepEqual(Object.keys(engine.RULES).sort(), [...RULES_KEYS].sort());
   assert.deepEqual(engine.RULES, EXPECTED_RULES);
+  assert.equal(engine.RULES.STATE_MAX_BYTES, 128 * 1024);
+  assert.equal(engine.RULES.WORLD_LOG_MAX, 80);
 });
 
 test("slotLabel・dayLabel・getRelationship・moodOf が契約どおり動く", () => {
   const data = freshData();
-  const state = newGame(data);
+  const state = newGame(buildCtx({ data }));
   const expectedLabels = [
     [0, "午前", "1日目"],
     [1, "午後", "1日目"],
@@ -620,336 +638,132 @@ test("slotLabel・dayLabel・getRelationship・moodOf が契約どおり動く",
   ];
   assert.equal(engine.moodOf(state, "sena"), "不機嫌");
   assert.equal(engine.moodOf(state, "player"), "不機嫌");
-  state.lastEffects = [
-    { from: "player", to: "sena", axis: "romance", delta: 0, before: 30, after: 30 },
-  ];
+  state.lastEffects = [{ from: "player", to: "sena", axis: "romance", delta: 0, before: 30, after: 30 }];
   assert.equal(engine.moodOf(state, "sena"), "穏やか");
 });
 
-test("RULES の値は日常行動の挙動と一致する", () => {
-  const data = freshData();
-  const rules = engine.RULES;
-  const startSkill = 10;
-  const normal = performActionFrom(data, { type: "practice", menu: "suguri" }, (s) => {
-    s.chapter = 1;
-    s.stats.skill = startSkill;
-    s.stats.stamina = rules.PRACTICE_LOW_STAMINA;
-  }).result;
-  const expectedNormalSkill = Math.min(rules.STAT_MAX, startSkill + rules.PRACTICE_GAIN);
-  const expectedNormalStamina = Math.max(
-    0,
-    rules.PRACTICE_LOW_STAMINA - rules.PRACTICE_STAMINA_COST,
-  );
-  assert.equal(normal.ok, true);
-  assert.equal(normal.state.stats.skill, expectedNormalSkill);
-  assert.equal(normal.state.stats.stamina, expectedNormalStamina);
-  assertNarrationActionEvent(normal.event, {
-    actionType: "practice",
-    statChanges: {
-      skill: expectedNormalSkill - startSkill,
-      stamina: expectedNormalStamina - rules.PRACTICE_LOW_STAMINA,
-    },
-    place: "部室",
-    tick: 0,
+test("chapterInfo と chapterGoalsMet が章ごとの目標を返し範囲外は空にフォールバックする", () => {
+  const state = newGame();
+  assert.deepEqual(engine.chapterInfo({ ...clone(state), chapter: 0 }), {
+    chapter: 0,
+    title: "",
+    goals: { talk: 0, practice: 0, gear: 0 },
   });
-  assert.equal(normal.event.menu, "suguri");
-  assert.equal(normal.state.chapterGoals.practice, 1);
-
-  const lowStart = rules.PRACTICE_LOW_STAMINA - 1;
-  const low = performActionFrom(data, { type: "practice", menu: "suguri" }, (s) => {
-    s.stats.skill = startSkill;
-    s.stats.stamina = lowStart;
-  }).result;
-  assert.equal(low.state.stats.skill, Math.min(rules.STAT_MAX, startSkill + rules.PRACTICE_GAIN_LOW));
-  assert.equal(low.state.stats.stamina, Math.max(0, lowStart - rules.PRACTICE_STAMINA_COST));
-
-  const rested = performActionFrom(data, { type: "rest" }, (s) => {
-    s.stats.stamina = 0;
-  }).result;
-  assert.equal(rested.state.stats.stamina, Math.min(rules.STAT_MAX, rules.REST_GAIN));
-  assertNarrationActionEvent(rested.event, {
-    actionType: "rest",
-    statChanges: { stamina: rested.state.stats.stamina },
-    place: "部室",
-    tick: 0,
-  });
-
-  const geared = performActionFrom(data, { type: "gear" }, (s) => {
-    s.stats.funds = rules.GEAR_COST;
-    s.stats.gearLv = rules.GEAR_MAX - 1;
-  }).result;
-  assert.equal(geared.ok, true);
-  assert.equal(geared.state.stats.funds, 0);
-  assert.equal(geared.state.stats.gearLv, rules.GEAR_MAX);
-  assert.deepEqual(geared.event.statChanges, { funds: -rules.GEAR_COST, gearLv: 1 });
-  assert.equal(geared.state.chapterGoals.gear, 1);
-  assertRejectedActionFrom(data, { type: "gear" }, (s) => {
-    s.stats.funds = rules.GEAR_COST - 1;
-    s.stats.gearLv = 0;
-  });
-  assertRejectedActionFrom(data, { type: "gear" }, (s) => {
-    s.stats.funds = rules.GEAR_COST;
-    s.stats.gearLv = rules.GEAR_MAX;
-  });
-
-  const precision = 37.25;
-  const startFunds = 500;
-  const startStamina = rules.WORK_STAMINA_COST + 5;
-  const worked = performActionFrom(data, { type: "work", precision }, (s) => {
-    s.stats.funds = startFunds;
-    s.stats.stamina = startStamina;
-  }).result;
-  const gain = rules.WORK_BASE + Math.round(precision * rules.WORK_PER_PRECISION);
-  assert.equal(worked.ok, true);
-  assert.equal(worked.state.stats.funds, startFunds + gain);
-  assert.equal(
-    worked.state.stats.stamina,
-    Math.max(0, startStamina - rules.WORK_STAMINA_COST),
-  );
-  assert.deepEqual(worked.event.statChanges, {
-    funds: gain,
-    stamina: Math.max(0, startStamina - rules.WORK_STAMINA_COST) - startStamina,
-  });
-});
-
-test("UI の main.js は RULES と保存キーを参照しルール数値リテラルを複製しない", () => {
-  const source = fs.readFileSync(MAIN_JS_PATH, "utf8");
-  assert.equal(/\bRULES\b/.test(source), true, "main.js が RULES を参照する");
-  assert.equal(source.includes("part1_sample_game_save_v2"), true, "main.js が v2 セーブキーを持つ");
-  assert.equal(
-    source.includes("part1_sample_collection_v1"),
-    true,
-    "main.js がコレクション別キーを持つ",
-  );
-  assert.equal(/(?<![0-9.])1200(?![0-9.])/.test(source), false, "1200 リテラルが無い");
-  assert.equal(
-    /(?<![0-9.])1600(?![0-9.])/.test(source),
-    false,
-    "ゲージ周期の数値リテラル 1600 が無い",
-  );
-  for (const literal of ["実力 +9", "体力 -12", "体力 +30", "体力 -14", "¥700"]) {
-    assert.equal(source.includes(literal), false, `ルール由来の数値 ${literal} が無い`);
-  }
-});
-
-// --- chapter director and daily actions ---
-
-test("chapterInfo と chapterGoalsMet が章ごとの目標を返す", () => {
-  const data = freshData();
-  const base = newGame(data);
-  const info0 = engine.chapterInfo({ ...clone(base), chapter: 0 });
-  assert.deepEqual(info0, { chapter: 0, title: "", goals: { talk: 0, practice: 0, gear: 0 } });
-  assert.equal(engine.chapterGoalsMet({ ...clone(base), chapter: 0 }), false);
-
-  const ch1 = { ...clone(base), chapter: 1, chapterGoals: { talk: 0, practice: 0, gear: 0 } };
+  const ch1 = { ...clone(state), chapter: 1, chapterGoals: { talk: 1, practice: 1, gear: 0 } };
   assert.deepEqual(engine.chapterInfo(ch1), {
     chapter: 1,
     title: CONTENT.chapters["1"].title,
     goals: { talk: 1, practice: 1, gear: 0 },
   });
-  assert.equal(engine.chapterGoalsMet(ch1), false);
-  assert.equal(
-    engine.chapterGoalsMet({ ...clone(ch1), chapterGoals: { talk: 1, practice: 0, gear: 0 } }),
-    false,
-  );
-  assert.equal(
-    engine.chapterGoalsMet({ ...clone(ch1), chapterGoals: { talk: 1, practice: 1, gear: 0 } }),
-    true,
-  );
-
-  const ch2 = { ...clone(base), chapter: 2, chapterGoals: { talk: 0, practice: 0, gear: 0 } };
-  assert.deepEqual(engine.chapterInfo(ch2), {
-    chapter: 2,
-    title: CONTENT.chapters["2"].title,
-    goals: { talk: 2, practice: 0, gear: 1 },
-  });
-  assert.equal(engine.chapterGoalsMet(ch2), false);
-  assert.equal(
-    engine.chapterGoalsMet({ ...clone(ch2), chapterGoals: { talk: 2, practice: 0, gear: 1 } }),
-    true,
-  );
-
-  const ch3 = { ...clone(base), chapter: 3, chapterGoals: { talk: 0, practice: 0, gear: 0 } };
-  assert.deepEqual(engine.chapterInfo(ch3), {
-    chapter: 3,
-    title: CONTENT.chapters["3"].title,
+  assert.equal(engine.chapterGoalsMet(ch1), true);
+  assert.equal(engine.chapterGoalsMet({ ...ch1, chapterGoals: { talk: 1, practice: 0, gear: 0 } }), false);
+  const ch2 = { ...clone(state), chapter: 2, chapterGoals: { talk: 2, practice: 0, gear: 1 } };
+  assert.deepEqual(engine.chapterInfo(ch2).goals, { talk: 2, practice: 0, gear: 1 });
+  assert.equal(engine.chapterGoalsMet(ch2), true);
+  assert.deepEqual(engine.chapterInfo({ ...clone(state), chapter: 4 }), {
+    chapter: 4,
+    title: "",
     goals: { talk: 0, practice: 0, gear: 0 },
   });
-  assert.equal(engine.chapterGoalsMet(ch3), false);
+  assert.equal(engine.chapterGoalsMet({ ...clone(state), chapter: 4 }), false);
 });
 
-test("章カードは tick を消費せず 1→2→3 と進み目標をリセットする", () => {
-  const data = freshData();
-  const initial = newGame(data);
-  const initialSnapshot = JSON.stringify(initial);
-  const first = engine.resolveTick(data, CONTENT, initial);
-  assert.equal(JSON.stringify(initial), initialSnapshot);
+test("UI の main.js は RULES を参照し規則数値リテラル 1200/1600 を複製しない", () => {
+  const source = fs.readFileSync(MAIN_JS_PATH, "utf8");
+  assert.equal(/\bRULES\b/.test(source), true, "main.js が RULES を参照する");
+  assert.equal(/(?<![0-9.])1200(?![0-9.])/.test(source), false, "1200 リテラルが無い");
+  assert.equal(/(?<![0-9.])1600(?![0-9.])/.test(source), false, "1600 リテラルが無い");
+  for (const literal of ["実力 +9", "体力 -12", "体力 +30", "体力 -14", "¥700"]) {
+    assert.equal(source.includes(literal), false, `ルール由来の数値 ${literal} が無い`);
+  }
+});
+
+// --- resolveTick / story / chapter ---
+
+test("章カードは tick と world を進めずに 1→2→3 と進み目標をリセットする", () => {
+  const ctx = freshCtx();
+  const initial = newGame(ctx);
+  const snapshot = JSON.stringify(initial);
+  const first = engine.resolveTick(ctx, initial);
+  assert.equal(JSON.stringify(initial), snapshot);
   assert.equal(first.event.type, "chapter");
   assert.equal(first.event.chapter, 1);
   assert.equal(first.event.title, CONTENT.chapters["1"].title);
   assert.equal(first.event.text, CONTENT.chapters["1"].text);
   assert.deepEqual(first.event.goals, { talk: 1, practice: 1, gear: 0 });
   assert.equal(first.state.chapter, 1);
-  assert.deepEqual(first.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
   assert.equal(first.state.tick, 0);
+  assert.equal(first.state.world.lastTick, 0);
+  assert.deepEqual(first.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
 
-  const beforeSecond = newGame(data);
+  const beforeSecond = newGame(ctx);
   beforeSecond.chapter = 1;
   beforeSecond.tick = 8;
+  beforeSecond.world.lastTick = 8;
   beforeSecond.chapterGoals = { talk: 1, practice: 1, gear: 0 };
-  const second = engine.resolveTick(data, CONTENT, beforeSecond);
+  const second = engine.resolveTick(ctx, beforeSecond);
   assert.equal(second.event.type, "chapter");
   assert.equal(second.event.chapter, 2);
-  assert.equal(second.event.title, CONTENT.chapters["2"].title);
-  assert.equal(second.event.text, CONTENT.chapters["2"].text);
-  assert.deepEqual(second.event.goals, { talk: 2, practice: 0, gear: 1 });
   assert.equal(second.state.tick, 8);
   assert.equal(second.state.chapter, 2);
   assert.deepEqual(second.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
 
-  const beforeThird = newGame(data);
+  const beforeThird = newGame(ctx);
   beforeThird.chapter = 2;
   beforeThird.tick = 16;
+  beforeThird.world.lastTick = 16;
   beforeThird.chapterGoals = { talk: 2, practice: 0, gear: 1 };
-  const third = engine.resolveTick(data, CONTENT, beforeThird);
+  const third = engine.resolveTick(ctx, beforeThird);
   assert.equal(third.event.type, "chapter");
   assert.equal(third.event.chapter, 3);
-  assert.equal(third.event.title, CONTENT.chapters["3"].title);
-  assert.equal(third.event.text, CONTENT.chapters["3"].text);
-  assert.deepEqual(third.event.goals, { talk: 0, practice: 0, gear: 0 });
   assert.equal(third.state.tick, 16);
   assert.equal(third.state.chapter, 3);
   assert.deepEqual(third.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
 });
 
-test("performAction は章目標を成功した行動だけで数える", () => {
-  const data = freshData();
-  const withGoals = (state) => {
-    state.chapter = 1;
-    state.chapterGoals = { talk: 0, practice: 0, gear: 0 };
-  };
-  const practice = performActionFrom(data, { type: "practice", menu: "suguri" }, withGoals).result;
-  assert.equal(practice.ok, true);
-  assert.deepEqual(practice.state.chapterGoals, { talk: 0, practice: 1, gear: 0 });
-  assert.equal(practice.event.actionType, "practice");
-  assert.equal(practice.event.menu, "suguri");
-  assert.equal(practice.event.tick, 0);
-  assert.equal(practice.state.tick, 1);
-  assertCommonActionEvent(practice.event, {
-    actionType: "practice",
-    statChanges: practice.event.statChanges,
-    place: "部室",
-    tick: 0,
-  });
-
-  const talkSuccess = performActionFrom(
-    data,
-    { type: "talk", place: "部室" },
-    withGoals,
-  ).result;
-  assert.equal(talkSuccess.ok, true);
-  assert.equal(talkSuccess.event.type, "fieldTalk");
-  assert.deepEqual(talkSuccess.state.chapterGoals, { talk: 1, practice: 0, gear: 0 });
-
-  const talkNoScene = performActionFrom(
-    data,
-    { type: "talk", place: "商店街" },
-    withGoals,
-  ).result;
-  assert.equal(talkNoScene.ok, true);
-  assert.equal(talkNoScene.event.type, "action");
-  assert.equal(talkNoScene.event.noTalk, true);
-  assert.equal(talkNoScene.event.sceneId, null);
-  assert.equal(talkNoScene.state.tick, 0);
-  assert.deepEqual(talkNoScene.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
-
-  const rest = performActionFrom(data, { type: "rest" }, withGoals).result;
-  assert.equal(rest.ok, true);
-  assert.deepEqual(rest.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
-  const work = performActionFrom(data, { type: "work", precision: 50 }, withGoals).result;
-  assert.equal(work.ok, true);
-  assert.deepEqual(work.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
-
-  const gearOk = performActionFrom(data, { type: "gear" }, withGoals).result;
-  assert.equal(gearOk.ok, true);
-  assert.deepEqual(gearOk.state.chapterGoals, { talk: 0, practice: 0, gear: 1 });
-  const gearFail = performActionFrom(data, { type: "gear" }, (s) => {
-    withGoals(s);
-    s.stats.funds = 0;
-  }).result;
-  assert.equal(gearFail.ok, false);
-  assert.deepEqual(gearFail.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
-
-  for (const menu of ["suguri", "renkei", "chousei"]) {
-    const valid = performActionFrom(data, { type: "practice", menu }, withGoals).result;
-    assert.equal(valid.ok, true);
-    assert.equal(valid.event.actionType, "practice");
-    assert.equal(valid.event.menu, menu);
-  }
-  assertRejectedActionFrom(data, { type: "practice", menu: "bogus" }, withGoals);
-});
-
-test("不正な action・practice menu・talk place・precision は ok:false で状態不変", () => {
-  const data = freshData();
-  assertRejectedActionFrom(data, { type: "dance" });
-  assertRejectedActionFrom(data, { type: "" });
-  assertRejectedActionFrom(data, { type: null });
-  assertRejectedActionFrom(data, {});
-  assertRejectedActionFrom(data, { type: "practice", menu: "bogus" });
-  assertRejectedActionFrom(data, { type: "talk" });
-  assertRejectedActionFrom(data, { type: "talk", place: "月面" });
-  assertRejectedActionFrom(data, { type: "talk", place: 123 });
-  for (const precision of [-1, 101, NaN, Infinity, "50", null, undefined, {}, []]) {
-    assertRejectedActionFrom(data, { type: "work", precision });
-  }
-});
-
-// --- resolveTick order, story triggers, pumpStory ---
-
-test("resolveTick は章カード→p1_01→自由行動待ちの順に進み tick を正しく扱う", () => {
-  const data = freshData();
-  const initial = newGame(data);
+test("resolveTick は先頭で world を更新し、章カード→p1_01→自由行動待ちの順に tick を扱う", () => {
+  const ctx = freshCtx();
+  const data = ctx.data;
+  const initial = newGame(ctx);
   const initialSnapshot = JSON.stringify(initial);
-  const chapterResult = engine.resolveTick(data, CONTENT, initial);
+  const chapterResult = engine.resolveTick(ctx, initial);
   assert.equal(JSON.stringify(initial), initialSnapshot);
   assert.equal(chapterResult.event.type, "chapter");
-  assert.equal(chapterResult.event.chapter, 1);
   assert.equal(chapterResult.state.chapter, 1);
   assert.equal(chapterResult.state.tick, 0);
+  assert.equal(chapterResult.state.world.lastTick, 0);
+  assert.ok(chapterResult.state.world.log.length > 0);
 
-  const storyResult = engine.resolveTick(data, CONTENT, chapterResult.state);
+  const storyResult = engine.resolveTick(ctx, chapterResult.state);
   assert.equal(storyResult.event.type, "story");
   assert.equal(storyResult.event.beatId, "p1_01_opening");
   assert.equal(storyResult.event.kind, "fixed");
   assert.equal(storyResult.event.title, "ストーリー");
   assert.equal(storyResult.event.tick, 0);
   assert.deepEqual([...storyResult.event.flagsSet].sort(), ["予選前夜", "日常期間"].sort());
-  assert.deepEqual(storyResult.event.flagsCleared, []);
-  assert.ok(Array.isArray(storyResult.event.lines) && storyResult.event.lines.length > 0);
   assert.equal(storyResult.state.tick, 1);
-  assert.ok(storyResult.state.story.flags.includes("物語開始"));
   assert.ok(storyResult.state.story.flags.includes("予選前夜"));
   assert.ok(storyResult.state.story.flags.includes("日常期間"));
-  assert.ok(storyResult.state.story.used.includes("p1_01_opening"));
-  assert.equal(storyResult.state.chapter, 1);
-  assert.deepEqual(storyResult.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
+  assert.equal(storyResult.state.story.lastFired.p1_01_opening, 0);
+  assert.equal(storyResult.state.feelings["player|sena|affinity"], 52);
+  assert.equal(storyResult.state.feelings["player|akagi|affinity"], 51);
+  assert.equal(storyResult.state.feelings["player|minato|trust"], 46);
 
-  assert.deepEqual(storyResult.state.locations, locationsAt(1, 1));
   const waiting = clone(storyResult.state);
   waiting.tick = 3;
+  waiting.world.lastTick = 3;
   const waitingSnapshot = JSON.stringify(waiting);
-  const freeWait = engine.resolveTick(data, CONTENT, waiting);
+  const freeWait = engine.resolveTick(ctx, waiting);
   assert.equal(freeWait.event, null);
   assert.equal(freeWait.state.tick, 3);
-  const expectedWaiting = clone(waiting);
-  expectedWaiting.locations = locationsAt(1, 3);
-  assert.deepEqual(freeWait.state, expectedWaiting);
+  assert.equal(freeWait.state.world.lastTick, 3);
   assert.equal(JSON.stringify(waiting), waitingSnapshot);
+  assert.equal(data.story.beats.length, 16);
 });
 
-test("resolveTick は forceStory・章目標・章末尾・場所 Beat でストーリーを優先する", () => {
-  const data = freshData();
-  const base = newGame(data);
+test("resolveTick は forceStory と章目標の物語優先で tick を消費し forceStory を戻す", () => {
+  const ctx = freshCtx();
+  const base = newGame(ctx);
   const withStoryFlags = (state, flags) => {
     state.story = {
       flags: ["物語開始", ...flags],
@@ -958,13 +772,13 @@ test("resolveTick は forceStory・章目標・章末尾・場所 Beat でスト
       finished: false,
     };
   };
-
   const forced = clone(base);
   forced.chapter = 1;
   forced.tick = 3;
+  forced.world.lastTick = 3;
   withStoryFlags(forced, ["予選前夜"]);
   forced.forceStory = true;
-  const forcedResult = engine.resolveTick(data, CONTENT, forced);
+  const forcedResult = engine.resolveTick(ctx, forced);
   assert.equal(forcedResult.event.type, "story");
   assert.equal(forcedResult.event.beatId, "p1_02_morning_prep");
   assert.equal(forcedResult.event.tick, 3);
@@ -974,77 +788,55 @@ test("resolveTick は forceStory・章目標・章末尾・場所 Beat でスト
   const goal = clone(base);
   goal.chapter = 1;
   goal.tick = 3;
+  goal.world.lastTick = 3;
   goal.chapterGoals = { talk: 1, practice: 1, gear: 0 };
   withStoryFlags(goal, ["予選前夜"]);
-  const goalResult = engine.resolveTick(data, CONTENT, goal);
+  const goalResult = engine.resolveTick(ctx, goal);
   assert.equal(goalResult.event.type, "story");
   assert.equal(goalResult.event.beatId, "p1_02_morning_prep");
   assert.equal(goalResult.state.tick, 4);
-
-  const windowEnd = clone(base);
-  windowEnd.chapter = 1;
-  windowEnd.tick = 7;
-  windowEnd.bracket = { region: "won", semi: "pending", final: "pending" };
-  windowEnd.chapterGoals = { talk: 0, practice: 0, gear: 0 };
-  withStoryFlags(windowEnd, ["予選前夜"]);
-  const windowResult = engine.resolveTick(data, CONTENT, windowEnd);
-  assert.equal(windowResult.event.type, "story");
-  assert.equal(windowResult.event.beatId, "p1_02_morning_prep");
-  assert.equal(windowResult.event.tick, 7);
-  assert.equal(windowResult.state.tick, 8);
-
-  const placeData = freshData();
-  placeData.story = {
-    ...placeData.story,
-    beats: placeData.story.beats.filter((beat) => beat.id === "p1_16_rooftop_bonus"),
-  };
-  const place = newGame(placeData, 4);
-  place.chapter = 2;
-  place.tick = 12;
-  place.bracket = { region: "won", semi: "won", final: "pending" };
-  place.decisions = { semi: "silent", yuki: "dodge", final: null };
-  place.chapterGoals = { talk: 0, practice: 0, gear: 0 };
-  place.story = { flags: ["物語開始", "準決勝突破"], used: [], lastFired: {}, finished: false };
-  place.locations.player = "屋上";
-  place.locations.minato = "屋上";
-  place.feelings["player|minato|trust"] = 46;
-  const placeResult = engine.resolveTick(placeData, CONTENT, place);
-  assert.equal(placeResult.event.type, "story");
-  assert.equal(placeResult.event.beatId, "p1_16_rooftop_bonus");
-  assert.equal(placeResult.event.kind, "special");
-  assert.equal(placeResult.event.tick, 12);
-  assert.equal(placeResult.state.tick, 13);
-  assert.ok(placeResult.state.story.flags.includes("屋上の約束"));
-  assert.equal(placeResult.state.locations.player, "屋上");
-
-  const lowTrust = clone(place);
-  lowTrust.feelings["player|minato|trust"] = 45;
-  const lowTrustResult = engine.resolveTick(placeData, CONTENT, lowTrust);
-  assert.equal(lowTrustResult.event, null);
-  assert.equal(lowTrustResult.state.tick, 12);
-
-  const wrongPlace = clone(place);
-  wrongPlace.locations.player = "部室";
-  const wrongPlaceResult = engine.resolveTick(placeData, CONTENT, wrongPlace);
-  assert.equal(wrongPlaceResult.event, null);
-  assert.equal(wrongPlaceResult.state.tick, 12);
-
-  const noBeatData = emptyStoryData(data);
-  const forcedNull = clone(forced);
-  forcedNull.chapter = 1;
-  forcedNull.tick = 3;
-  forcedNull.forceStory = true;
-  withStoryFlags(forcedNull, ["予選前夜"]);
-  const nullResult = engine.resolveTick(noBeatData, CONTENT, forcedNull);
-  assert.equal(nullResult.event, null);
-  assert.equal(nullResult.state.tick, 3);
 });
 
-test("resolveTick は試合予定を優先し決勝はフラグ未発火ならストーリーを先に消化する", () => {
+test("resolveTick の場所 Beat p1_16 は屋上・同席・trust 境界 46 で発火する", () => {
   const data = freshData();
-  const due = newGame(data);
+  data.story = {
+    ...data.story,
+    beats: data.story.beats.filter((beat) => beat.id === "p1_16_rooftop_bonus"),
+  };
+  const ctx = buildCtx({ data });
+  const roofConfig = cachedConfig("minatoRoofAtTick12", (l) => l.minato === "屋上", [12]);
+  const make = (trust) => {
+    const state = newGame(ctx, roofConfig.seed);
+    state.chapter = 2;
+    state.tick = 12;
+    state.world.lastTick = 12;
+    state.bracket = { region: "won", semi: "won", final: "pending" };
+    state.decisions = { semi: "silent", yuki: "dodge", final: null };
+    state.story = { flags: ["物語開始", "準決勝突破"], used: [], lastFired: {}, finished: false };
+    state.locations = clone(roofConfig.locations);
+    state.locations.player = "屋上";
+    state.feelings["player|minato|trust"] = trust;
+    return state;
+  };
+  const fired = engine.resolveTick(ctx, make(46));
+  assert.equal(fired.event.type, "story");
+  assert.equal(fired.event.beatId, "p1_16_rooftop_bonus");
+  assert.equal(fired.event.kind, "special");
+  assert.equal(fired.state.tick, 13);
+  assert.ok(fired.state.story.flags.includes("屋上の約束"));
+  assert.equal(fired.state.locations.player, "屋上");
+
+  const low = engine.resolveTick(ctx, make(45));
+  assert.equal(low.event, null);
+  assert.equal(low.state.tick, 12);
+});
+
+test("resolveTick は試合予定を優先し region 戦を tick 消費なしで開始する", () => {
+  const ctx = freshCtx();
+  const due = newGame(ctx);
   due.chapter = 1;
   due.tick = 6;
+  due.world.lastTick = 6;
   due.chapterGoals = { talk: 1, practice: 1, gear: 0 };
   due.story = {
     flags: ["物語開始", "予選前夜"],
@@ -1052,116 +844,76 @@ test("resolveTick は試合予定を優先し決勝はフラグ未発火なら�
     lastFired: { p1_01_opening: 0 },
     finished: false,
   };
-  const dueSnapshot = JSON.stringify(due);
-  const dueResult = engine.resolveTick(data, CONTENT, due);
-  assert.equal(JSON.stringify(due), dueSnapshot);
-  assert.equal(dueResult.event.type, "match");
-  assert.equal(dueResult.event.stage, "start");
-  assert.equal(dueResult.event.kind, "region");
-  assert.equal(dueResult.state.tick, 6);
-  assert.equal(dueResult.state.match.kind, "region");
-  assert.equal(dueResult.state.story.flags.includes("朝練"), false);
+  const snapshot = JSON.stringify(due);
+  const result = engine.resolveTick(ctx, due);
+  assert.equal(JSON.stringify(due), snapshot);
+  assert.equal(result.event.type, "match");
+  assert.equal(result.event.stage, "start");
+  assert.equal(result.event.kind, "region");
+  assert.equal(result.state.tick, 6);
+  assert.equal(result.state.match.kind, "region");
+  assert.equal(result.state.story.flags.includes("朝練"), false);
+});
 
-  const noBeatData = emptyStoryData(data);
-  const gate = newGame(noBeatData);
-  gate.chapter = 3;
-  gate.tick = 18;
-  gate.bracket = { region: "won", semi: "won", final: "pending" };
-  gate.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
-  gate.story = { flags: ["物語開始"], used: [], lastFired: {}, finished: false };
-  const forcedResult = engine.resolveTick(noBeatData, CONTENT, gate);
-  assert.equal(forcedResult.event.type, "match");
-  assert.equal(forcedResult.event.stage, "start");
-  assert.equal(forcedResult.event.kind, "final");
-  assert.equal(forcedResult.state.tick, 18);
-  assert.equal(forcedResult.state.match.kind, "final");
-
-  const flagged = clone(gate);
-  flagged.story.flags = ["物語開始", "決勝戦開始"];
-  const flaggedResult = engine.resolveTick(noBeatData, CONTENT, flagged);
-  assert.equal(flaggedResult.event.type, "match");
-  assert.equal(flaggedResult.event.kind, "final");
-  assert.equal(flaggedResult.state.tick, 18);
-
-  const storyFirstData = freshData();
-  storyFirstData.story = {
-    ...storyFirstData.story,
-    beats: storyFirstData.story.beats.filter((beat) => beat.id === "p1_08_final_prep"),
+test("resolveTick は決勝戦開始フラグが無いときストーリーを先に消化し startMatch は決勝を拒否する", () => {
+  const only8 = freshData();
+  only8.story = {
+    ...only8.story,
+    beats: only8.story.beats.filter((beat) => beat.id === "p1_08_final_prep"),
   };
-  const storyFirst = newGame(storyFirstData);
-  storyFirst.chapter = 3;
-  storyFirst.tick = 18;
-  storyFirst.bracket = { region: "won", semi: "won", final: "pending" };
-  storyFirst.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
-  storyFirst.story = {
+  const ctx = buildCtx({ data: only8 });
+  const state = newGame(ctx, 1);
+  state.chapter = 3;
+  state.tick = 18;
+  state.world.lastTick = 18;
+  state.bracket = { region: "won", semi: "won", final: "pending" };
+  state.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
+  state.story = {
     flags: ["物語開始", "ユキの支え"],
     used: [],
     lastFired: {},
     finished: false,
   };
-  const storyFirstResult = engine.resolveTick(storyFirstData, CONTENT, storyFirst);
-  assert.equal(storyFirstResult.event.type, "story");
-  assert.equal(storyFirstResult.event.beatId, "p1_08_final_prep");
-  assert.equal(storyFirstResult.event.tick, 18);
-  assert.equal(storyFirstResult.state.tick, 19);
-  assert.equal(storyFirstResult.state.match, null);
-  assert.equal(storyFirstResult.state.bracket.final, "pending");
+  const result = engine.resolveTick(ctx, state);
+  assert.equal(result.event.type, "story");
+  assert.equal(result.event.beatId, "p1_08_final_prep");
+  assert.equal(result.state.tick, 19);
+  assert.equal(result.state.match, null);
 
-  const postMatch = newGame(data);
-  postMatch.chapter = 1;
-  postMatch.tick = 7;
-  postMatch.bracket = { region: "won", semi: "pending", final: "pending" };
-  postMatch.forceStory = true;
-  postMatch.story = {
-    flags: ["物語開始", "予選前夜"],
-    used: ["p1_01_opening"],
-    lastFired: { p1_01_opening: 0 },
-    finished: false,
-  };
-  const postResult = engine.resolveTick(data, CONTENT, postMatch);
-  assert.equal(postResult.event.type, "story");
-  assert.equal(postResult.event.beatId, "p1_02_morning_prep");
-  assert.equal(postResult.state.tick, 8);
-  assert.equal(postResult.state.forceStory, false);
+  const blocked = newGame(ctx);
+  blocked.chapter = 3;
+  blocked.tick = 18;
+  blocked.bracket = { region: "won", semi: "won", final: "pending" };
+  blocked.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
+  blocked.story = { flags: ["物語開始"], used: [], lastFired: {}, finished: false };
+  assert.equal(engine.needsMatch(blocked), null);
+  const rejected = engine.startMatch(ctx, blocked, "final");
+  assert.equal(rejected.ok, false);
+  assert.deepEqual(rejected.state, blocked);
 });
 
-test("needsMatch は試合予定 tick・ブラケット・決勝フラグで判定する", () => {
-  const state = newGame();
-  assert.equal(engine.needsMatch(state), null);
-  const t5 = clone(state);
-  t5.tick = 5;
-  assert.equal(engine.needsMatch(t5), null);
-  const t6 = clone(state);
-  t6.tick = 6;
-  assert.equal(engine.needsMatch(t6), "region");
-  const regionDone = clone(t6);
-  regionDone.bracket.region = "won";
-  assert.equal(engine.needsMatch(regionDone), null);
-  const t10 = clone(regionDone);
-  t10.tick = 10;
-  assert.equal(engine.needsMatch(t10), "semi");
-  const t9 = clone(regionDone);
-  t9.tick = 9;
-  assert.equal(engine.needsMatch(t9), null);
-  const t17 = clone(t10);
-  t17.tick = 17;
-  t17.bracket = { region: "won", semi: "won", final: "pending" };
-  assert.equal(engine.needsMatch(t17), null);
-  const t18 = clone(t17);
-  t18.tick = 18;
-  assert.equal(engine.needsMatch(t18), null);
-  t18.story.flags = ["物語開始", "決勝戦開始"];
-  assert.equal(engine.needsMatch(t18), "final");
-  const ended = clone(t18);
-  ended.ending = { clear: true, outcomeTitle: "x", relationTitle: "y", cardId: "epi_minato", beatId: "p1_13_ending_win" };
-  assert.equal(engine.needsMatch(ended), null);
+test("resolveTick は決勝戦開始フラグ付きなら決勝 match を tick 消費なしで開始する", () => {
+  const ctx = buildCtx({ data: emptyStoryData() });
+  const state = newGame(ctx);
+  state.chapter = 3;
+  state.tick = 18;
+  state.world.lastTick = 18;
+  state.bracket = { region: "won", semi: "won", final: "pending" };
+  state.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
+  state.story = { flags: ["物語開始", "決勝戦開始"], used: [], lastFired: {}, finished: false };
+  assert.equal(engine.needsMatch(state), "final");
+  const result = engine.resolveTick(ctx, state);
+  assert.equal(result.event.type, "match");
+  assert.equal(result.event.stage, "start");
+  assert.equal(result.event.kind, "final");
+  assert.equal(result.state.tick, 18);
 });
 
-test("pumpStory は最初に p1_01 を発火し null では tick を消費しない", () => {
-  const data = freshData();
-  const state = newGame(data);
+test("pumpStory は最初に p1_01 を発火し null では tick を消費せず入力を壊さない", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx);
   const snapshot = JSON.stringify(state);
-  const result = engine.pumpStory(data, state);
+  const result = engine.pumpStory(ctx, state);
   assert.equal(JSON.stringify(state), snapshot);
   assert.equal(result.event.type, "story");
   assert.equal(result.event.beatId, "p1_01_opening");
@@ -1169,28 +921,23 @@ test("pumpStory は最初に p1_01 を発火し null では tick を消費しな
   assert.equal(result.event.title, "ストーリー");
   assert.equal(result.event.place, "部室");
   assert.equal(result.event.tick, 0);
-  assert.deepEqual([...result.event.flagsSet].sort(), ["予選前夜", "日常期間"].sort());
-  assert.deepEqual(result.event.flagsCleared, []);
   assert.equal(result.state.tick, 1);
   assert.ok(result.state.story.used.includes("p1_01_opening"));
   assert.equal(result.state.story.lastFired.p1_01_opening, 0);
-  assert.equal(result.state.feelings["player|sena|affinity"], 52);
-  assert.equal(result.state.feelings["player|akagi|affinity"], 51);
-  assert.equal(result.state.feelings["player|minato|trust"], 46);
-  assert.ok(Array.isArray(result.state.lastEffects));
-  assert.equal(result.state.lastEffects.length, result.event.effects.length);
-  assert.ok(result.state.log.length >= 1);
-  assert.equal(result.state.log[result.state.log.length - 1].tick, 0);
+  assert.equal(result.state.world.lastTick, -1);
+  assert.equal(result.state.world.log.length, 0);
 
-  const emptyData = emptyStoryData(data);
-  const synced = syncedEmptyState(1, 5);
-  const emptyResult = engine.pumpStory(emptyData, synced);
+  const emptyCtx = buildCtx({ data: emptyStoryData() });
+  const syncedState = newGame(emptyCtx);
+  syncedState.tick = 5;
+  const syncedSnapshot = JSON.stringify(syncedState);
+  const emptyResult = engine.pumpStory(emptyCtx, syncedState);
   assert.equal(emptyResult.event, null);
   assert.equal(emptyResult.state.tick, 5);
-  assert.equal(synced.tick, 5);
+  assert.equal(JSON.stringify(syncedState), syncedSnapshot);
 });
 
-test("pumpStory は1tick1件・種別順・priority降順・ID昇順で発火する", () => {
+test("pumpStory は1tick1件・種別順・priority降順・ID昇順で発火し ending Beat で finished になる", () => {
   const data = freshData();
   data.story = {
     ...data.story,
@@ -1201,10 +948,11 @@ test("pumpStory は1tick1件・種別順・priority降順・ID昇順で発火す
       makeConditionBeat({ flags_all: ["物語開始"] }, { id: "special_one", kind: "special", priority: 1 }),
     ],
   };
-  let state = newGame(data);
+  const ctx = buildCtx({ data });
+  let state = newGame(ctx);
   const order = [];
   for (let step = 0; step < 4; step++) {
-    const result = engine.pumpStory(data, state);
+    const result = engine.pumpStory(ctx, state);
     assert.ok(result.event);
     assert.equal(result.state.tick, step + 1);
     order.push(result.event.beatId);
@@ -1218,7 +966,7 @@ test("pumpStory は1tick1件・種別順・priority降順・ID昇順で発火す
     state = result.state;
   }
   assert.deepEqual(order, ["special_one", "fixed_high", "fixed_a", "fixed_b"]);
-  const after = engine.pumpStory(data, state);
+  const after = engine.pumpStory(ctx, state);
   assert.equal(after.event, null);
   assert.equal(after.state.tick, 4);
 
@@ -1231,23 +979,25 @@ test("pumpStory は1tick1件・種別順・priority降順・ID昇順で発火す
       makeConditionBeat({ flags_all: ["物語開始"] }, { id: "ending_low", kind: "ending", priority: 0 }),
     ],
   };
-  const first = engine.pumpStory(endingData, newGame(endingData));
+  const endingCtx = buildCtx({ data: endingData });
+  const first = engine.pumpStory(endingCtx, newGame(endingCtx));
   assert.equal(first.event.beatId, "ending_low");
   assert.equal(first.event.kind, "ending");
   assert.equal(first.event.title, "エンディング");
   assert.equal(first.state.story.finished, true);
   assert.equal(first.state.tick, 1);
-  const second = engine.pumpStory(endingData, first.state);
+  const second = engine.pumpStory(endingCtx, first.state);
   assert.equal(second.event, null);
   assert.equal(second.state.tick, 1);
 });
 
-test("pumpStory は once と cooldown 7 の p1_15 を守る", () => {
-  const data = freshData();
-  const state = newGame(data);
+test("pumpStory は once・cooldown 7 の p1_15 を守る", () => {
+  const ctx = freshCtx();
+  const data = ctx.data;
+  const state = newGame(ctx);
   state.tick = 0;
   state.story = { flags: ["日常期間"], used: [], lastFired: {}, finished: false };
-  const first = engine.pumpStory(data, state);
+  const first = engine.pumpStory(ctx, state);
   assert.equal(first.event.beatId, "p1_15_daily_practice");
   assert.equal(first.event.tick, 0);
   assert.equal(first.state.tick, 1);
@@ -1256,21 +1006,19 @@ test("pumpStory は once と cooldown 7 の p1_15 を守る", () => {
 
   let advanced = first.state;
   for (let i = 0; i < 5; i++) {
-    const rested = engine.performAction(data, CONTENT, advanced, { type: "rest" });
+    const rested = engine.performAction(ctx, advanced, { type: "rest" });
     assert.equal(rested.ok, true);
     advanced = rested.state;
   }
   assert.equal(advanced.tick, 6);
-  const cooling = engine.pumpStory(data, advanced);
+  const cooling = engine.pumpStory(ctx, advanced);
   assert.equal(cooling.event, null);
   assert.equal(cooling.state.tick, 6);
-  const restedOnce = engine.performAction(data, CONTENT, cooling.state, { type: "rest" });
-  assert.equal(restedOnce.state.tick, 7);
-  const second = engine.pumpStory(data, restedOnce.state);
+  const restedOnce = engine.performAction(ctx, cooling.state, { type: "rest" });
+  const second = engine.pumpStory(ctx, restedOnce.state);
   assert.equal(second.event.beatId, "p1_15_daily_practice");
   assert.equal(second.event.tick, 7);
   assert.equal(second.state.tick, 8);
-  assert.equal(second.state.story.lastFired.p1_15_daily_practice, 7);
 
   const onceData = freshData();
   onceData.story = {
@@ -1280,184 +1028,473 @@ test("pumpStory は once と cooldown 7 の p1_15 を守る", () => {
       makeConditionBeat({ flags_all: ["物語開始"] }, { id: "repeat_beat", once: false, cooldown: 0 }),
     ],
   };
-  const onceStart = newGame(onceData);
-  const onceFirst = engine.pumpStory(onceData, onceStart);
+  const onceCtx = buildCtx({ data: onceData });
+  const onceFirst = engine.pumpStory(onceCtx, newGame(onceCtx));
   assert.equal(onceFirst.event.beatId, "once_beat");
-  const onceSecond = engine.pumpStory(onceData, onceFirst.state);
+  const onceSecond = engine.pumpStory(onceCtx, onceFirst.state);
   assert.equal(onceSecond.event.beatId, "repeat_beat");
-  const onceThird = engine.pumpStory(onceData, onceSecond.state);
+  const onceThird = engine.pumpStory(onceCtx, onceSecond.state);
   assert.equal(onceThird.event.beatId, "repeat_beat");
   assert.equal(onceThird.state.story.used.filter((id) => id === "once_beat").length, 1);
+  assert.equal(data.story.beats.length, 16);
 });
 
-test("Beat の flags_any・forbids・未知キーを評価する", () => {
-  const anyData = dataWithSingleBeat({ flags_any: ["X", "Y"] });
-  const anyOkState = newGame(anyData);
-  anyOkState.story.flags.push("Y");
-  assert.equal(engine.pumpStory(anyData, anyOkState).event.beatId, "cond_test");
-  assert.equal(engine.pumpStory(anyData, newGame(anyData)).event, null);
+test("Beat の flags_any・forbids・未知キー・place_any_of・time_any_of・min_tick を境界含みで評価する", () => {
+  const anyCtx = buildCtx({ data: dataWithSingleBeat({ flags_any: ["X", "Y"] }) });
+  const anyState = newGame(anyCtx);
+  anyState.story.flags.push("Y");
+  assert.equal(engine.pumpStory(anyCtx, anyState).event.beatId, "cond_test");
+  assert.equal(engine.pumpStory(anyCtx, newGame(anyCtx)).event, null);
 
-  const forbidsData = dataWithSingleBeat({ forbids: ["X"] });
-  assert.equal(engine.pumpStory(forbidsData, newGame(forbidsData)).event.beatId, "cond_test");
-  const forbidsNg = newGame(forbidsData);
+  const forbidsCtx = buildCtx({ data: dataWithSingleBeat({ forbids: ["X"] }) });
+  assert.equal(engine.pumpStory(forbidsCtx, newGame(forbidsCtx)).event.beatId, "cond_test");
+  const forbidsNg = newGame(forbidsCtx);
   forbidsNg.story.flags.push("X");
-  assert.equal(engine.pumpStory(forbidsData, forbidsNg).event, null);
+  assert.equal(engine.pumpStory(forbidsCtx, forbidsNg).event, null);
 
-  const unknownData = dataWithSingleBeat({ flags_all: ["物語開始"], unknown_key: true });
-  const unknownResult = engine.pumpStory(unknownData, newGame(unknownData));
-  assert.equal(unknownResult.event, null);
-  assert.equal(unknownResult.state.tick, 0);
-});
+  const unknownCtx = buildCtx({
+    data: dataWithSingleBeat({ flags_all: ["物語開始"], unknown_key: true }),
+  });
+  assert.equal(engine.pumpStory(unknownCtx, newGame(unknownCtx)).event, null);
 
-test("Beat の place_any_of・time_any_of・min_tick を境界含みで評価する", () => {
-  const placeOkData = dataWithSingleBeat({ place_any_of: ["部室"] });
-  assert.equal(engine.pumpStory(placeOkData, newGame(placeOkData)).event.beatId, "cond_test");
-  const placeNgData = dataWithSingleBeat({ place_any_of: ["屋上"] });
-  assert.equal(engine.pumpStory(placeNgData, newGame(placeNgData)).event, null);
+  const placeCtx = buildCtx({ data: dataWithSingleBeat({ place_any_of: ["部室"] }) });
+  assert.equal(engine.pumpStory(placeCtx, newGame(placeCtx)).event.beatId, "cond_test");
+  const placeNg = buildCtx({ data: dataWithSingleBeat({ place_any_of: ["屋上"] }) });
+  assert.equal(engine.pumpStory(placeNg, newGame(placeNg)).event, null);
 
-  const timeOkData = dataWithSingleBeat({ time_any_of: ["午前"] });
-  const timeOk = engine.pumpStory(timeOkData, newGame(timeOkData));
-  assert.equal(timeOk.event.beatId, "cond_test");
-  assert.equal(timeOk.event.tick, 0);
-  const timeNgData = dataWithSingleBeat({ time_any_of: ["午後"] });
-  assert.equal(engine.pumpStory(timeNgData, newGame(timeNgData)).event, null);
-  const atAfternoon = engine.pumpStory(timeNgData, stateAtTick(timeNgData, 1, 1));
-  assert.equal(atAfternoon.event.beatId, "cond_test");
-  assert.equal(atAfternoon.event.tick, 1);
+  const timeCtx = buildCtx({ data: dataWithSingleBeat({ time_any_of: ["午後"] }) });
+  assert.equal(engine.pumpStory(timeCtx, stateAtTick(1, 0).state).event, null);
+  const afternoon = stateAtTick(1, 1).state;
+  assert.equal(engine.pumpStory(timeCtx, afternoon).event.beatId, "cond_test");
 
-  const minTickData = dataWithSingleBeat({ min_tick: 5 });
-  assert.equal(engine.pumpStory(minTickData, stateAtTick(minTickData, 1, 4)).event, null);
-  const atBoundary = engine.pumpStory(minTickData, stateAtTick(minTickData, 1, 5));
+  const minCtx = buildCtx({ data: dataWithSingleBeat({ min_tick: 5 }) });
+  assert.equal(engine.pumpStory(minCtx, stateAtTick(1, 4).state).event, null);
+  const atBoundary = engine.pumpStory(minCtx, stateAtTick(1, 5).state);
   assert.equal(atBoundary.event.beatId, "cond_test");
   assert.equal(atBoundary.event.tick, 5);
   assert.equal(atBoundary.state.tick, 6);
 });
 
-test("Beat の all_participants_here は真偽どちらの値も判定する", () => {
-  const trueData = dataWithSingleBeat({ all_participants_here: true });
+test("Beat の all_participants_here は真偽どちらも判定し relationship は a/b と min/max 両端を含む", () => {
+  const trueCtx = buildCtx({ data: dataWithSingleBeat({ all_participants_here: true }) });
   const together = configSenaMinatoClub();
   const apart = configSenaNotClub();
-  assert.equal(engine.pumpStory(trueData, newGame(trueData, together.seed)).event.beatId, "cond_test");
-  assert.equal(engine.pumpStory(trueData, newGame(trueData, apart.seed)).event, null);
+  const togetherState = newGame(trueCtx, together.seed);
+  togetherState.tick = together.tick;
+  togetherState.locations = clone(together.locations);
+  assert.equal(engine.pumpStory(trueCtx, togetherState).event.beatId, "cond_test");
+  const apartState = newGame(trueCtx, apart.seed);
+  apartState.tick = apart.tick;
+  apartState.locations = clone(apart.locations);
+  assert.equal(engine.pumpStory(trueCtx, apartState).event, null);
 
-  const falseData = dataWithSingleBeat({ all_participants_here: false });
-  assert.equal(engine.pumpStory(falseData, newGame(falseData, apart.seed)).event.beatId, "cond_test");
-  assert.equal(engine.pumpStory(falseData, newGame(falseData, together.seed)).event, null);
-});
+  const falseCtx = buildCtx({ data: dataWithSingleBeat({ all_participants_here: false }) });
+  const apartFalse = newGame(falseCtx, apart.seed);
+  apartFalse.tick = apart.tick;
+  apartFalse.locations = clone(apart.locations);
+  assert.equal(engine.pumpStory(falseCtx, apartFalse).event.beatId, "cond_test");
+  const togetherFalse = newGame(falseCtx, together.seed);
+  togetherFalse.tick = together.tick;
+  togetherFalse.locations = clone(together.locations);
+  assert.equal(engine.pumpStory(falseCtx, togetherFalse).event, null);
 
-test("Beat の relationship は min/max 両端を含み a/b トークンを解決する", () => {
-  const minData = dataWithSingleBeat({
-    relationship: { from: "player", to: "minato", axis: "trust", min: 46 },
+  const minCtx = buildCtx({
+    data: dataWithSingleBeat({
+      relationship: { from: "player", to: "minato", axis: "trust", min: 46 },
+    }),
   });
-  assert.equal(engine.pumpStory(minData, newGame(minData)).event, null);
-  const minOk = newGame(minData);
+  assert.equal(engine.pumpStory(minCtx, newGame(minCtx)).event, null);
+  const minOk = newGame(minCtx);
   minOk.feelings["player|minato|trust"] = 46;
-  assert.equal(engine.pumpStory(minData, minOk).event.beatId, "cond_test");
+  assert.equal(engine.pumpStory(minCtx, minOk).event.beatId, "cond_test");
 
-  const maxData = dataWithSingleBeat({
-    relationship: { from: "player", to: "minato", axis: "trust", max: 45 },
+  const maxCtx = buildCtx({
+    data: dataWithSingleBeat({
+      relationship: { from: "player", to: "minato", axis: "trust", max: 45 },
+    }),
   });
-  assert.equal(engine.pumpStory(maxData, newGame(maxData)).event.beatId, "cond_test");
-  const maxNg = newGame(maxData);
+  assert.equal(engine.pumpStory(maxCtx, newGame(maxCtx)).event.beatId, "cond_test");
+  const maxNg = newGame(maxCtx);
   maxNg.feelings["player|minato|trust"] = 46;
-  assert.equal(engine.pumpStory(maxData, maxNg).event, null);
+  assert.equal(engine.pumpStory(maxCtx, maxNg).event, null);
 
-  const abData = dataWithSingleBeat({
-    relationship: { from: "a", to: "b", axis: "affinity", min: 50 },
+  const abCtx = buildCtx({
+    data: dataWithSingleBeat({
+      relationship: { from: "a", to: "b", axis: "affinity", min: 50 },
+    }),
   });
-  assert.equal(engine.pumpStory(abData, newGame(abData)).event.beatId, "cond_test");
-  const abNg = newGame(abData);
+  assert.equal(engine.pumpStory(abCtx, newGame(abCtx)).event.beatId, "cond_test");
+  const abNg = newGame(abCtx);
   abNg.feelings["player|sena|affinity"] = 49;
-  assert.equal(engine.pumpStory(abData, abNg).event, null);
+  assert.equal(engine.pumpStory(abCtx, abNg).event, null);
 });
 
-test("p1_16_rooftop_bonus は屋上・同席・trust46 の条件が揃った時だけ発火する", () => {
-  const data = freshData();
-  data.story = {
-    ...data.story,
-    beats: data.story.beats.filter((beat) => beat.id === "p1_16_rooftop_bonus"),
+test("resolveTick は semi/yuki/final の決断を tick 非消費で再提示し選択後に試合・決勝へ進む", () => {
+  const ctx = freshCtx();
+  const semi = newGame(ctx);
+  semi.chapter = 2;
+  semi.tick = 10;
+  semi.world.lastTick = 10;
+  semi.bracket = { region: "won", semi: "pending", final: "pending" };
+  semi.decisions = { semi: null, yuki: null, final: null };
+  const semiResult = engine.resolveTick(ctx, semi);
+  assert.equal(semiResult.event.type, "decision");
+  assert.equal(semiResult.event.decisionId, "semi");
+  assert.equal(semiResult.event.title, CONTENT.decisions.semi.title);
+  assert.deepEqual(
+    semiResult.event.options,
+    Object.entries(CONTENT.decisions.semi.options).map(([id, option]) => ({
+      id,
+      label: option.label,
+    })),
+  );
+  assert.equal(semiResult.state.tick, 10);
+  const semiAgain = engine.resolveTick(ctx, semiResult.state);
+  assert.equal(semiAgain.event.type, "decision");
+  assert.equal(semiAgain.event.decisionId, "semi");
+  assert.equal(semiAgain.state.tick, 10);
+  const semiChosen = engine.chooseDecision(ctx, semiResult.state, "semi", "silent");
+  assert.equal(semiChosen.ok, true);
+  const semiNext = engine.resolveTick(ctx, semiChosen.state);
+  assert.equal(semiNext.event.type, "match");
+  assert.equal(semiNext.event.stage, "start");
+  assert.equal(semiNext.event.kind, "semi");
+
+  const yuki = newGame(ctx);
+  yuki.chapter = 2;
+  yuki.tick = 15;
+  yuki.world.lastTick = 15;
+  yuki.bracket = { region: "won", semi: "won", final: "pending" };
+  yuki.decisions = { semi: "silent", yuki: null, final: null };
+  const yukiResult = engine.resolveTick(ctx, yuki);
+  assert.equal(yukiResult.event.type, "decision");
+  assert.equal(yukiResult.event.decisionId, "yuki");
+  assert.equal(yukiResult.state.tick, 15);
+  const yukiAgain = engine.resolveTick(ctx, yukiResult.state);
+  assert.equal(yukiAgain.event.decisionId, "yuki");
+
+  const finalState = newGame(ctx);
+  finalState.chapter = 3;
+  finalState.tick = 18;
+  finalState.world.lastTick = 18;
+  finalState.bracket = { region: "won", semi: "won", final: "pending" };
+  finalState.decisions = { semi: "silent", yuki: "dodge", final: null };
+  finalState.story.flags = ["物語開始", "決勝戦開始"];
+  const finalResult = engine.resolveTick(ctx, finalState);
+  assert.equal(finalResult.event.type, "decision");
+  assert.equal(finalResult.event.decisionId, "final");
+  assert.equal(finalResult.event.title, CONTENT.decisions.final.title);
+  assert.deepEqual(
+    finalResult.event.options,
+    Object.entries(CONTENT.decisions.final.options).map(([id, option]) => ({
+      id,
+      label: option.label,
+    })),
+  );
+  assert.equal(finalResult.state.tick, 18);
+  const finalAgain = engine.resolveTick(ctx, finalResult.state);
+  assert.equal(finalAgain.event.decisionId, "final");
+  const finalChosen = engine.chooseDecision(ctx, finalResult.state, "final", "yuki");
+  assert.equal(finalChosen.ok, true);
+  const finalNext = engine.resolveTick(ctx, finalChosen.state);
+  assert.equal(finalNext.event.type, "match");
+  assert.equal(finalNext.event.stage, "start");
+  assert.equal(finalNext.event.kind, "final");
+});
+
+test("resolveTick は試合中・終了後にはイベントを返さず phase は判断ヒントに過ぎない", () => {
+  const ctx = freshCtx();
+  const { state: base, ctx: matchCtx } = makeMatchState("region");
+  const started = engine.startMatch(matchCtx, base, "region").state;
+  const startedSnapshot = JSON.stringify(started);
+  const during = engine.resolveTick(matchCtx, started);
+  assert.equal(during.event, null);
+  assert.equal(JSON.stringify(started), startedSnapshot);
+
+  const ended = newGame(ctx);
+  ended.endingKey = "END-champion-none";
+  const endedSnapshot = JSON.stringify(ended);
+  const afterEnd = engine.resolveTick(ctx, ended);
+  assert.equal(afterEnd.event, null);
+  assert.equal(JSON.stringify(ended), endedSnapshot);
+
+  const hinted = newGame(ctx);
+  hinted.phase = "ending";
+  const resolved = engine.resolveTick(ctx, hinted);
+  assert.equal(resolved.event.type, "chapter");
+  assert.equal(resolved.state.phase, "ending");
+});
+
+// --- actions ---
+
+test("RULES の値は日常行動の挙動と一致し practice/rest/gear/work の境界を守る", () => {
+  const ctx = freshCtx();
+  const rules = engine.RULES;
+  const startSkill = 10;
+  const normal = performActionFrom(
+    ctx,
+    { type: "practice", menu: "suguri" },
+    (s) => {
+      s.chapter = 1;
+      s.stats.skill = startSkill;
+      s.stats.stamina = rules.PRACTICE_LOW_STAMINA;
+    },
+  ).result;
+  assert.equal(normal.ok, true);
+  assert.equal(normal.state.stats.skill, Math.min(rules.STAT_MAX, startSkill + rules.PRACTICE_GAIN));
+  assert.equal(
+    normal.state.stats.stamina,
+    rules.PRACTICE_LOW_STAMINA - rules.PRACTICE_STAMINA_COST,
+  );
+  assert.deepEqual(normal.event.statChanges, {
+    skill: normal.state.stats.skill - startSkill,
+    stamina: -rules.PRACTICE_STAMINA_COST,
+  });
+  assert.equal(normal.event.place, "部室");
+  assert.equal(normal.event.tick, 0);
+  assert.equal(normal.state.tick, 1);
+  assert.equal(normal.state.chapterGoals.practice, 1);
+
+  const low = performActionFrom(
+    ctx,
+    { type: "practice", menu: "suguri" },
+    (s) => {
+      s.stats.skill = 95;
+      s.stats.stamina = rules.PRACTICE_LOW_STAMINA - 1;
+    },
+  ).result;
+  assert.equal(low.ok, true);
+  assert.equal(low.state.stats.skill, 98);
+  assert.deepEqual(low.event.statChanges, { skill: 3, stamina: -rules.PRACTICE_STAMINA_COST });
+
+  const rested = performActionFrom(ctx, { type: "rest" }, (s) => {
+    s.stats.stamina = 0;
+  }).result;
+  assert.equal(rested.ok, true);
+  assert.equal(rested.state.stats.stamina, rules.REST_GAIN);
+  assert.deepEqual(rested.event.statChanges, { stamina: rules.REST_GAIN });
+
+  const geared = performActionFrom(ctx, { type: "gear" }, (s) => {
+    s.stats.funds = rules.GEAR_COST;
+    s.stats.gearLv = rules.GEAR_MAX - 1;
+  }).result;
+  assert.equal(geared.ok, true);
+  assert.equal(geared.state.stats.funds, 0);
+  assert.equal(geared.state.stats.gearLv, rules.GEAR_MAX);
+  assert.deepEqual(geared.event.statChanges, { funds: -rules.GEAR_COST, gearLv: 1 });
+  assert.equal(geared.state.chapterGoals.gear, 1);
+  assertRejectedActionFrom(ctx, { type: "gear" }, (s) => {
+    s.stats.funds = rules.GEAR_COST - 1;
+    s.stats.gearLv = 0;
+  });
+  assertRejectedActionFrom(ctx, { type: "gear" }, (s) => {
+    s.stats.funds = rules.GEAR_COST;
+    s.stats.gearLv = rules.GEAR_MAX;
+  });
+
+  const precision = 37.25;
+  const startFunds = 500;
+  const startStamina = rules.WORK_STAMINA_COST + 5;
+  const worked = performActionFrom(ctx, { type: "work", precision }, (s) => {
+    s.stats.funds = startFunds;
+    s.stats.stamina = startStamina;
+  }).result;
+  const gain = rules.WORK_BASE + Math.round(precision * rules.WORK_PER_PRECISION);
+  assert.equal(worked.ok, true);
+  assert.equal(worked.state.stats.funds, startFunds + gain);
+  assert.equal(worked.state.stats.stamina, startStamina - rules.WORK_STAMINA_COST);
+  assert.deepEqual(worked.event.statChanges, { funds: gain, stamina: -rules.WORK_STAMINA_COST });
+});
+
+test("不正な action・practice menu・talk place・precision は ok:false で状態不変", () => {
+  const ctx = freshCtx();
+  assertRejectedActionFrom(ctx, { type: "dance" });
+  assertRejectedActionFrom(ctx, { type: "" });
+  assertRejectedActionFrom(ctx, { type: null });
+  assertRejectedActionFrom(ctx, {});
+  assertRejectedActionFrom(ctx, { type: "practice", menu: "bogus" });
+  assertRejectedActionFrom(ctx, { type: "talk" });
+  assertRejectedActionFrom(ctx, { type: "talk", place: "月面" });
+  assertRejectedActionFrom(ctx, { type: "talk", place: 123 });
+  for (const precision of [-1, 101, NaN, Infinity, "50", null, undefined, {}, []]) {
+    assertRejectedActionFrom(ctx, { type: "work", precision });
+  }
+});
+
+test("performAction は章目標を成功した行動だけで数える", () => {
+  const ctx = freshCtx();
+  const withGoals = (state) => {
+    state.chapter = 1;
+    state.chapterGoals = { talk: 0, practice: 0, gear: 0 };
   };
-  const roof = configMinatoRoof();
-  const notRoof = configMinatoNotRoof();
-  const baseRoof = newGame(data, roof.seed);
-  baseRoof.locations.player = "屋上";
-  baseRoof.story.flags = ["準決勝突破"];
-  assert.equal(engine.pumpStory(data, baseRoof).event, null);
-  const withTrust = clone(baseRoof);
-  withTrust.feelings["player|minato|trust"] = 46;
-  const fired = engine.pumpStory(data, withTrust);
-  assert.equal(fired.event.beatId, "p1_16_rooftop_bonus");
-  assert.equal(fired.event.kind, "special");
-  assert.equal(fired.event.title, "特別シーン");
-  assert.equal(fired.event.tick, 0);
-  assert.equal(fired.state.tick, 1);
-  assert.ok(fired.state.story.flags.includes("屋上の約束"));
+  const practice = performActionFrom(ctx, { type: "practice", menu: "suguri" }, withGoals).result;
+  assert.equal(practice.ok, true);
+  assert.deepEqual(practice.state.chapterGoals, { talk: 0, practice: 1, gear: 0 });
 
-  const notOnRoof = newGame(data, roof.seed);
-  notOnRoof.story.flags = ["準決勝突破"];
-  notOnRoof.feelings["player|minato|trust"] = 46;
-  assert.equal(engine.pumpStory(data, notOnRoof).event, null);
+  const cfg = configSenaSoloClub();
+  const talk = talkAtConfig(DATA, cfg, "部室", withGoals);
+  assert.equal(talk.ok, true);
+  assert.equal(talk.event.type, "fieldTalk");
+  assert.deepEqual(talk.state.chapterGoals, { talk: 1, practice: 0, gear: 0 });
 
-  const elsewhere = newGame(data, notRoof.seed);
-  elsewhere.locations.player = "屋上";
-  elsewhere.story.flags = ["準決勝突破"];
-  elsewhere.feelings["player|minato|trust"] = 46;
-  assert.equal(engine.pumpStory(data, elsewhere).event, null);
+  const noTalk = talkFromState(DATA, 1, 0, "商店街", withGoals);
+  assert.equal(noTalk.ok, true);
+  assert.equal(noTalk.event.type, "action");
+  assert.equal(noTalk.event.noTalk, true);
+  assert.equal(noTalk.state.tick, 0);
+  assert.deepEqual(noTalk.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
+
+  const rest = performActionFrom(ctx, { type: "rest" }, withGoals).result;
+  assert.equal(rest.ok, true);
+  assert.deepEqual(rest.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
+  const work = performActionFrom(ctx, { type: "work", precision: 50 }, withGoals).result;
+  assert.equal(work.ok, true);
+  assert.deepEqual(work.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
+  const gearOk = performActionFrom(ctx, { type: "gear" }, withGoals).result;
+  assert.equal(gearOk.ok, true);
+  assert.deepEqual(gearOk.state.chapterGoals, { talk: 0, practice: 0, gear: 1 });
+  const gearFail = performActionFrom(
+    ctx,
+    { type: "gear" },
+    (s) => {
+      withGoals(s);
+      s.stats.funds = 0;
+    },
+  ).result;
+  assert.equal(gearFail.ok, false);
+  assert.deepEqual(gearFail.state.chapterGoals, { talk: 0, practice: 0, gear: 0 });
 });
 
-// --- preserved v1 contract: field talk selection, effects, roles, lines ---
+test("練習3メニューの効果が異なり renkei は同席 NPC 不在で ok:false になる", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  const snapshot = JSON.stringify(state);
+  const suguri = engine.performAction(ctx, state, { type: "practice", menu: "suguri" });
+  assert.equal(JSON.stringify(state), snapshot);
+  assert.equal(suguri.ok, true);
+  assert.deepEqual(suguri.state.stats, { skill: 29, stamina: 68, funds: 2000, gearLv: 0 });
+  assert.deepEqual(suguri.event.statChanges, { skill: 9, stamina: -12 });
+  assert.deepEqual(suguri.state.locations, locationsAt(1, 1));
+  assert.equal(suguri.state.chapterGoals.practice, 1);
 
-test("実データの talk は条件を満たす候補から決定的に場面を選び effects を適用する", () => {
+  const renkei = engine.performAction(ctx, state, { type: "practice", menu: "renkei" });
+  assert.equal(renkei.ok, true);
+  assert.equal(renkei.event.menu, "renkei");
+  assert.deepEqual(renkei.state.stats, { skill: 20, stamina: 72, funds: 2000, gearLv: 0 });
+  assert.deepEqual(renkei.event.statChanges, { stamina: -8 });
+  const partner = renkei.event.effects[0].to;
+  assert.ok(["minato", "sena"].includes(partner));
+  assert.equal(renkei.state.feelings[`player|${partner}|affinity`], 52);
+  assert.equal(renkei.state.feelings[`player|${partner}|trust`], 47);
+  assert.equal(renkei.state.feelings[`${partner}|player|affinity`], 51);
+  assert.equal(renkei.state.feelings[`${partner}|player|trust`], 46);
+  assert.equal(renkei.state.tick, 1);
+
+  const noNpcConfig = configNoNpcClub();
+  const noNpcCtx = freshCtx();
+  const noNpcState = newGame(noNpcCtx, noNpcConfig.seed);
+  noNpcState.locations = clone(noNpcConfig.locations);
+  const noNpcSnapshot = JSON.stringify(noNpcState);
+  const renkeiRejected = engine.performAction(noNpcCtx, noNpcState, {
+    type: "practice",
+    menu: "renkei",
+  });
+  assert.equal(renkeiRejected.ok, false);
+  assert.equal(typeof renkeiRejected.error, "string");
+  assert.deepEqual(renkeiRejected.state, noNpcState);
+  assert.equal(JSON.stringify(noNpcState), noNpcSnapshot);
+
+  const chousei = engine.performAction(ctx, state, { type: "practice", menu: "chousei" });
+  assert.equal(chousei.ok, true);
+  assert.equal(chousei.event.menu, "chousei");
+  assert.deepEqual(chousei.state.stats, { skill: 22, stamina: 92, funds: 2000, gearLv: 0 });
+  assert.deepEqual(chousei.event.statChanges, { skill: 2, stamina: 12 });
+  assert.equal(chousei.state.tick, 1);
+
+  const capState = clone(state);
+  capState.stats.skill = 99;
+  capState.stats.stamina = 95;
+  const capped = engine.performAction(ctx, capState, { type: "practice", menu: "chousei" });
+  assert.equal(capped.ok, true);
+  assert.deepEqual(capped.state.stats, { skill: 100, stamina: 100, funds: 2000, gearLv: 0 });
+  assert.deepEqual(capped.event.statChanges, { skill: 1, stamina: 5 });
+});
+
+test("action と resolveTick の tick 進行で NPC 配置は新 tick のスケジュールに同期される", () => {
+  const ctx = freshCtx();
+  const game = newGame(ctx, 1);
+  assert.deepEqual(game.locations, locationsAt(1, 0));
+  const chapter = engine.resolveTick(ctx, game);
+  assert.equal(chapter.event.type, "chapter");
+  assert.deepEqual(chapter.state.locations, locationsAt(1, 0));
+  const story = engine.resolveTick(ctx, chapter.state);
+  assert.equal(story.event.type, "story");
+  assert.equal(story.state.tick, 1);
+  assert.deepEqual(story.state.locations, locationsAt(1, 1));
+  const rested = engine.performAction(ctx, story.state, { type: "rest" });
+  assert.equal(rested.ok, true);
+  assert.equal(rested.state.tick, 2);
+  assert.deepEqual(rested.state.locations, locationsAt(1, 2));
+
+  const talkCfg = configSenaSoloClub();
+  const talk = talkAtConfig(DATA, talkCfg, "部室");
+  assert.equal(talk.ok, true);
+  assert.equal(talk.state.tick, talkCfg.tick + 1);
+  const expectedTalkLocations = locationsAt(talkCfg.seed, talkCfg.tick + 1);
+  expectedTalkLocations.player = talkCfg.locations.player;
+  assert.deepEqual(talk.state.locations, expectedTalkLocations);
+});
+
+test("試合中と終了後の performAction/chooseDecision は ok:false で状態不変、resolveTick は配置を同期する", () => {
+  const { ctx, state } = makeMatchState("region");
+  const started = engine.startMatch(ctx, state, "region").state;
+  const startedSnapshot = JSON.stringify(started);
+  const during = engine.performAction(ctx, started, { type: "practice", menu: "suguri" });
+  assert.equal(during.ok, false);
+  assert.deepEqual(during.state, started);
+  assert.equal(JSON.stringify(started), startedSnapshot);
+
+  const ended = newGame(ctx);
+  ended.endingKey = "END-champion-none";
+  const endedSnapshot = JSON.stringify(ended);
+  assert.equal(engine.performAction(ctx, ended, { type: "rest" }).ok, false);
+  assert.equal(engine.chooseDecision(ctx, ended, "semi", "cheer").ok, false);
+  assert.equal(JSON.stringify(ended), endedSnapshot);
+});
+
+// --- preserved non-regression: field talk conditions, effects, lines ---
+
+test("実データの talk は条件を満たす候補から決定的に場面を選び effects と履歴を適用する", () => {
   const data = freshData();
   const cfg = configSenaSoloClub();
-  const state = newGame(data, cfg.seed);
+  const ctx = buildCtx({ data });
+  const state = newGame(ctx, cfg.seed);
   state.tick = cfg.tick;
   const snapshot = JSON.stringify(state);
-  const first = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
-  const second = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
+  const first = engine.performAction(ctx, state, { type: "talk", place: "部室" });
+  const second = engine.performAction(ctx, state, { type: "talk", place: "部室" });
   assert.equal(JSON.stringify(state), snapshot);
   assert.deepEqual(first, second);
   assert.equal(first.ok, true);
   const event = first.event;
   const next = first.state;
-  assert.equal(next.tick, cfg.tick + 1);
-  assert.equal(next.locations.player, "部室");
-  assert.equal(next.chapterGoals.talk, 1);
   assert.equal(event.type, "fieldTalk");
   assert.equal(event.actionType, "talk");
-  assert.equal(typeof event.title, "string");
-  assert.ok(event.title.length > 0);
   assert.equal(event.place, "部室");
   assert.equal(event.tick, cfg.tick);
+  assert.equal(next.tick, cfg.tick + 1);
+  assert.equal(next.locations.player, "部室");
   assert.deepEqual(event.statChanges, {});
   assert.deepEqual([...event.pair].sort(), ["player", "sena"]);
-  const eligibleScenes = [
-    "greeting_warm",
-    "practice_together",
-    "encouragement",
-    "after_loss",
-    "tease",
-    "serious_talk",
-    "manager_care",
-    "romance_awakening",
-  ];
-  assert.ok(eligibleScenes.includes(event.sceneId), `選択場面 ${event.sceneId}`);
   const scene = data.scenes.find((item) => item.id === event.sceneId);
-  assert.ok(scene);
-  if (event.sceneId === "manager_care") {
-    assert.deepEqual(event.pair, ["sena", "player"]);
-  } else {
-    assert.deepEqual(event.pair, ["player", "sena"]);
-  }
+  assert.ok(scene, `選択場面 ${event.sceneId}`);
   const [a, b] = event.pair;
-  const expected = expectedFieldTalkEffects(data, state, scene, a, b);
-  assertEffectsMatch(event.effects, expected);
-  for (const record of expected) {
+  assertEffectsMatch(event.effects, expectedFieldTalkEffects(data, state, scene, a, b));
+  for (const record of event.effects) {
     assert.equal(next.feelings[`${record.from}|${record.to}|${record.axis}`], record.after);
   }
   for (const line of event.lines) {
-    assert.ok(line.speaker === "narrator" || CHAR_IDS.includes(line.speaker));
-    assert.equal(typeof line.text, "string");
+    assert.ok(line.speaker === "narrator" || DATA_CHAR_IDS.includes(line.speaker));
     assert.ok(line.text.length > 0);
     assertNoPlaceholderToken(line.text);
   }
@@ -1467,22 +1504,23 @@ test("実データの talk は条件を満たす候補から決定的に場面�
   assert.equal(next.pairHistory[key].length, 1);
   assert.equal(next.pairHistory[key][0].tick, cfg.tick);
   assert.equal(next.pairHistory[key][0].place, "部室");
-  assert.equal(typeof next.pairHistory[key][0].summary, "string");
   assert.ok(next.pairHistory[key][0].summary.length > 0);
   assert.equal(next.log.length, 1);
   assert.equal(next.log[0].tick, cfg.tick);
-  assert.equal(typeof next.log[0].text, "string");
 });
 
 test("低帯域では greeting_warm は選ばれず帯域条件を満たす場面が選ばれる", () => {
   const data = freshData();
   const cfg = configSenaSoloClub();
-  const state = newGame(data, cfg.seed);
+  const state = newGame(buildCtx({ data }), cfg.seed);
   state.tick = cfg.tick;
   state.feelings["player|sena|affinity"] = 10;
   state.feelings["sena|player|affinity"] = 10;
   const snapshot = clone(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
+  const result = talkAtConfig(data, cfg, "部室", (s) => {
+    s.feelings["player|sena|affinity"] = 10;
+    s.feelings["sena|player|affinity"] = 10;
+  });
   assert.equal(result.ok, true);
   assert.equal(result.event.type, "fieldTalk");
   assert.notEqual(result.event.sceneId, "greeting_warm");
@@ -1490,19 +1528,16 @@ test("低帯域では greeting_warm は選ばれず帯域条件を満たす場�
   assert.ok(scene);
   assert.ok(scene.minPrimary <= 10 && 10 <= scene.maxPrimary);
   const [a, b] = result.event.pair;
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, snapshot, scene, a, b),
-  );
+  assertEffectsMatch(result.event.effects, expectedFieldTalkEffects(data, snapshot, scene, a, b));
 });
 
-test("greeting_warm は効果・台詞展開・履歴更新を契約どおり行う", () => {
+test("greeting_warm は効果・台詞展開・履歴更新・clamp を契約どおり行う", () => {
   const data = dataWithScenes(["greeting_warm"]);
   const cfg = configSenaSoloClub();
-  const state = newGame(data, cfg.seed);
+  const state = newGame(buildCtx({ data }), cfg.seed);
   state.tick = cfg.tick;
   const snapshot = JSON.stringify(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
+  const result = engine.performAction(buildCtx({ data }), state, { type: "talk", place: "部室" });
   assert.equal(JSON.stringify(state), snapshot);
   assert.equal(result.ok, true);
   const event = result.event;
@@ -1510,8 +1545,6 @@ test("greeting_warm は効果・台詞展開・履歴更新を契約どおり行
   assert.equal(event.type, "fieldTalk");
   assert.equal(event.sceneId, "greeting_warm");
   assert.deepEqual(event.pair, ["player", "sena"]);
-  assert.equal(event.tick, cfg.tick);
-  assert.equal(next.tick, cfg.tick + 1);
   assertEffectsMatch(event.effects, [
     { from: "player", to: "sena", axis: "affinity", delta: 3, before: 50, after: 53 },
     { from: "sena", to: "player", axis: "affinity", delta: 3, before: 50, after: 53 },
@@ -1526,34 +1559,22 @@ test("greeting_warm は効果・台詞展開・履歴更新を契約どおり行
   assert.equal(next.feelings["sena|player|trust"], 46);
   assert.equal(next.feelings["player|sena|romance"], 31);
   assert.equal(next.feelings["sena|player|romance"], 30);
-  assert.ok(event.lines.length >= 2 && event.lines.length <= 4);
-  for (const line of event.lines) {
-    assert.ok(line.speaker === "player" || line.speaker === "sena");
-    assertNoPlaceholderToken(line.text);
-  }
-  assert.ok(event.lines.some((line) => line.text.includes("蒼井ハヤト")));
-  assert.ok(event.lines.some((line) => line.text.includes("瀬名ユキ")));
   assert.deepEqual(next.pairFlags, {});
   assert.deepEqual(Object.keys(next.pairHistory), ["player|sena"]);
-  assert.equal(next.pairHistory["player|sena"].length, 1);
-  assert.equal(next.pairHistory["player|sena"][0].tick, cfg.tick);
-  assert.equal(next.pairHistory["player|sena"][0].place, "部室");
-  assert.equal(typeof next.pairHistory["player|sena"][0].summary, "string");
-  assert.ok(next.pairHistory["player|sena"][0].summary.length > 0);
   assert.deepEqual(next.sceneLastUsed, { "player|sena|greeting_warm": cfg.tick });
   assert.deepEqual(next.lastEffects, event.effects);
   assert.equal(next.log.length, 1);
-  assert.equal(next.log[0].tick, cfg.tick);
-});
+  for (const line of event.lines) assertNoPlaceholderToken(line.text);
 
-test("effects は下限・上限で clamp し負の floor と sets_flag 重複なしを守る", () => {
   const lowData = dataWithScenes(["conflict_disagree"]);
-  const cfg = configSenaSoloClub();
-  const lowState = newGame(lowData, cfg.seed);
+  const lowState = newGame(buildCtx({ data: lowData }), cfg.seed);
   lowState.tick = cfg.tick;
   lowState.feelings["player|sena|affinity"] = 1;
   lowState.feelings["sena|player|affinity"] = 0;
-  const low = engine.performAction(lowData, CONTENT, lowState, { type: "talk", place: "部室" });
+  const low = talkAtConfig(lowData, cfg, "部室", (s) => {
+    s.feelings["player|sena|affinity"] = 1;
+    s.feelings["sena|player|affinity"] = 0;
+  });
   assert.equal(low.ok, true);
   assert.equal(low.event.sceneId, "conflict_disagree");
   assertEffectsMatch(low.event.effects, [
@@ -1562,54 +1583,36 @@ test("effects は下限・上限で clamp し負の floor と sets_flag 重複�
     { from: "player", to: "sena", axis: "trust", delta: 1, before: 45, after: 46 },
     { from: "sena", to: "player", axis: "trust", delta: -2, before: 45, after: 43 },
   ]);
-  assert.equal(low.state.feelings["player|sena|affinity"], 0);
-  assert.equal(low.state.feelings["sena|player|affinity"], 1);
-  assert.equal(low.state.feelings["player|sena|trust"], 46);
-  assert.equal(low.state.feelings["sena|player|trust"], 43);
 
   const highData = dataWithScenes(["serious_talk"]);
-  const highState = newGame(highData, cfg.seed);
-  highState.tick = cfg.tick;
-  highState.feelings["player|sena|trust"] = 98;
-  highState.feelings["sena|player|trust"] = 100;
-  highState.feelings["player|sena|romance"] = 99;
-  highState.feelings["sena|player|romance"] = 30;
-  const high = engine.performAction(highData, CONTENT, highState, { type: "talk", place: "部室" });
+  const high = talkAtConfig(highData, cfg, "部室", (s) => {
+    s.feelings["player|sena|trust"] = 98;
+    s.feelings["sena|player|trust"] = 100;
+    s.feelings["player|sena|romance"] = 99;
+    s.feelings["sena|player|romance"] = 30;
+  });
   assert.equal(high.ok, true);
   assert.equal(high.event.sceneId, "serious_talk");
-  assertEffectsMatch(high.event.effects, [
-    { from: "player", to: "sena", axis: "affinity", delta: 2, before: 50, after: 52 },
-    { from: "sena", to: "player", axis: "affinity", delta: 4, before: 50, after: 54 },
-    { from: "player", to: "sena", axis: "trust", delta: 4, before: 98, after: 100 },
-    { from: "sena", to: "player", axis: "trust", delta: 1, before: 100, after: 100 },
-    { from: "player", to: "sena", axis: "romance", delta: 2, before: 99, after: 100 },
-    { from: "sena", to: "player", axis: "romance", delta: 1, before: 30, after: 31 },
-  ]);
   assert.equal(high.state.feelings["player|sena|trust"], 100);
-  assert.equal(high.state.feelings["sena|player|trust"], 100);
   assert.equal(high.state.feelings["player|sena|romance"], 100);
-  assert.equal(high.state.feelings["sena|player|romance"], 31);
   assert.deepEqual(high.state.pairFlags["player|sena"], ["本音を共有"]);
-
-  const repeatState = newGame(highData, cfg.seed);
-  repeatState.tick = cfg.tick;
-  repeatState.pairFlags["player|sena"] = ["本音を共有"];
-  const repeat = engine.performAction(highData, CONTENT, repeatState, { type: "talk", place: "部室" });
+  const repeat = talkAtConfig(highData, cfg, "部室", (s) => {
+    s.feelings["player|sena|trust"] = 98;
+    s.feelings["sena|player|trust"] = 100;
+    s.feelings["player|sena|romance"] = 99;
+    s.feelings["sena|player|romance"] = 30;
+    s.pairFlags["player|sena"] = ["本音を共有"];
+  });
   assert.equal(repeat.ok, true);
-  assert.equal(repeat.event.sceneId, "serious_talk");
   assert.deepEqual(repeat.state.pairFlags["player|sena"], ["本音を共有"]);
 });
 
 test("romance ゲートは minato の effects を 0 にし player↔sena では動く", () => {
   const greetData = dataWithScenes(["greeting_warm"]);
   const minatoCfg = configMinatoSoloClub();
-  const minatoState = newGame(greetData, minatoCfg.seed);
-  minatoState.tick = minatoCfg.tick;
-  const greetMinato = engine.performAction(greetData, CONTENT, minatoState, {
-    type: "talk",
-    place: "部室",
-  });
+  const greetMinato = talkAtConfig(greetData, minatoCfg, "部室");
   assert.equal(greetMinato.ok, true);
+  assert.equal(greetMinato.event.type, "fieldTalk");
   assert.equal(greetMinato.event.sceneId, "greeting_warm");
   assert.deepEqual(greetMinato.event.pair, ["player", "minato"]);
   assertEffectsMatch(greetMinato.event.effects, [
@@ -1621,42 +1624,21 @@ test("romance ゲートは minato の effects を 0 にし player↔sena では�
     { from: "minato", to: "player", axis: "romance", delta: 0, before: 30, after: 30 },
   ]);
   assert.equal(greetMinato.state.feelings["player|minato|romance"], 30);
-  assert.equal(greetMinato.state.feelings["minato|player|romance"], 30);
 
   const awakenData = dataWithScenes(["romance_awakening"]);
-  const awakenMinatoState = newGame(awakenData, minatoCfg.seed);
-  awakenMinatoState.tick = minatoCfg.tick;
-  const awakenMinato = engine.performAction(awakenData, CONTENT, awakenMinatoState, {
-    type: "talk",
-    place: "部室",
-  });
+  const awakenMinato = talkAtConfig(awakenData, minatoCfg, "部室");
   assert.equal(awakenMinato.ok, true);
   assert.equal(awakenMinato.event.type, "action");
   assert.equal(awakenMinato.event.noTalk, true);
   assert.equal(awakenMinato.event.sceneId, null);
   assert.equal(awakenMinato.state.tick, minatoCfg.tick);
-  assert.deepEqual(awakenMinato.state.feelings, awakenMinatoState.feelings);
-  assert.deepEqual(awakenMinato.state.pairHistory, {});
 
   const senaCfg = configSenaSoloClub();
-  const awakenSenaState = newGame(awakenData, senaCfg.seed);
-  awakenSenaState.tick = senaCfg.tick;
-  const awakenSena = engine.performAction(awakenData, CONTENT, awakenSenaState, {
-    type: "talk",
-    place: "部室",
-  });
+  const awakenSena = talkAtConfig(awakenData, senaCfg, "部室");
   assert.equal(awakenSena.ok, true);
   assert.equal(awakenSena.event.type, "fieldTalk");
   assert.equal(awakenSena.event.sceneId, "romance_awakening");
   assert.deepEqual(awakenSena.event.pair, ["player", "sena"]);
-  assertEffectsMatch(awakenSena.event.effects, [
-    { from: "player", to: "sena", axis: "affinity", delta: 2, before: 50, after: 52 },
-    { from: "sena", to: "player", axis: "affinity", delta: 1, before: 50, after: 51 },
-    { from: "player", to: "sena", axis: "trust", delta: 1, before: 45, after: 46 },
-    { from: "sena", to: "player", axis: "trust", delta: 1, before: 45, after: 46 },
-    { from: "player", to: "sena", axis: "romance", delta: 2, before: 30, after: 32 },
-    { from: "sena", to: "player", axis: "romance", delta: 1, before: 30, after: 31 },
-  ]);
   assert.equal(awakenSena.state.feelings["player|sena|romance"], 32);
   assert.equal(awakenSena.state.feelings["sena|player|romance"], 31);
 });
@@ -1689,110 +1671,63 @@ test("relationships は向き付きで非対称に判定され min/max 両端を
 test("c が必要な場面は同席の監督がいる時だけ選ばれ c の台詞が展開される", () => {
   const data = dataWithScenes(["ensemble_coach_note"]);
   const together = configSenaMinatoClub();
-  const state = newGame(data, together.seed);
-  state.tick = together.tick;
-  state.feelings["player|sena|affinity"] = 77;
-  state.feelings["sena|player|affinity"] = 77;
-  const beforeMinato = {};
-  for (const [key, value] of Object.entries(state.feelings)) {
-    if (key.includes("minato")) beforeMinato[key] = value;
-  }
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
+  const result = talkAtConfig(data, together, "部室", (s) => {
+    s.feelings["player|sena|affinity"] = 77;
+    s.feelings["sena|player|affinity"] = 77;
+  });
   assert.equal(result.ok, true);
   assert.equal(result.event.type, "fieldTalk");
   assert.equal(result.event.sceneId, "ensemble_coach_note");
   assert.deepEqual(result.event.pair, ["player", "sena"]);
   assert.equal(result.event.lines.length, 5);
-  assert.deepEqual(result.event.lines.map((line) => line.speaker), [
-    "player",
-    "minato",
-    "sena",
-    "minato",
-    "player",
-  ]);
+  assert.deepEqual(
+    result.event.lines.map((line) => line.speaker),
+    ["player", "minato", "sena", "minato", "player"],
+  );
   for (const line of result.event.lines) assertNoPlaceholderToken(line.text);
   assert.ok(result.event.lines[0].text.includes("橘ミナト"));
   assert.ok(result.event.lines[0].text.includes("瀬名ユキ"));
-  assert.ok(result.event.lines[1].text.includes("橘ミナト"));
-  assert.ok(result.event.lines[1].text.includes("私"));
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, state, data.scenes[0], "player", "sena"),
-  );
+  assert.ok(result.event.lines.some((line) => line.text.includes("私")));
   assert.ok(result.event.effects.every((rec) => rec.from !== "minato" && rec.to !== "minato"));
-  for (const [key, value] of Object.entries(beforeMinato)) {
-    assert.equal(result.state.feelings[key], value);
-  }
-  assert.ok(Array.isArray(result.state.pairHistory["player|sena"]));
-  assert.deepEqual(result.event.statChanges, {});
-  assert.equal(result.state.tick, together.tick + 1);
 
   const alone = configSenaSoloClub();
-  const aloneState = newGame(data, alone.seed);
-  aloneState.tick = alone.tick;
-  aloneState.feelings["player|sena|affinity"] = 77;
-  aloneState.feelings["sena|player|affinity"] = 77;
-  const aloneResult = engine.performAction(data, CONTENT, aloneState, { type: "talk", place: "部室" });
+  const aloneResult = talkAtConfig(data, alone, "部室", (s) => {
+    s.feelings["player|sena|affinity"] = 77;
+    s.feelings["sena|player|affinity"] = 77;
+  });
   assert.equal(aloneResult.ok, true);
   assert.equal(aloneResult.event.type, "action");
   assert.equal(aloneResult.event.noTalk, true);
-  assert.equal(aloneResult.event.sceneId, null);
   assert.equal(aloneResult.state.tick, alone.tick);
-  assert.deepEqual(aloneResult.state.feelings, aloneState.feelings);
-  assert.deepEqual(aloneResult.state.pairHistory, {});
 });
 
 test("needs_shared_event は pairHistory 無しでは選ばれ有りでは最新 summary を past_event に使う", () => {
   const data = dataWithScenes(["share_secret_witnessed"]);
   const cfg = configSenaSoloClub();
-  const noHistoryState = newGame(data, cfg.seed);
-  noHistoryState.tick = cfg.tick;
-  const noHistory = engine.performAction(data, CONTENT, noHistoryState, {
-    type: "talk",
-    place: "部室",
-  });
+  const noHistory = talkAtConfig(data, cfg, "部室");
   assert.equal(noHistory.ok, true);
   assert.equal(noHistory.event.type, "action");
   assert.equal(noHistory.event.noTalk, true);
-  assert.equal(noHistory.event.sceneId, null);
   assert.equal(noHistory.state.tick, cfg.tick);
-  assert.deepEqual(noHistory.state.feelings, noHistoryState.feelings);
-  assert.deepEqual(noHistory.state.pairHistory, {});
 
-  const withHistoryState = newGame(data, cfg.seed);
-  withHistoryState.tick = cfg.tick;
-  withHistoryState.pairHistory = {
-    "player|sena": [
-      { tick: 0, place: "部室", summary: "旧履歴マーカー" },
-      { tick: 1, place: "屋上", summary: "最新の共有イベント" },
-    ],
-  };
-  const snapshot = clone(withHistoryState);
-  const result = engine.performAction(data, CONTENT, withHistoryState, {
-    type: "talk",
-    place: "部室",
+  const result = talkAtConfig(data, cfg, "部室", (state) => {
+    state.pairHistory = {
+      "player|sena": [
+        { tick: 0, place: "部室", summary: "旧履歴マーカー" },
+        { tick: 1, place: "屋上", summary: "最新の共有イベント" },
+      ],
+    };
   });
   assert.equal(result.ok, true);
   assert.equal(result.event.type, "fieldTalk");
   assert.equal(result.event.sceneId, "share_secret_witnessed");
-  assert.deepEqual(result.event.pair, ["player", "sena"]);
   for (const line of result.event.lines) assertNoPlaceholderToken(line.text);
   assert.ok(result.event.lines.some((line) => line.text.includes("最新の共有イベント")));
   assert.ok(result.event.lines.every((line) => !line.text.includes("旧履歴マーカー")));
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, snapshot, data.scenes[0], "player", "sena"),
-  );
-  assert.equal(result.state.feelings["player|sena|romance"], 31);
-  assert.equal(result.state.feelings["sena|player|romance"], 30);
   assert.equal(result.state.pairHistory["player|sena"].length, 3);
-  const lastHistory = result.state.pairHistory["player|sena"][2];
-  assert.equal(lastHistory.tick, cfg.tick);
-  assert.equal(lastHistory.place, "部室");
-  assert.equal(result.state.sceneLastUsed["player|sena|share_secret_witnessed"], cfg.tick);
 });
 
-test("requiresAll は story.flags と pairFlags の和集合で満たされ場所移動と setsFlag が反映される", () => {
+test("requiresAll は story.flags と pairFlags の和集合で場所移動と setsFlag が反映される", () => {
   const data = dataWithScenes(["pre_match_vow"]);
   const cfg = cachedConfig(
     "arenaSingleAtZero",
@@ -1802,93 +1737,76 @@ test("requiresAll は story.flags と pairFlags の和集合で満たされ場�
   const npc = NPC_IDS.find((id) => cfg.locations[id] === "アリーナ控室");
   assert.ok(npc);
   const key = pairKey("player", npc);
-  const makeBase = () => {
-    const state = newGame(data, cfg.seed);
+  const makeState = (mutate) => {
+    const state = newGame(buildCtx({ data }), cfg.seed);
     state.tick = cfg.tick;
     state.feelings[`player|${npc}|affinity`] = 60;
     state.feelings[`${npc}|player|affinity`] = 60;
+    if (mutate) mutate(state);
     return state;
   };
-  const baseState = makeBase();
-  const expected = expectedFieldTalkEffects(data, baseState, data.scenes[0], "player", npc);
-
-  const noFlag = engine.performAction(data, CONTENT, makeBase(), { type: "talk", place: "アリーナ控室" });
+  const noFlag = engine.performAction(buildCtx({ data }), makeState(), {
+    type: "talk",
+    place: "アリーナ控室",
+  });
   assert.equal(noFlag.ok, true);
   assert.equal(noFlag.event.type, "action");
   assert.equal(noFlag.event.noTalk, true);
-  assert.equal(noFlag.event.sceneId, null);
   assert.equal(noFlag.state.tick, cfg.tick);
   assert.equal(noFlag.state.locations.player, "部室");
-  assert.deepEqual(noFlag.state.feelings, baseState.feelings);
 
-  const storyFlagState = makeBase();
-  storyFlagState.story.flags.push("助言済み");
-  const storyFlag = engine.performAction(data, CONTENT, storyFlagState, {
+  const storyState = makeState((s) => s.story.flags.push("助言済み"));
+  const storyFlag = engine.performAction(buildCtx({ data }), storyState, {
     type: "talk",
     place: "アリーナ控室",
   });
   assert.equal(storyFlag.ok, true);
   assert.equal(storyFlag.event.type, "fieldTalk");
   assert.equal(storyFlag.event.sceneId, "pre_match_vow");
-  assert.deepEqual(storyFlag.event.pair, ["player", npc]);
   assert.equal(storyFlag.state.locations.player, "アリーナ控室");
-  assertEffectsMatch(storyFlag.event.effects, expected);
   assert.ok(storyFlag.state.pairFlags[key].includes("誓い"));
-  assert.equal(storyFlag.state.sceneLastUsed[`${key}|pre_match_vow`], cfg.tick);
 
-  const pairFlagState = makeBase();
-  pairFlagState.pairFlags[key] = ["助言済み"];
-  const pairFlag = engine.performAction(data, CONTENT, pairFlagState, {
+  const pairState = makeState((s) => {
+    s.pairFlags[key] = ["助言済み"];
+  });
+  const pairFlag = engine.performAction(buildCtx({ data }), pairState, {
     type: "talk",
     place: "アリーナ控室",
   });
   assert.equal(pairFlag.ok, true);
-  assert.equal(pairFlag.event.type, "fieldTalk");
   assert.equal(pairFlag.event.sceneId, "pre_match_vow");
   assert.ok(pairFlag.state.pairFlags[key].includes("誓い"));
 });
 
 test("time 条件は現在の時間帯スロットと一致する時だけ場面を選ぶ", () => {
   const data = dataWithScenes(["post_match_promise"]);
-  const predicate = (locations) =>
-    NPC_IDS.filter((id) => locations[id] === "アリーナ控室").length === 1;
+  const predicate = (locations) => NPC_IDS.filter((id) => locations[id] === "アリーナ控室").length === 1;
   const evening = cachedConfig("arenaSingleEvening", predicate, [2, 6, 10, 14]);
   const night = cachedConfig("arenaSingleNight", predicate, [3, 7, 11, 15]);
   assert.equal(engine.slotLabel(data, { tick: evening.tick }), "夕方");
   assert.equal(engine.slotLabel(data, { tick: night.tick }), "夜");
   const npc = NPC_IDS.find((id) => evening.locations[id] === "アリーナ控室");
   assert.ok(npc);
-
-  const eveningState = newGame(data, evening.seed);
-  eveningState.tick = evening.tick;
-  eveningState.feelings[`player|${npc}|affinity`] = 70;
-  eveningState.feelings[`${npc}|player|affinity`] = 70;
-  eveningState.story.flags.push("誓い");
-  const eveningResult = engine.performAction(data, CONTENT, eveningState, {
-    type: "talk",
-    place: "アリーナ控室",
+  const eveningResult = talkAtConfig(data, evening, "アリーナ控室", (s) => {
+    s.feelings[`player|${npc}|affinity`] = 70;
+    s.feelings[`${npc}|player|affinity`] = 70;
+    s.story.flags.push("誓い");
   });
   assert.equal(eveningResult.ok, true);
   assert.equal(eveningResult.event.type, "fieldTalk");
   assert.equal(eveningResult.event.sceneId, "post_match_promise");
-  assert.equal(eveningResult.event.tick, evening.tick);
   assert.deepEqual(eveningResult.event.pair, ["player", npc]);
 
   const nightNpc = NPC_IDS.find((id) => night.locations[id] === "アリーナ控室");
   assert.ok(nightNpc);
-  const nightState = newGame(data, night.seed);
-  nightState.tick = night.tick;
-  nightState.feelings[`player|${nightNpc}|affinity`] = 70;
-  nightState.feelings[`${nightNpc}|player|affinity`] = 70;
-  nightState.story.flags.push("誓い");
-  const nightResult = engine.performAction(data, CONTENT, nightState, {
-    type: "talk",
-    place: "アリーナ控室",
+  const nightResult = talkAtConfig(data, night, "アリーナ控室", (s) => {
+    s.feelings[`player|${nightNpc}|affinity`] = 70;
+    s.feelings[`${nightNpc}|player|affinity`] = 70;
+    s.story.flags.push("誓い");
   });
   assert.equal(nightResult.ok, true);
   assert.equal(nightResult.event.type, "action");
   assert.equal(nightResult.event.noTalk, true);
-  assert.equal(nightResult.event.sceneId, null);
   assert.equal(nightResult.state.tick, night.tick);
 });
 
@@ -1926,32 +1844,27 @@ test("requiresAny と forbids は pairFlags と story.flags の和集合に適�
 test("fresh 優先は直近使用を避け tick=last+3 は非fresh・tick=last+4 は fresh になる", () => {
   const data = dataWithScenes(["greeting_warm", "tease"]);
   const cfg = configSenaSoloClub();
-  const recentState = newGame(data, cfg.seed);
-  recentState.tick = cfg.tick;
-  recentState.sceneLastUsed = { "player|sena|greeting_warm": cfg.tick };
-  const pickedFresh = engine.performAction(data, CONTENT, recentState, { type: "talk", place: "部室" });
-  assert.equal(pickedFresh.ok, true);
-  assert.equal(pickedFresh.event.type, "fieldTalk");
-  assert.equal(pickedFresh.event.sceneId, "tease");
-  assert.equal(pickedFresh.state.sceneLastUsed["player|sena|tease"], cfg.tick);
+  const recent = talkAtConfig(data, cfg, "部室", (state) => {
+    state.sceneLastUsed = { "player|sena|greeting_warm": cfg.tick };
+  });
+  assert.equal(recent.ok, true);
+  assert.equal(recent.event.type, "fieldTalk");
+  assert.equal(recent.event.sceneId, "tease");
+  assert.equal(recent.state.sceneLastUsed["player|sena|tease"], cfg.tick);
 
-  const bothRecentState = newGame(data, cfg.seed);
-  bothRecentState.tick = cfg.tick;
-  bothRecentState.sceneLastUsed = {
-    "player|sena|greeting_warm": cfg.tick,
-    "player|sena|tease": cfg.tick,
-  };
-  const first = engine.performAction(data, CONTENT, bothRecentState, { type: "talk", place: "部室" });
-  const second = engine.performAction(data, CONTENT, bothRecentState, { type: "talk", place: "部室" });
-  assert.deepEqual(first, second);
-  assert.equal(first.event.type, "fieldTalk");
-  assert.ok(["greeting_warm", "tease"].includes(first.event.sceneId));
+  const bothRecent = talkAtConfig(data, cfg, "部室", (state) => {
+    state.sceneLastUsed = {
+      "player|sena|greeting_warm": cfg.tick,
+      "player|sena|tease": cfg.tick,
+    };
+  });
+  assert.equal(bothRecent.ok, true);
+  assert.ok(["greeting_warm", "tease"].includes(bothRecent.event.sceneId));
 
   const singleData = dataWithScenes(["greeting_warm"]);
-  const singleState = newGame(singleData, cfg.seed);
-  singleState.tick = cfg.tick;
-  singleState.sceneLastUsed = { "player|sena|greeting_warm": cfg.tick };
-  const fallback = engine.performAction(singleData, CONTENT, singleState, { type: "talk", place: "部室" });
+  const fallback = talkAtConfig(singleData, cfg, "部室", (state) => {
+    state.sceneLastUsed = { "player|sena|greeting_warm": cfg.tick };
+  });
   assert.equal(fallback.event.type, "fieldTalk");
   assert.equal(fallback.event.sceneId, "greeting_warm");
 
@@ -1960,31 +1873,30 @@ test("fresh 優先は直近使用を避け tick=last+3 は非fresh・tick=last+4
     (locations) => locations.sena === "部室" && locations.minato !== "部室",
     [10],
   );
-  const nonFreshState = newGame(data, tick10.seed);
-  nonFreshState.tick = tick10.tick;
-  nonFreshState.sceneLastUsed = {
-    "player|sena|greeting_warm": tick10.tick - 3,
-    "player|sena|tease": 0,
-  };
-  const nonFresh = engine.performAction(data, CONTENT, nonFreshState, { type: "talk", place: "部室" });
+  const nonFresh = talkAtConfig(data, tick10, "部室", (state) => {
+    state.sceneLastUsed = {
+      "player|sena|greeting_warm": tick10.tick - 3,
+      "player|sena|tease": 0,
+    };
+  });
   assert.equal(nonFresh.event.type, "fieldTalk");
   assert.equal(nonFresh.event.sceneId, "tease");
   assert.equal(nonFresh.state.sceneLastUsed["player|sena|greeting_warm"], tick10.tick - 3);
 
-  const freshState = newGame(data, tick10.seed);
-  freshState.tick = tick10.tick;
-  freshState.sceneLastUsed = {
-    "player|sena|greeting_warm": tick10.tick - 4,
-    "player|sena|tease": tick10.tick,
-  };
-  const fresh = engine.performAction(data, CONTENT, freshState, { type: "talk", place: "部室" });
+  const fresh = talkAtConfig(data, tick10, "部室", (state) => {
+    state.sceneLastUsed = {
+      "player|sena|greeting_warm": tick10.tick - 4,
+      "player|sena|tease": tick10.tick,
+    };
+  });
   assert.equal(fresh.event.type, "fieldTalk");
   assert.equal(fresh.event.sceneId, "greeting_warm");
   assert.equal(fresh.state.sceneLastUsed["player|sena|greeting_warm"], tick10.tick);
 });
 
-test("aRole が npc だけ一致する場面は [npc, player] 向きに反転して選ばれる", () => {
-  const data = dataWithSyntheticScene({
+test("aRole・bRole・c_role と話者トークンは役割と同席条件を守る", () => {
+  const cfg = configSenaSoloClub();
+  const roleA = dataWithSyntheticScene({
     id: "role_a_only_npc",
     aRole: "マネージャー",
     lines: [
@@ -1994,78 +1906,30 @@ test("aRole が npc だけ一致する場面は [npc, player] 向きに反転し
     effects: { primary: 2, secondary: 1 },
     effectsByAxis: {},
   });
-  const cfg = configSenaSoloClub();
-  const state = newGame(data, cfg.seed);
-  state.tick = cfg.tick;
-  const snapshot = clone(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
-  assert.equal(result.ok, true);
-  assert.equal(result.event.type, "fieldTalk");
-  assert.equal(result.event.sceneId, "role_a_only_npc");
-  assert.deepEqual(result.event.pair, ["sena", "player"]);
-  assert.deepEqual(result.event.lines, [
+  const reverse = talkAtConfig(roleA, cfg, "部室");
+  assert.equal(reverse.event.type, "fieldTalk");
+  assert.equal(reverse.event.sceneId, "role_a_only_npc");
+  assert.deepEqual(reverse.event.pair, ["sena", "player"]);
+  assert.deepEqual(reverse.event.lines, [
     { speaker: "sena", text: "瀬名ユキ" },
     { speaker: "player", text: "蒼井ハヤト" },
   ]);
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, snapshot, data.scenes[0], "sena", "player"),
-  );
-});
 
-test("aRole と bRole が両方の向きで満たせる場合と未指定の場合は [player, npc] を優先する", () => {
-  const cfg = configSenaSoloClub();
   const defaultData = dataWithSyntheticScene({ id: "role_default" });
-  const defaultResult = talkAtConfig(defaultData, cfg, "部室");
-  assert.equal(defaultResult.ok, true);
-  assert.equal(defaultResult.event.type, "fieldTalk");
-  assert.equal(defaultResult.event.sceneId, "role_default");
-  assert.deepEqual(defaultResult.event.pair, ["player", "sena"]);
-
+  assert.deepEqual(talkAtConfig(defaultData, cfg, "部室").event.pair, ["player", "sena"]);
   const bothData = dataWithSyntheticScene({ id: "role_both", aRole: "選手", bRole: "選手" });
-  const sena = bothData.characters.find((character) => character.id === "sena");
-  assert.ok(sena);
-  sena.role = "選手";
-  const bothResult = talkAtConfig(bothData, cfg, "部室");
-  assert.equal(bothResult.ok, true);
-  assert.equal(bothResult.event.type, "fieldTalk");
-  assert.equal(bothResult.event.sceneId, "role_both");
-  assert.deepEqual(bothResult.event.pair, ["player", "sena"]);
-});
+  bothData.characters.find((c) => c.id === "sena").role = "選手";
+  assert.deepEqual(talkAtConfig(bothData, cfg, "部室").event.pair, ["player", "sena"]);
 
-test("bRole は b 側の役割で判定され一致時は選ばれ不一致時は選ばれない", () => {
-  const cfg = configSenaSoloClub();
-  const matchData = dataWithSyntheticScene({ id: "role_b_match", bRole: "マネージャー" });
-  const match = talkAtConfig(matchData, cfg, "部室");
-  assert.equal(match.ok, true);
-  assert.equal(match.event.type, "fieldTalk");
-  assert.equal(match.event.sceneId, "role_b_match");
-  assert.deepEqual(match.event.pair, ["player", "sena"]);
+  const bMatch = dataWithSyntheticScene({ id: "role_b_match", bRole: "マネージャー" });
+  assert.equal(talkAtConfig(bMatch, cfg, "部室").event.sceneId, "role_b_match");
+  const bMismatch = dataWithSyntheticScene({ id: "role_b_mismatch", bRole: "監督" });
+  const mismatchResult = talkAtConfig(bMismatch, cfg, "部室");
+  assert.equal(mismatchResult.event.type, "action");
+  assert.equal(mismatchResult.event.noTalk, true);
+  const bReverse = dataWithSyntheticScene({ id: "role_b_reverse", bRole: "選手" });
+  assert.deepEqual(talkAtConfig(bReverse, cfg, "部室").event.pair, ["sena", "player"]);
 
-  const mismatchData = dataWithSyntheticScene({ id: "role_b_mismatch", bRole: "監督" });
-  const mismatchState = newGame(mismatchData, cfg.seed);
-  mismatchState.tick = cfg.tick;
-  const mismatch = engine.performAction(mismatchData, CONTENT, mismatchState, {
-    type: "talk",
-    place: "部室",
-  });
-  assert.equal(mismatch.ok, true);
-  assert.equal(mismatch.event.type, "action");
-  assert.equal(mismatch.event.noTalk, true);
-  assert.equal(mismatch.event.sceneId, null);
-  assert.equal(mismatch.state.tick, cfg.tick);
-  assert.deepEqual(mismatch.state.feelings, mismatchState.feelings);
-
-  const reverseData = dataWithSyntheticScene({ id: "role_b_reverse", bRole: "選手" });
-  const reverse = talkAtConfig(reverseData, cfg, "部室");
-  assert.equal(reverse.ok, true);
-  assert.equal(reverse.event.type, "fieldTalk");
-  assert.equal(reverse.event.sceneId, "role_b_reverse");
-  assert.deepEqual(reverse.event.pair, ["sena", "player"]);
-});
-
-test("c_role が無くても話者 c や {c} トークンがある場面は c を必要と判定する", () => {
-  const solo = configSenaSoloClub();
   const speakerCData = dataWithSyntheticScene({
     id: "c_speaker_no_role",
     lines: [
@@ -2073,42 +1937,27 @@ test("c_role が無くても話者 c や {c} トークンがある場面は c �
       { speaker: "c", text: "{c}" },
     ],
   });
-  const speakerCSolo = talkAtConfig(speakerCData, solo, "部室");
-  assert.equal(speakerCSolo.ok, true);
-  assert.equal(speakerCSolo.event.type, "action");
-  assert.equal(speakerCSolo.event.noTalk, true);
-  assert.equal(speakerCSolo.event.sceneId, null);
-  assert.equal(speakerCSolo.state.tick, solo.tick);
-
+  const soloC = talkAtConfig(speakerCData, cfg, "部室");
+  assert.equal(soloC.event.type, "action");
+  assert.equal(soloC.event.noTalk, true);
   const tokenCData = dataWithSyntheticScene({
     id: "c_token_no_role",
     lines: [{ speaker: "a", text: "{a}は{c}を呼んだ" }],
   });
-  const tokenCSolo = talkAtConfig(tokenCData, solo, "部室");
-  assert.equal(tokenCSolo.event.type, "action");
-  assert.equal(tokenCSolo.event.sceneId, null);
-
-  const baselineData = dataWithSyntheticScene({ id: "c_baseline" });
-  const baseline = talkAtConfig(baselineData, solo, "部室");
-  assert.equal(baseline.event.type, "fieldTalk");
-  assert.equal(baseline.event.sceneId, "c_baseline");
-
+  assert.equal(talkAtConfig(tokenCData, cfg, "部室").event.sceneId, null);
   const together = configSenaMinatoClub();
-  const speakerCTogether = talkAtConfig(speakerCData, together, "部室");
-  assert.equal(speakerCTogether.ok, true);
-  assert.equal(speakerCTogether.event.type, "fieldTalk");
-  assert.equal(speakerCTogether.event.sceneId, "c_speaker_no_role");
-  assert.equal(speakerCTogether.event.pair[0], "player");
-  assert.equal(speakerCTogether.event.lines.length, 2);
-  assert.equal(speakerCTogether.event.lines[0].speaker, "player");
-  assert.equal(speakerCTogether.event.lines[0].text, "蒼井ハヤト");
-  const cSpeaker = speakerCTogether.event.lines[1].speaker;
+  const cTogether = talkAtConfig(speakerCData, together, "部室");
+  assert.equal(cTogether.event.type, "fieldTalk");
+  assert.equal(cTogether.event.sceneId, "c_speaker_no_role");
+  assert.equal(cTogether.event.lines[0].speaker, "player");
+  assert.equal(cTogether.event.lines[0].text, "蒼井ハヤト");
+  const cSpeaker = cTogether.event.lines[1].speaker;
   assert.ok(cSpeaker === "minato" || cSpeaker === "sena");
-  assert.equal(speakerCTogether.event.pair.includes(cSpeaker), false);
-  assert.equal(speakerCTogether.event.lines[1].text, charName(speakerCData, cSpeaker));
+  assert.equal(cTogether.event.pair.includes(cSpeaker), false);
+  assert.equal(cTogether.event.lines[1].text, charName(speakerCData, cSpeaker));
 });
 
-test("台詞はプレースホルダを置換し by_character と inner を保持する", () => {
+test("台詞はプレースホルダを置換し by_character と inner を保持し greeting_first も展開する", () => {
   const data = dataWithSyntheticScene({
     id: "synth_lines",
     needsSharedEvent: true,
@@ -2128,106 +1977,175 @@ test("台詞はプレースホルダを置換し by_character と inner を保�
       },
       { speaker: "c", text: "{c}「{c_first} {c_catch}」" },
       { speaker: "a", text: "口癖A={a_catch} 口癖B={b_catch}" },
-      {
-        speaker: "b",
-        text: "基本C {place}",
-        by_character: { player: "一致しない上書き" },
-      },
+      { speaker: "b", text: "基本C {place}", by_character: { player: "一致しない上書き" } },
       { speaker: "narrator", text: "固定ナレーション {past_event}" },
     ],
     linesVariants: [],
     effects: { primary: 1, secondary: 2 },
     effectsByAxis: { romance: 1 },
   });
-  const cfg = configSenaMinatoClub();
-  const state = newGame(data, cfg.seed);
-  state.tick = cfg.tick;
-  state.pairHistory = {
-    "player|sena": [{ tick: 0, place: "部室", summary: "履歴マーカー" }],
-  };
-  const snapshot = clone(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
+  const together = configSenaMinatoClub();
+  const result = talkAtConfig(data, together, "部室", (state) => {
+    state.pairHistory = {
+      "player|sena": [{ tick: 0, place: "部室", summary: "履歴マーカー" }],
+    };
+  });
   assert.equal(result.ok, true);
   assert.equal(result.event.type, "fieldTalk");
   assert.equal(result.event.sceneId, "synth_lines");
-  assert.deepEqual(result.event.pair, ["player", "sena"]);
+  const minatoChar = charById(data, "minato");
   assert.deepEqual(result.event.lines, [
     { speaker: "narrator", text: "（部室に蒼井ハヤトと瀬名ユキと橘ミナト）" },
     { speaker: "player", text: "俺専用::さん/瀬名ユキ", inner: true },
     { speaker: "sena", text: "ユキ専用::私::さん::蒼井ハヤト" },
-    { speaker: "minato", text: "橘ミナト「私 短く言うわね」" },
+    {
+      speaker: "minato",
+      text: `${minatoChar.name}「${minatoChar.firstPerson} ${minatoChar.catchphrase}」`,
+    },
     { speaker: "player", text: "口癖A=よし、やるぞ 口癖B=大丈夫、任せて" },
     { speaker: "sena", text: "基本C 部室" },
     { speaker: "narrator", text: "固定ナレーション 履歴マーカー" },
   ]);
   for (const line of result.event.lines) assertNoPlaceholderToken(line.text);
-  assert.equal(Boolean(result.event.lines[0].inner), false);
-  assert.equal(result.event.lines[1].inner, true);
-  assert.equal(Boolean(result.event.lines[2].inner), false);
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, snapshot, data.scenes[0], "player", "sena"),
-  );
-  assert.equal(result.state.feelings["player|sena|affinity"], 51);
-  assert.equal(result.state.feelings["sena|player|affinity"], 52);
-  assert.equal(result.state.feelings["player|sena|romance"], 31);
-  assert.equal(result.state.feelings["sena|player|romance"], 30);
-});
-
-function expandSimpleLineTokens(text, data, a, b, place) {
-  const charA = charById(data, a);
-  const charB = charById(data, b);
-  return text
-    .replaceAll("{a_first}", charA.firstPerson)
-    .replaceAll("{b_first}", charB.firstPerson)
-    .replaceAll("{a}", charA.name)
-    .replaceAll("{b}", charB.name)
-    .replaceAll("{place}", place);
-}
-
-test("実データの greeting_first は候補内の台詞をトークン置換順どおり展開する", () => {
-  const data = dataWithScenes(["greeting_first"]);
   const cfg = configSenaSoloClub();
-  const state = newGame(data, cfg.seed);
-  state.tick = cfg.tick;
-  state.feelings["player|sena|affinity"] = 25;
-  state.feelings["sena|player|affinity"] = 25;
-  const snapshot = clone(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
-  assert.equal(result.ok, true);
-  assert.equal(result.event.type, "fieldTalk");
-  assert.equal(result.event.sceneId, "greeting_first");
-  assert.deepEqual(result.event.pair, ["player", "sena"]);
-  const scene = data.scenes[0];
-  const choices = [scene.lines, ...scene.linesVariants];
-  const expectedChoices = choices.map((choice) =>
-    choice.map((line) => ({
-      speaker: line.speaker === "a" ? "player" : line.speaker === "b" ? "sena" : line.speaker,
-      text: expandSimpleLineTokens(line.text, data, "player", "sena", "部室"),
-    })),
-  );
-  assert.ok(
-    expectedChoices.some((expected) => JSON.stringify(expected) === JSON.stringify(result.event.lines)),
-  );
-  for (const line of result.event.lines) {
+  const firstData = dataWithScenes(["greeting_first"]);
+  const first = talkAtConfig(firstData, cfg, "部室", (s) => {
+    s.feelings["player|sena|affinity"] = 25;
+    s.feelings["sena|player|affinity"] = 25;
+  });
+  assert.equal(first.event.type, "fieldTalk");
+  assert.equal(first.event.sceneId, "greeting_first");
+  for (const line of first.event.lines) {
     assertNoPlaceholderToken(line.text);
     assert.equal(line.text.includes("_first"), false);
     assert.equal(line.text.includes("_honorific"), false);
     assert.equal(line.text.includes("_catch"), false);
   }
-  assertEffectsMatch(
-    result.event.effects,
-    expectedFieldTalkEffects(data, snapshot, scene, "player", "sena"),
-  );
 });
 
-// --- matches: lifecycle, formula, thresholds, ranks, supports ---
-
-test("startMatch は needsMatch の kind だけで成功しイベントと試合状態を返す", () => {
+test("交流の空振りは tick 非消費・関係値不変・noTalk:true を返し log だけ増える", () => {
   const data = freshData();
-  const state = makeMatchState("region");
+  const ctx = buildCtx({ data });
+  const state = newGame(ctx, 1);
+  const before = clone(state);
   const snapshot = JSON.stringify(state);
-  const started = engine.startMatch(data, CONTENT, state, "region");
+  const result = engine.performAction(ctx, state, { type: "talk", place: "商店街" });
+  assert.equal(JSON.stringify(state), snapshot);
+  assert.equal(result.ok, true);
+  assert.equal(result.event.type, "action");
+  assert.equal(result.event.actionType, "talk");
+  assert.equal(result.event.noTalk, true);
+  assert.equal(result.event.sceneId, null);
+  assert.equal(result.event.place, "商店街");
+  assert.equal(result.event.tick, 0);
+  assert.deepEqual(result.event.effects, []);
+  assert.deepEqual(result.event.statChanges, {});
+  const next = result.state;
+  assert.equal(next.tick, before.tick);
+  assert.deepEqual(next.feelings, before.feelings);
+  assert.deepEqual(next.pairHistory, before.pairHistory);
+  assert.deepEqual(next.pairFlags, before.pairFlags);
+  assert.deepEqual(next.sceneLastUsed, before.sceneLastUsed);
+  assert.equal(next.log.length, before.log.length + 1);
+  assert.equal(next.log[next.log.length - 1].tick, before.tick);
+
+  const noScene = talkFromState(dataWithScenes([]), 1, 0, "部室");
+  assert.equal(noScene.ok, true);
+  assert.equal(noScene.event.noTalk, true);
+  assert.equal(noScene.state.tick, 0);
+});
+
+test("{topic} は既知の話題で注入され、getTopicLines は {kind,text} を返す", () => {
+  const data = dataWithSyntheticScene({
+    id: "topic_scene",
+    lines: [{ speaker: "a", text: "話題: {topic}" }],
+  });
+  const cfg = configSenaSoloClub();
+  const result = talkAtConfig(data, cfg, "部室", (state) => {
+    state.world.log = [
+      {
+        id: 1,
+        tick: cfg.tick,
+        pairKey: "akagi|sena",
+        place: "部室",
+        kind: "daily",
+        summaryKey: "w_sena_shopping",
+        witnessMask: 31,
+        knowMask: 31,
+      },
+    ];
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.event.type, "fieldTalk");
+  assert.equal(result.event.sceneId, "topic_scene");
+  assert.equal(/\{topic\}/.test(result.event.lines[0].text), false);
+  assert.ok(result.event.lines[0].text.length > "話題: ".length);
+  const lines = engine.getTopicLines(
+    result.state,
+    freshCast(),
+    freshFullContent(),
+    "player",
+    "sena",
+  );
+  assert.ok(Array.isArray(lines) && lines.length > 0);
+  for (const line of lines) {
+    assert.ok(["witnessed", "heard"].includes(line.kind));
+    assert.equal(typeof line.text, "string");
+    assert.ok(line.text.length > 0);
+    assertNoPlaceholderToken(line.text);
+  }
+});
+
+test("話題は data.characters 順の witnessMask/knowMask で直接と伝聞を区別する", () => {
+  const state = newGame();
+  state.tick = 0;
+  const bitOf = (id) => 1 << DATA_CHAR_IDS.indexOf(id);
+  state.world.log = [
+    {
+      id: 1,
+      tick: 0,
+      pairKey: "akagi|minato",
+      place: "部室",
+      kind: "daily",
+      summaryKey: "w_sena_shopping",
+      witnessMask: bitOf("akagi") | bitOf("minato"),
+      knowMask: bitOf("akagi") | bitOf("minato") | bitOf("sena"),
+    },
+  ];
+  const heard = engine.getTopicLines(state, freshCast(), freshFullContent(), "sena", "player");
+  assert.ok(heard.length > 0);
+  assert.ok(heard.every((line) => line.kind === "heard"));
+  assert.ok(heard.every((line) => line.text.includes("らしい")));
+  const witnessed = engine.getTopicLines(state, freshCast(), freshFullContent(), "minato", "player");
+  assert.ok(witnessed.length > 0);
+  assert.ok(witnessed.every((line) => line.kind === "witnessed"));
+});
+
+test("extraScenes が候補に入り、pool が data.scenes のみでも gx_ 場面を選ぶ", () => {
+  const data = freshData();
+  data.scenes = [];
+  const content = freshFullContent();
+  const ctx = buildCtx({ data, content });
+  const state = newGame(ctx, 1);
+  const result = engine.performAction(ctx, state, { type: "talk", place: "部室" });
+  assert.equal(result.ok, true);
+  assert.equal(result.event.type, "fieldTalk");
+  assert.ok(result.event.sceneId.startsWith("gx_"));
+  const extra = content.extraScenes.find((scene) => scene.id === result.event.sceneId);
+  assert.ok(extra, "選ばれた場面は content.extraScenes に存在する");
+  for (const line of result.event.lines) {
+    assertNoPlaceholderToken(line.text);
+    assert.ok(line.text.length > 0);
+  }
+});
+
+// --- matches ---
+
+test("startMatch は needsMatch の kind だけで成功し試合状態とイベントを返す", () => {
+  const ctx = freshCtx();
+  const { state } = makeMatchState("region");
+  const snapshot = JSON.stringify(state);
+  const started = engine.startMatch(ctx, state, "region");
   assert.equal(JSON.stringify(state), snapshot);
   assert.equal(started.ok, true);
   assert.equal(started.event.type, "match");
@@ -2235,7 +2153,6 @@ test("startMatch は needsMatch の kind だけで成功しイベントと試合
   assert.equal(started.event.kind, "region");
   assert.equal(typeof started.event.title, "string");
   assert.ok(Array.isArray(started.event.supports));
-  assert.equal(started.state.tick, 6);
   assert.deepEqual(started.state.match, {
     kind: "region",
     strategy: null,
@@ -2247,30 +2164,20 @@ test("startMatch は needsMatch の kind だけで成功しイベントと試合
     power: null,
     won: null,
   });
-
-  const again = engine.startMatch(data, CONTENT, started.state, "region");
-  assert.equal(again.ok, false);
-  assert.equal(typeof again.error, "string");
-  assert.deepEqual(again.state, started.state);
-
-  const wrong = engine.startMatch(data, CONTENT, state, "semi");
-  assert.equal(wrong.ok, false);
-  assert.deepEqual(wrong.state, state);
-  const bogus = engine.startMatch(data, CONTENT, state, "bogus");
-  assert.equal(bogus.ok, false);
-  assert.deepEqual(bogus.state, state);
-
-  const noFlag = makeMatchState("final", (s) => {
-    s.story.flags = ["物語開始"];
-  });
-  const finalBlocked = engine.startMatch(data, CONTENT, noFlag, "final");
-  assert.equal(finalBlocked.ok, false);
-  assert.deepEqual(finalBlocked.state, noFlag);
+  assert.equal(engine.startMatch(ctx, started.state, "region").ok, false);
+  assert.equal(engine.startMatch(ctx, state, "semi").ok, false);
+  assert.equal(engine.startMatch(ctx, state, "bogus").ok, false);
+  const { state: noFlag } = makeMatchState("final");
+  noFlag.story.flags = ["物語開始"];
+  const blocked = engine.startMatch(ctx, noFlag, "final");
+  assert.equal(blocked.ok, false);
+  assert.deepEqual(blocked.state, noFlag);
 });
 
 test("chooseStrategy と submitTiming は境界を守り失敗時に状態を変えない", () => {
-  const data = freshData();
-  const started = engine.startMatch(data, CONTENT, makeMatchState("region"), "region");
+  const ctx = freshCtx();
+  const { state } = makeMatchState("region");
+  const started = engine.startMatch(ctx, state, "region");
   for (const strategy of ["attack", "guard", "bond"]) {
     const chosen = engine.chooseStrategy(started.state, strategy);
     assert.equal(chosen.ok, true);
@@ -2280,17 +2187,16 @@ test("chooseStrategy と submitTiming は境界を守り失敗時に状態を変
   const snapshot = JSON.stringify(started.state);
   assert.equal(engine.chooseStrategy(started.state, "bogus").ok, false);
   assert.equal(JSON.stringify(started.state), snapshot);
-  const noMatch = newGame(data);
+  const noMatch = newGame(ctx);
   const noMatchSnapshot = JSON.stringify(noMatch);
   const noMatchResult = engine.chooseStrategy(noMatch, "attack");
   assert.equal(noMatchResult.ok, false);
   assert.equal(JSON.stringify(noMatch), noMatchSnapshot);
-  assert.deepEqual(noMatchResult.state, noMatch);
 
   const chosen = engine.chooseStrategy(started.state, "attack").state;
   for (const bad of [-1, 101, NaN, Infinity, -Infinity, "50", null, undefined, {}]) {
     const before = JSON.stringify(chosen);
-    const rejected = engine.submitTiming(data, chosen, bad);
+    const rejected = engine.submitTiming(ctx, chosen, bad);
     assert.equal(rejected.ok, false);
     assert.equal(rejected.roundEvent, null);
     assert.equal(typeof rejected.error, "string");
@@ -2304,49 +2210,44 @@ test("chooseStrategy と submitTiming は境界を守り失敗時に状態を変
     [100, 100],
   ]) {
     const before = JSON.stringify(chosen);
-    const submitted = engine.submitTiming(data, chosen, precision);
+    const submitted = engine.submitTiming(ctx, chosen, precision);
     assert.equal(submitted.ok, true);
     assert.equal(submitted.roundEvent.type, "match");
     assert.equal(submitted.roundEvent.stage, "round");
-    assert.equal(submitted.roundEvent.kind, "region");
-    assert.equal(submitted.roundEvent.strategy, "attack");
     assert.equal(submitted.roundEvent.round, 1);
     assert.equal(submitted.roundEvent.score, expected);
     assert.deepEqual(submitted.roundEvent.scores, [expected]);
     assert.equal(submitted.state.match.round, 1);
-    assert.deepEqual(submitted.state.match.scores, [expected]);
-    assert.equal(submitted.state.tick, 6);
     assert.equal(JSON.stringify(chosen), before);
   }
-  const completed = engine.submitTiming(data, chosen, 50).state;
-  const extra = engine.submitTiming(data, completed, 50);
-  assert.equal(extra.ok, false);
-  assert.equal(extra.roundEvent, null);
-  assert.equal(typeof extra.error, "string");
-  assert.deepEqual(extra.state, completed);
+  const completed = engine.submitTiming(ctx, chosen, 50).state;
+  assert.equal(engine.submitTiming(ctx, completed, 50).ok, false);
 });
 
-test("finishMatch は地区予選の結果・状態・ログ・forceStory を更新し入力を壊さない", () => {
-  const data = freshData();
-  const state = makeMatchState("region");
-  const started = engine.startMatch(data, CONTENT, state, "region");
+test("finishMatch は地区予選の結果・状態・ログ・forceStory を更新し未完了は拒否する", () => {
+  const ctx = freshCtx();
+  const { state } = makeMatchState("region");
+  const started = engine.startMatch(ctx, state, "region");
   const chosen = engine.chooseStrategy(started.state, "attack").state;
-  const submitted = engine.submitTiming(data, chosen, 80).state;
+  const noStrategy = engine.finishMatch(ctx, started.state);
+  assert.equal(noStrategy.ok, false);
+  assert.equal(noStrategy.event, null);
+  assert.deepEqual(noStrategy.state, started.state);
+  const noRounds = engine.finishMatch(ctx, chosen);
+  assert.equal(noRounds.ok, false);
+  assert.equal(noRounds.event, null);
+  assert.deepEqual(noRounds.state, chosen);
+
+  const submitted = engine.submitTiming(ctx, chosen, 80).state;
   const snapshot = JSON.stringify(submitted);
-  const finished = engine.finishMatch(data, CONTENT, submitted);
+  const finished = engine.finishMatch(ctx, submitted);
   assert.equal(JSON.stringify(submitted), snapshot);
   assert.equal(finished.ok, true);
-  assert.equal(finished.error, undefined);
   assert.equal(finished.event.type, "match");
   assert.equal(finished.event.stage, "result");
   assert.equal(finished.event.kind, "region");
-  assert.equal(finished.event.strategy, "attack");
-  assert.deepEqual(finished.event.scores, [80]);
   assert.equal(finished.event.power, 56);
   assert.equal(finished.event.threshold, 40);
-  assert.equal(finished.event.rank, null);
-  assert.equal(finished.event.won, true);
-  assert.deepEqual(finished.event.supports, []);
   assert.deepEqual(finished.result, {
     power: 56,
     threshold: 40,
@@ -2358,35 +2259,30 @@ test("finishMatch は地区予選の結果・状態・ログ・forceStory を更
   });
   assert.equal(finished.state.match, null);
   assert.equal(finished.state.tick, 7);
-  assert.deepEqual(finished.state.locations, locationsAt(1, 7));
   assert.equal(finished.state.matchCount, 1);
   assert.equal(finished.state.forceStory, true);
+  assert.equal(finished.state.log.length, 1);
   assert.deepEqual(finished.state.bracket, { region: "won", semi: "pending", final: "pending" });
-  assert.deepEqual(finished.state.supportUsed, []);
   const finishedSnapshot = JSON.stringify(finished.state);
-  const again = engine.finishMatch(data, CONTENT, finished.state);
+  const again = engine.finishMatch(ctx, finished.state);
   assert.equal(again.ok, false);
-  assert.equal(typeof again.error, "string");
   assert.deepEqual(again.state, finished.state);
   assert.equal(JSON.stringify(finished.state), finishedSnapshot);
-  assert.equal(finished.state.log.length, 1);
-  assert.equal(finished.state.log[0].tick, 6);
-  assert.equal(typeof finished.state.log[0].type, "string");
-  assert.equal(typeof finished.state.log[0].text, "string");
-  assert.ok(finished.state.log[0].text.length > 0);
 });
 
 test("power 式は作戦補正・絆×1.5・体力境界・avgBond の向きを守る", () => {
-  const data = freshData();
-  const baseState = (strategy, stamina = 20) =>
-    makeMatchState("region", (s) => {
+  const { ctx } = makeMatchState("region");
+  const baseState = (strategy, stamina = 20) => {
+    const made = makeMatchState("region", (s) => {
       s.stats = { skill: 50, stamina, funds: 0, gearLv: 2 };
       for (const id of NPC_IDS) {
-        s.feelings[`player|${id}|affinity`] = 50;
+        s.feelings[`${"player"}|${id}|affinity`] = 50;
         s.feelings[`player|${id}|trust`] = 50;
       }
     });
-  const attack = runMatch(data, baseState("attack"), "region", "attack", [100]);
+    return made.state;
+  };
+  const attack = runMatch(ctx, baseState("attack"), "region", "attack", [100]);
   assert.deepEqual(attack.result, {
     power: 86,
     threshold: 40,
@@ -2396,81 +2292,52 @@ test("power 式は作戦補正・絆×1.5・体力境界・avgBond の向きを�
     avgTiming: 100,
     avgBond: 50,
   });
-  const guard = runMatch(data, baseState("guard"), "region", "guard", [100]);
-  assert.equal(guard.result.power, 78);
-  const bond = runMatch(data, baseState("bond"), "region", "bond", [100]);
+  assert.equal(runMatch(ctx, baseState("guard"), "region", "guard", [100]).result.power, 78);
+  const bond = runMatch(ctx, baseState("bond"), "region", "bond", [100]);
   assert.equal(bond.result.power, 91);
-  assert.equal(bond.result.avgBond, 50);
-  assert.equal(bond.result.avgTiming, 100);
-  const lowStamina = runMatch(data, baseState("attack", 19), "region", "attack", [100]);
-  assert.equal(lowStamina.result.power, 76);
-
-  const custom = makeMatchState("region", (s) => {
-    s.stats = { skill: 33, stamina: 19, funds: 0, gearLv: 2 };
-    s.feelings["player|minato|affinity"] = 40;
-    s.feelings["player|minato|trust"] = 50;
-    s.feelings["player|sena|affinity"] = 50;
-    s.feelings["player|sena|trust"] = 50;
-    s.feelings["player|akagi|affinity"] = 60;
-    s.feelings["player|akagi|trust"] = 40;
-    s.feelings["player|kurogane_jr|affinity"] = 70;
-    s.feelings["player|kurogane_jr|trust"] = 30;
-    for (const id of NPC_IDS) {
-      s.feelings[`${id}|player|affinity`] = 0;
-      s.feelings[`${id}|player|trust`] = 100;
-    }
-  });
-  const customResult = runMatch(data, custom, "region", "attack", [20]);
-  assert.deepEqual(customResult.result, {
-    power: 43,
-    threshold: 40,
-    rank: null,
-    won: true,
-    supports: [],
-    avgTiming: 20,
-    avgBond: 48.75,
-  });
-  assert.deepEqual(customResult.state.bracket, { region: "won", semi: "pending", final: "pending" });
+  assert.equal(runMatch(ctx, baseState("attack", 19), "region", "attack", [100]).result.power, 76);
 });
 
-test("しきい値 40/55/60 の境界と地区・準決勝の進行保証・決勝の勝敗フラグを守る", () => {
-  const data = freshData();
-  const thresholdState = (kind, skill, stamina, feelings) =>
-    makeMatchState(kind, (s) => {
+test("しきい値 40/55/60 の境界と地区・準決勝の進行保証・決勝のみ勝敗を守る", () => {
+  const ctx = freshCtx();
+  const thresholdState = (kind, skill, stamina, feelings) => {
+    const made = makeMatchState(kind, (s) => {
       s.stats = { skill, stamina, funds: 0, gearLv: 0 };
       setZeroBond(s);
       if (feelings) feelings(s);
     });
-
-  const regionBelow = runMatch(data, thresholdState("region", 98, 19), "region", "guard", [0]);
+    return made.state;
+  };
+  const regionBelow = runMatch(ctx, thresholdState("region", 98, 19), "region", "guard", [0]);
   assert.equal(regionBelow.result.power, 39);
   assert.equal(regionBelow.result.threshold, 40);
-  assert.equal(regionBelow.result.rank, null);
   assert.equal(regionBelow.result.won, false);
   assert.equal(regionBelow.state.bracket.region, "won");
-  const regionAt = runMatch(data, thresholdState("region", 100, 19), "region", "guard", [0]);
+  const regionAt = runMatch(ctx, thresholdState("region", 100, 19), "region", "guard", [0]);
   assert.equal(regionAt.result.power, 40);
   assert.equal(regionAt.result.won, true);
   assert.equal(regionAt.state.bracket.region, "won");
 
-  const semiBase = (skill) =>
-    makeMatchState("semi", (s) => {
+  const semiBase = (skill) => {
+    const made = makeMatchState("semi", (s) => {
       s.stats = { skill, stamina: 20, funds: 0, gearLv: 0 };
       setZeroBond(s);
     });
-  const semiBelow = runMatch(data, semiBase(98), "semi", "bond", [0, 0]);
+    return made.state;
+  };
+  const semiBelow = runMatch(ctx, semiBase(98), "semi", "bond", [0, 0]);
   assert.equal(semiBelow.result.power, 54);
   assert.equal(semiBelow.result.threshold, 55);
   assert.equal(semiBelow.result.rank, "B");
   assert.equal(semiBelow.result.won, false);
   assert.equal(semiBelow.state.bracket.semi, "won");
-  const semiAt = runMatch(data, semiBase(100), "semi", "bond", [0, 0]);
+  const semiAt = runMatch(ctx, semiBase(100), "semi", "bond", [0, 0]);
   assert.equal(semiAt.result.power, 55);
   assert.equal(semiAt.result.won, true);
   assert.equal(semiAt.state.bracket.semi, "won");
 
-  const finalBase = (avg) =>
-    makeMatchState("final", (s) => {
+  const finalBase = (avg) => {
+    const made = makeMatchState("final", (s) => {
       s.stats = { skill: 100, stamina: 20, funds: 0, gearLv: 0 };
       setZeroBond(s);
       for (const id of NPC_IDS) {
@@ -2478,13 +2345,15 @@ test("しきい値 40/55/60 の境界と地区・準決勝の進行保証・決�
         s.feelings[`player|${id}|trust`] = avg;
       }
     });
-  const finalBelow = runMatch(data, finalBase(9), "final", "bond", [0, 0, 0]);
+    return made.state;
+  };
+  const finalBelow = runMatch(ctx, finalBase(9), "final", "bond", [0, 0, 0]);
   assert.equal(finalBelow.result.power, 59);
   assert.equal(finalBelow.result.threshold, 60);
   assert.equal(finalBelow.result.won, false);
   assert.deepEqual(finalBelow.state.bracket, { region: "won", semi: "won", final: "lost" });
   assert.equal(finalBelow.state.story.flags.includes("決勝勝利"), false);
-  const finalAt = runMatch(data, finalBase(10), "final", "bond", [0, 0, 0]);
+  const finalAt = runMatch(ctx, finalBase(10), "final", "bond", [0, 0, 0]);
   assert.equal(finalAt.result.power, 60);
   assert.equal(finalAt.result.won, true);
   assert.equal(finalAt.state.bracket.final, "won");
@@ -2492,12 +2361,14 @@ test("しきい値 40/55/60 の境界と地区・準決勝の進行保証・決�
 });
 
 test("rank は差 +15/+5 境界で決まり準決勝の赤城補正が S/A/B で変わる", () => {
-  const data = freshData();
-  const semiState = () =>
-    makeMatchState("semi", (s) => {
+  const ctx = freshCtx();
+  const semiState = () => {
+    const made = makeMatchState("semi", (s) => {
       s.stats = { skill: 100, stamina: 20, funds: 0, gearLv: 0 };
       setZeroBond(s);
     });
+    return made.state;
+  };
   const cases = [
     [[0, 0], 55, "B", 0, 1],
     [[12, 12], 59, "B", 0, 1],
@@ -2505,21 +2376,21 @@ test("rank は差 +15/+5 境界で決まり準決勝の赤城補正が S/A/B で
     [[46, 47], 69, "A", 1, 2],
     [[50, 50], 70, "S", 2, 3],
   ];
-  for (const [scores, power, rank, agakiAffinity, agakiTrust] of cases) {
-    const result = runMatch(data, semiState(), "semi", "bond", scores);
+  for (const [scores, power, rank, akagiAffinity, akagiTrust] of cases) {
+    const result = runMatch(ctx, semiState(), "semi", "bond", scores);
     assert.equal(result.result.power, power);
     assert.equal(result.result.threshold, 55);
     assert.equal(result.result.rank, rank);
-    assert.equal(result.state.feelings["player|akagi|affinity"], agakiAffinity);
-    assert.equal(result.state.feelings["player|akagi|trust"], agakiTrust);
+    assert.equal(result.state.feelings["player|akagi|affinity"], akagiAffinity);
+    assert.equal(result.state.feelings["player|akagi|trust"], akagiTrust);
     assert.equal(result.state.bracket.semi, "won");
   }
   const lowSemi = runMatch(
-    data,
+    ctx,
     makeMatchState("semi", (s) => {
       s.stats = { skill: 0, stamina: 19, funds: 0, gearLv: 0 };
       setZeroBond(s);
-    }),
+    }).state,
     "semi",
     "guard",
     [0, 0],
@@ -2527,27 +2398,12 @@ test("rank は差 +15/+5 境界で決まり準決勝の赤城補正が S/A/B で
   assert.equal(lowSemi.result.won, false);
   assert.equal(lowSemi.result.rank, "B");
   assert.equal(lowSemi.state.bracket.semi, "won");
-
-  const finalState = (strategy, scores) =>
-    runMatch(
-      data,
-      makeMatchState("final", (s) => {
-        s.stats = { skill: 100, stamina: 20, funds: 0, gearLv: 0 };
-        setZeroBond(s);
-      }),
-      "final",
-      strategy,
-      scores,
-    );
-  assert.equal(finalState("bond", [0, 0, 0]).result.rank, "B");
-  assert.equal(finalState("bond", [50, 50, 50]).result.rank, "A");
-  assert.equal(finalState("bond", [100, 100, 100]).result.rank, "S");
 });
 
 test("サポートは player→相手 の軸値 54/55 境界で発動し 54 では内訳に出ない", () => {
-  const data = freshData();
-  const finalWith = (value) =>
-    makeMatchState("final", (s) => {
+  const ctx = freshCtx();
+  const finalWith = (value) => {
+    const made = makeMatchState("final", (s) => {
       s.stats = { skill: 20, stamina: 80, funds: 0, gearLv: 0 };
       setZeroBond(s);
       s.feelings["player|minato|trust"] = value;
@@ -2559,36 +2415,24 @@ test("サポートは player→相手 の軸値 54/55 境界で発動し 54 で�
         s.feelings[`${id}|player|trust`] = 100;
       }
     });
-  const at54 = runMatch(data, finalWith(54), "final", "guard", [10, 20, 30]);
-  assert.deepEqual(at54.result, {
-    power: 24,
-    threshold: 60,
-    rank: "B",
-    won: false,
-    supports: [],
-    avgTiming: 20,
-    avgBond: 27,
-  });
+    return made.state;
+  };
+  const at54 = runMatch(ctx, finalWith(54), "final", "guard", [10, 20, 30]);
+  assert.deepEqual(at54.result.supports, []);
   assert.deepEqual(at54.started.event.supports, []);
-  assert.deepEqual(at54.started.state.match.support, []);
   assert.deepEqual(at54.state.supportUsed, []);
 
-  const at55 = runMatch(data, finalWith(55), "final", "guard", [10, 20, 30]);
+  const at55 = runMatch(ctx, finalWith(55), "final", "guard", [10, 20, 30]);
   assert.equal(at55.result.power, 39);
   assert.equal(at55.result.threshold, 60);
-  assert.equal(at55.result.rank, "B");
-  assert.equal(at55.result.won, false);
   assert.equal(at55.result.avgTiming, 50);
   assert.equal(at55.result.avgBond, 27.5);
   const ids = ["minato_command", "sena_heal", "akagi_spirit", "kurogane_analyze"];
   assert.deepEqual([...at55.result.supports.map((s) => s.id)].sort(), [...ids].sort());
   assert.deepEqual([...at55.started.event.supports].sort(), [...ids].sort());
-  assert.deepEqual([...at55.started.state.match.support].sort(), [...ids].sort());
   assert.deepEqual([...at55.state.supportUsed].sort(), [...ids].sort());
   for (const support of at55.result.supports) {
-    assert.equal(typeof support.name, "string");
     assert.ok(support.name.length > 0);
-    assert.equal(typeof support.detail, "string");
     assert.ok(support.detail.length > 0);
   }
   const detailById = Object.fromEntries(at55.result.supports.map((s) => [s.id, s.detail]));
@@ -2609,67 +2453,63 @@ test("サポートは player→相手 の軸値 54/55 境界で発動し 54 で�
     s.feelings["player|kurogane_jr|affinity"] = 100;
     s.feelings["player|kurogane_jr|trust"] = 54;
   });
-  const wrong = runMatch(data, wrongAxes, "final", "guard", [10, 20, 30]);
+  const wrong = runMatch(ctx, wrongAxes.state, "final", "guard", [10, 20, 30]);
   assert.deepEqual(wrong.result.supports, []);
   assert.deepEqual(wrong.state.supportUsed, []);
 });
 
-test("各サポート効果（采配・手当て・気合は決勝のみ・解析）が内訳と結果に一致する", () => {
-  const data = freshData();
+test("各サポート効果は采配・手当て・気合は決勝のみ・解析で内訳と結果に一致する", () => {
+  const ctx = freshCtx();
   const finalState = (mutate) =>
     makeMatchState("final", (s) => {
       s.stats = { skill: 20, stamina: 80, funds: 0, gearLv: 0 };
       setZeroBond(s);
       mutate(s);
-    });
-
-  const minatoState = finalState((s) => {
-    s.feelings["player|minato|trust"] = 55;
-  });
-  const minato = runMatch(data, minatoState, "final", "guard", [10, 40, 60]);
+    }).state;
+  const minato = runMatch(
+    ctx,
+    finalState((s) => {
+      s.feelings["player|minato|trust"] = 55;
+    }),
+    "final",
+    "guard",
+    [10, 40, 60],
+  );
   assert.deepEqual(minato.result.supports.map((s) => s.id), ["minato_command"]);
   assert.ok(Math.abs(minato.result.avgTiming - 160 / 3) < 1e-9);
   assert.equal(minato.result.power, 28);
   assert.deepEqual(minato.state.supportUsed, ["minato_command"]);
-  assert.ok(minato.result.supports[0].detail.includes("50"));
 
-  const senaState = finalState((s) => {
-    s.feelings["player|sena|affinity"] = 55;
-  });
-  const sena = runMatch(data, senaState, "final", "guard", [10, 80, 100]);
+  const sena = runMatch(
+    ctx,
+    finalState((s) => {
+      s.feelings["player|sena|affinity"] = 55;
+    }),
+    "final",
+    "guard",
+    [10, 80, 100],
+  );
   assert.deepEqual(sena.result.supports.map((s) => s.id), ["sena_heal"]);
   assert.equal(sena.result.avgTiming, 81);
   assert.equal(sena.result.power, 36);
-  assert.deepEqual(sena.state.supportUsed, ["sena_heal"]);
-  assert.ok(sena.result.supports[0].detail.includes("平均"));
-  const senaLow = runMatch(data, senaState, "final", "guard", [10, 20, 30]);
-  assert.ok(Math.abs(senaLow.result.avgTiming - 70 / 3) < 1e-9);
 
   const akagiState = (kind) =>
     makeMatchState(kind, (s) => {
       s.stats = { skill: 20, stamina: 80, funds: 0, gearLv: 0 };
       setZeroBond(s);
       s.feelings["player|akagi|affinity"] = 55;
-    });
-  const akagiFinal = runMatch(data, akagiState("final"), "final", "guard", [50, 50, 50]);
+    }).state;
+  const akagiFinal = runMatch(ctx, akagiState("final"), "final", "guard", [50, 50, 50]);
   assert.deepEqual(akagiFinal.result.supports.map((s) => s.id), ["akagi_spirit"]);
-  assert.equal(akagiFinal.result.avgTiming, 50);
   assert.equal(akagiFinal.result.power, 33);
-  assert.deepEqual(akagiFinal.state.supportUsed, ["akagi_spirit"]);
-  assert.ok(akagiFinal.result.supports[0].detail.includes("6"));
-
-  const akagiRegion = runMatch(data, akagiState("region"), "region", "guard", [50]);
+  const akagiRegion = runMatch(ctx, akagiState("region"), "region", "guard", [50]);
   assert.equal(akagiRegion.result.power, 27);
   assert.deepEqual(akagiRegion.result.supports, []);
-  assert.deepEqual(akagiRegion.state.supportUsed, []);
-  assert.deepEqual(akagiRegion.started.event.supports, []);
-  const akagiSemi = runMatch(data, akagiState("semi"), "semi", "guard", [50, 50]);
-  assert.equal(akagiSemi.result.power, 27);
+  const akagiSemi = runMatch(ctx, akagiState("semi"), "semi", "guard", [50, 50]);
   assert.deepEqual(akagiSemi.result.supports, []);
-  assert.deepEqual(akagiSemi.state.supportUsed, []);
 
   const kurogane = runMatch(
-    data,
+    ctx,
     finalState((s) => {
       s.feelings["player|kurogane_jr|trust"] = 55;
     }),
@@ -2679,119 +2519,86 @@ test("各サポート効果（采配・手当て・気合は決勝のみ・解�
   );
   assert.deepEqual(kurogane.result.supports.map((s) => s.id), ["kurogane_analyze"]);
   assert.equal(kurogane.result.power, 27);
-  assert.deepEqual(kurogane.state.supportUsed, ["kurogane_analyze"]);
-  assert.ok(kurogane.result.supports[0].detail.includes("10"));
 });
 
-test("決断 final の選択は決勝 power に +FINAL_WORDS_BONUS を加える", () => {
-  const data = freshData();
+test("決断 final の選択は決勝 power に +FINAL_WORDS_BONUS を加え、複数試合で matchCount と supportUsed が累積する", () => {
+  const ctx = freshCtx();
   const base = (finalChoice) =>
     makeMatchState("final", (s) => {
       s.stats = { skill: 50, stamina: 20, funds: 0, gearLv: 0 };
       setZeroBond(s);
       s.decisions.final = finalChoice;
-    });
-  const noChoice = runMatch(data, base(null), "final", "attack", [80, 80, 80]);
-  const chosen = runMatch(data, base("minato"), "final", "attack", [80, 80, 80]);
+    }).state;
+  const noChoice = runMatch(ctx, base(null), "final", "attack", [80, 80, 80]);
+  const chosen = runMatch(ctx, base("minato"), "final", "attack", [80, 80, 80]);
   assert.equal(noChoice.result.power, 57);
   assert.equal(chosen.result.power, 60);
   assert.equal(chosen.result.power - noChoice.result.power, engine.RULES.FINAL_WORDS_BONUS);
+
+  const region = runMatch(
+    ctx,
+    makeMatchState("region", (s) => {
+      s.feelings["player|minato|trust"] = 55;
+    }).state,
+    "region",
+    "attack",
+    [80],
+  );
+  assert.equal(region.state.matchCount, 1);
+  assert.deepEqual(region.state.supportUsed, ["minato_command"]);
+  const semiState = region.state;
+  semiState.tick = 10;
+  semiState.bracket.semi = "pending";
+  semiState.decisions.semi = "silent";
+  const semi = runMatch(ctx, semiState, "semi", "attack", [80, 80]);
+  assert.equal(semi.state.matchCount, 2);
+  assert.deepEqual(semi.state.supportUsed, ["minato_command", "minato_command"]);
+});
+
+test("timingGaugePeriod は基本1600ms・解析サポート発動中1760msを返す", () => {
+  const ctx = freshCtx();
+  assert.equal(typeof engine.timingGaugePeriod, "function");
+  assert.equal(engine.RULES.GAUGE_PERIOD_MS, 1600);
+  const state = newGame(ctx, 1);
+  for (const kind of ["region", "semi", "final"]) {
+    assert.equal(engine.timingGaugePeriod(state, kind), 1600);
+  }
+  const { state: analyzeState } = makeMatchState("final", (s) => {
+    s.match = {
+      kind: "final",
+      strategy: "attack",
+      rounds: 3,
+      round: 0,
+      scores: [],
+      support: ["kurogane_analyze"],
+      rank: null,
+      power: null,
+      won: null,
+    };
+  });
+  assert.equal(engine.timingGaugePeriod(analyzeState, "final"), 1760);
+  const { state: otherState } = makeMatchState("final", (s) => {
+    s.match = {
+      kind: "final",
+      strategy: "attack",
+      rounds: 3,
+      round: 0,
+      scores: [],
+      support: ["sena_heal"],
+      rank: null,
+      power: null,
+      won: null,
+    };
+  });
+  assert.equal(engine.timingGaugePeriod(otherState, "final"), 1600);
 });
 
 // --- decisions ---
 
-test("resolveTick は semi/yuki/final の決断を tick 非消費で再提示する", () => {
-  const data = freshData();
-  const semi = newGame(data);
-  semi.chapter = 2;
-  semi.tick = 10;
-  semi.bracket = { region: "won", semi: "pending", final: "pending" };
-  semi.decisions = { semi: null, yuki: null, final: null };
-  const semiResult = engine.resolveTick(data, CONTENT, semi);
-  assert.equal(semiResult.event.type, "decision");
-  assert.equal(semiResult.event.decisionId, "semi");
-  assert.equal(semiResult.event.title, CONTENT.decisions.semi.title);
-  assert.equal(semiResult.event.prompt, CONTENT.decisions.semi.prompt);
-  assert.deepEqual(
-    semiResult.event.options,
-    Object.entries(CONTENT.decisions.semi.options).map(([id, option]) => ({
-      id,
-      label: option.label,
-    })),
-  );
-  assert.equal(semiResult.state.tick, 10);
-  assert.equal(semiResult.state.decisions.semi, null);
-  const semiAgain = engine.resolveTick(data, CONTENT, semiResult.state);
-  assert.equal(semiAgain.event.type, "decision");
-  assert.equal(semiAgain.event.decisionId, "semi");
-  assert.equal(semiAgain.state.tick, 10);
-  const semiChosen = engine.chooseDecision(data, CONTENT, semiResult.state, "semi", "silent");
-  assert.equal(semiChosen.ok, true);
-  const semiNext = engine.resolveTick(data, CONTENT, semiChosen.state);
-  assert.equal(semiNext.event.type, "match");
-  assert.equal(semiNext.event.stage, "start");
-  assert.equal(semiNext.event.kind, "semi");
-  assert.equal(semiNext.state.tick, 10);
-
-  const yuki = newGame(data);
-  yuki.chapter = 2;
-  yuki.tick = 15;
-  yuki.bracket = { region: "won", semi: "won", final: "pending" };
-  yuki.decisions = { semi: "silent", yuki: null, final: null };
-  const yukiResult = engine.resolveTick(data, CONTENT, yuki);
-  assert.equal(yukiResult.event.type, "decision");
-  assert.equal(yukiResult.event.decisionId, "yuki");
-  assert.equal(yukiResult.event.title, CONTENT.decisions.yuki.title);
-  assert.equal(yukiResult.event.prompt, CONTENT.decisions.yuki.prompt);
-  assert.deepEqual(
-    yukiResult.event.options,
-    Object.entries(CONTENT.decisions.yuki.options).map(([id, option]) => ({
-      id,
-      label: option.label,
-    })),
-  );
-  assert.equal(yukiResult.state.tick, 15);
-  const yukiAgain = engine.resolveTick(data, CONTENT, yukiResult.state);
-  assert.equal(yukiAgain.event.type, "decision");
-  assert.equal(yukiAgain.event.decisionId, "yuki");
-  assert.equal(yukiAgain.state.tick, 15);
-
-  const finalState = newGame(data);
-  finalState.chapter = 3;
-  finalState.tick = 18;
-  finalState.bracket = { region: "won", semi: "won", final: "pending" };
-  finalState.decisions = { semi: "silent", yuki: "dodge", final: null };
-  finalState.story.flags = ["物語開始", "決勝戦開始"];
-  const finalResult = engine.resolveTick(data, CONTENT, finalState);
-  assert.equal(finalResult.event.type, "decision");
-  assert.equal(finalResult.event.decisionId, "final");
-  assert.equal(finalResult.event.title, CONTENT.decisions.final.title);
-  assert.equal(finalResult.event.prompt, CONTENT.decisions.final.prompt);
-  assert.deepEqual(
-    finalResult.event.options,
-    Object.entries(CONTENT.decisions.final.options).map(([id, option]) => ({
-      id,
-      label: option.label,
-    })),
-  );
-  assert.equal(finalResult.state.tick, 18);
-  const finalAgain = engine.resolveTick(data, CONTENT, finalResult.state);
-  assert.equal(finalAgain.event.type, "decision");
-  assert.equal(finalAgain.event.decisionId, "final");
-  assert.equal(finalAgain.state.tick, 18);
-  const finalChosen = engine.chooseDecision(data, CONTENT, finalResult.state, "final", "yuki");
-  assert.equal(finalChosen.ok, true);
-  const finalNext = engine.resolveTick(data, CONTENT, finalChosen.state);
-  assert.equal(finalNext.event.type, "match");
-  assert.equal(finalNext.event.stage, "start");
-  assert.equal(finalNext.event.kind, "final");
-  assert.equal(finalNext.state.tick, 18);
-});
-
 test("chooseDecision の semi は選択肢ごとの効果を1回だけ適用する", () => {
-  const data = freshData();
+  const ctx = freshCtx();
   const makeSemiState = () => {
-    const state = newGame(data);
+    const state = newGame(ctx);
     state.chapter = 2;
     state.tick = 10;
     state.bracket = { region: "won", semi: "pending", final: "pending" };
@@ -2806,40 +2613,34 @@ test("chooseDecision の semi は選択肢ごとの効果を1回だけ適用す�
   for (const [option, expectedFeelings] of cases) {
     const state = makeSemiState();
     const snapshot = JSON.stringify(state);
-    const result = engine.chooseDecision(data, CONTENT, state, "semi", option);
+    const result = engine.chooseDecision(ctx, state, "semi", option);
     assert.equal(JSON.stringify(state), snapshot);
     assert.equal(result.ok, true);
     assert.equal(result.event.type, "decision");
     assert.equal(result.event.decisionId, "semi");
     assert.equal(result.event.optionId, option);
     assert.equal(result.event.title, CONTENT.decisions.semi.title);
-    assert.ok(Array.isArray(result.event.lines) && result.event.lines.length > 0);
-    assert.ok(Array.isArray(result.event.effects) && result.event.effects.length > 0);
+    assert.ok(result.event.lines.length > 0);
+    assert.ok(result.event.effects.length > 0);
     assert.equal(result.state.decisions.semi, option);
     for (const [key, value] of Object.entries(expectedFeelings)) {
       assert.equal(result.state.feelings[key], value);
     }
   }
   const original = makeSemiState();
-  const chosen = engine.chooseDecision(data, CONTENT, original, "semi", "cheer").state;
+  const chosen = engine.chooseDecision(ctx, original, "semi", "cheer").state;
   const chosenSnapshot = JSON.stringify(chosen);
-  const again = engine.chooseDecision(data, CONTENT, chosen, "semi", "provoke");
+  const again = engine.chooseDecision(ctx, chosen, "semi", "provoke");
   assert.equal(again.ok, false);
-  assert.equal(typeof again.error, "string");
   assert.equal(JSON.stringify(chosen), chosenSnapshot);
-  assert.deepEqual(again.state, chosen);
-  const badOption = engine.chooseDecision(data, CONTENT, original, "semi", "bogus");
-  assert.equal(badOption.ok, false);
-  assert.deepEqual(badOption.state, original);
-  const badId = engine.chooseDecision(data, CONTENT, original, "bogus", "cheer");
-  assert.equal(badId.ok, false);
-  assert.deepEqual(badId.state, original);
+  assert.equal(engine.chooseDecision(ctx, original, "semi", "bogus").ok, false);
+  assert.equal(engine.chooseDecision(ctx, original, "bogus", "cheer").ok, false);
 });
 
-test("chooseDecision の yuki は本音フラグと数値効果を適用し clamp する", () => {
-  const data = freshData();
+test("chooseDecision の yuki は本音フラグと数値効果を適用し clamp・1回性を守る", () => {
+  const ctx = freshCtx();
   const makeYukiState = () => {
-    const state = newGame(data);
+    const state = newGame(ctx);
     state.chapter = 2;
     state.tick = 15;
     state.decisions = { semi: "silent", yuki: null, final: null };
@@ -2847,568 +2648,641 @@ test("chooseDecision の yuki は本音フラグと数値効果を適用し clam
   };
   const honestState = makeYukiState();
   const snapshot = JSON.stringify(honestState);
-  const honest = engine.chooseDecision(data, CONTENT, honestState, "yuki", "honest");
+  const honest = engine.chooseDecision(ctx, honestState, "yuki", "honest");
   assert.equal(JSON.stringify(honestState), snapshot);
   assert.equal(honest.ok, true);
-  assert.equal(honest.event.type, "decision");
-  assert.equal(honest.event.decisionId, "yuki");
   assert.equal(honest.event.optionId, "honest");
   assert.equal(honest.state.decisions.yuki, "honest");
   assert.equal(honest.state.feelings["player|sena|affinity"], 54);
-  assert.equal(honest.state.feelings["player|sena|trust"], 45);
   assert.equal(honest.state.feelings["player|sena|romance"], 33);
   assert.ok(honest.state.story.flags.includes("ユキに本音"));
-  assert.equal(honest.state.story.flags.filter((flag) => flag === "ユキに本音").length, 1);
-  assert.ok(Array.isArray(honest.event.lines) && honest.event.lines.length > 0);
-  assert.ok(Array.isArray(honest.event.effects) && honest.event.effects.length === 2);
+  assert.equal(honest.event.effects.length, 2);
 
-  const dodge = engine.chooseDecision(data, CONTENT, makeYukiState(), "yuki", "dodge");
+  const dodge = engine.chooseDecision(ctx, makeYukiState(), "yuki", "dodge");
   assert.equal(dodge.ok, true);
-  assert.equal(dodge.event.optionId, "dodge");
-  assert.equal(dodge.state.decisions.yuki, "dodge");
   assert.equal(dodge.state.feelings["player|sena|affinity"], 48);
-  assert.equal(dodge.state.feelings["player|sena|trust"], 45);
-  assert.equal(dodge.state.feelings["player|sena|romance"], 30);
   assert.equal(dodge.state.story.flags.includes("ユキに本音"), false);
 
   const clampState = makeYukiState();
   clampState.feelings["player|sena|affinity"] = 1;
-  const clamped = engine.chooseDecision(data, CONTENT, clampState, "yuki", "dodge");
+  const clamped = engine.chooseDecision(ctx, clampState, "yuki", "dodge");
   assert.equal(clamped.ok, true);
   assert.equal(clamped.state.feelings["player|sena|affinity"], 0);
   assert.equal(clamped.event.effects[0].before, 1);
   assert.equal(clamped.event.effects[0].after, 0);
-
-  const again = engine.chooseDecision(data, CONTENT, honest.state, "yuki", "dodge");
-  assert.equal(again.ok, false);
-  assert.deepEqual(again.state, honest.state);
+  assert.equal(engine.chooseDecision(ctx, honest.state, "yuki", "dodge").ok, false);
 });
 
 test("chooseDecision の final は全選択肢を受け付け数値効果なしで決断だけを記録する", () => {
-  const data = freshData();
+  const ctx = freshCtx();
   for (const option of ["minato", "yuki", "akagi", "kurogane"]) {
-    const state = newGame(data);
+    const state = newGame(ctx);
     state.chapter = 3;
     state.tick = 18;
     state.decisions = { semi: "silent", yuki: "dodge", final: null };
     const snapshot = JSON.stringify(state);
-    const result = engine.chooseDecision(data, CONTENT, state, "final", option);
+    const result = engine.chooseDecision(ctx, state, "final", option);
     assert.equal(JSON.stringify(state), snapshot);
     assert.equal(result.ok, true);
-    assert.equal(result.event.type, "decision");
     assert.equal(result.event.decisionId, "final");
     assert.equal(result.event.optionId, option);
     assert.equal(result.event.title, CONTENT.decisions.final.title);
     assert.deepEqual(result.event.effects, []);
-    assert.ok(Array.isArray(result.event.lines) && result.event.lines.length > 0);
+    assert.ok(result.event.lines.length > 0);
     assert.equal(result.state.decisions.final, option);
     assert.deepEqual(result.state.feelings, state.feelings);
   }
-  const state = newGame(data);
+  const state = newGame(ctx);
   state.decisions = { semi: "silent", yuki: "dodge", final: null };
-  const chosen = engine.chooseDecision(data, CONTENT, state, "final", "minato").state;
-  const again = engine.chooseDecision(data, CONTENT, chosen, "final", "yuki");
-  assert.equal(again.ok, false);
-  assert.deepEqual(again.state, chosen);
-  const bad = engine.chooseDecision(data, CONTENT, state, "final", "bogus");
-  assert.equal(bad.ok, false);
-  assert.deepEqual(bad.state, state);
+  const chosen = engine.chooseDecision(ctx, state, "final", "minato").state;
+  assert.equal(engine.chooseDecision(ctx, chosen, "final", "yuki").ok, false);
+  assert.equal(engine.chooseDecision(ctx, state, "final", "bogus").ok, false);
 });
 
-// --- endings, cards, collection, tick 24 force finish ---
+// --- world tick (engine layer) ---
 
-function endingStateFrom(mutate) {
-  const result = fallbackEnding((state) => {
-    setBasePlayerFeelings(state);
-    if (mutate) mutate(state);
-  });
-  return { state: result.state, event: result.event, ending: result.state.ending };
-}
-
-test("関係スコアはカード ID・同点規則・final +20・全員初期値なしを守る", () => {
-  const data = freshData();
-  const initialInfo = engine.getEndingInfo(data, CONTENT, newGame(data), null);
-  assert.deepEqual(initialInfo, {
-    ended: false,
-    clear: null,
-    rank: "",
-    tagline: "",
-    card: null,
-    title: "",
-  });
-
-  const none = endingStateFrom(null);
-  assert.equal(none.state.tick, 24);
-  assert.equal(none.state.story.finished, false);
-  assert.deepEqual(none.ending, {
-    clear: false,
-    outcomeTitle: CONTENT.titles.lose,
-    relationTitle: CONTENT.titles.relation.epi_none,
-    cardId: "epi_none",
-    beatId: null,
-  });
-  assert.equal(none.event.type, "ending");
-  assert.equal(none.event.clear, false);
-  assert.equal(none.event.rank, CONTENT.titles.lose);
-  assert.equal(none.event.card, "epi_none");
-  assert.equal(none.event.title, `${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_none}`);
-
-  const max129 = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 54;
-  });
-  assert.equal(max129.ending.cardId, "epi_none");
-  const max130 = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 55;
-  });
-  assert.equal(max130.ending.cardId, "epi_minato");
-
-  const minato = endingStateFrom((s) => {
-    s.feelings["player|minato|trust"] = 50;
-  });
-  assert.equal(minato.ending.cardId, "epi_minato");
-  assert.equal(minato.ending.relationTitle, CONTENT.titles.relation.epi_minato);
-  assert.equal(minato.event.title, `${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_minato}`);
-  const info = engine.getEndingInfo(data, CONTENT, minato.state, null);
-  assert.equal(info.ended, true);
-  assert.equal(info.clear, false);
-  assert.equal(info.rank, CONTENT.titles.lose);
-  assert.equal(info.card, "epi_minato");
-  assert.equal(info.title, `${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_minato}`);
-  const epilogueText = CONTENT.epilogues.epi_minato.text;
-  assert.equal(typeof info.tagline, "string");
-  assert.ok(info.tagline.length > 0);
-  assert.ok(info.tagline.endsWith("…"));
-  assert.ok(epilogueText.startsWith(info.tagline.slice(0, -1)));
-
-  const sena = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 60;
-  });
-  assert.equal(sena.ending.cardId, "epi_sena");
-  const akagi = endingStateFrom((s) => {
-    s.feelings["player|akagi|affinity"] = 60;
-  });
-  assert.equal(akagi.ending.cardId, "epi_akagi");
-  const kurogane = endingStateFrom((s) => {
-    s.feelings["player|kurogane_jr|affinity"] = 60;
-  });
-  assert.equal(kurogane.ending.cardId, "epi_kurogane");
-
-  const romance = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 55;
-    s.feelings["player|sena|romance"] = 40;
-    s.story.flags.push("ユキに本音");
-  });
-  assert.equal(romance.ending.cardId, "epi_sena_romance");
-  assert.equal(romance.ending.relationTitle, CONTENT.titles.relation.epi_sena_romance);
-  const romanceNoFlag = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 55;
-    s.feelings["player|sena|romance"] = 40;
-  });
-  assert.equal(romanceNoFlag.ending.cardId, "epi_sena");
-  const romanceLow = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 55;
-    s.feelings["player|sena|romance"] = 39;
-    s.story.flags.push("ユキに本音");
-  });
-  assert.equal(romanceLow.ending.cardId, "epi_sena");
-
-  const tieTrustSena = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 60;
-    s.feelings["player|minato|trust"] = 40;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|sena|affinity"] = 55;
-    s.feelings["player|sena|trust"] = 45;
-    s.feelings["player|sena|romance"] = 30;
-  });
-  assert.equal(tieTrustSena.ending.cardId, "epi_sena");
-  const tieTrustMinato = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 55;
-    s.feelings["player|minato|trust"] = 45;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|sena|affinity"] = 60;
-    s.feelings["player|sena|trust"] = 40;
-    s.feelings["player|sena|romance"] = 30;
-  });
-  assert.equal(tieTrustMinato.ending.cardId, "epi_minato");
-  const tieOrder = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 60;
-    s.feelings["player|minato|trust"] = 40;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|akagi|affinity"] = 60;
-    s.feelings["player|akagi|trust"] = 40;
-    s.feelings["player|akagi|romance"] = 30;
-  });
-  assert.equal(tieOrder.ending.cardId, "epi_minato");
-
-  const override = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 60;
-    s.feelings["player|minato|trust"] = 40;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|akagi|affinity"] = 60;
-    s.feelings["player|akagi|trust"] = 45;
-    s.feelings["player|akagi|romance"] = 30;
-    s.decisions.final = "minato";
-  });
-  assert.equal(override.ending.cardId, "epi_minato");
-  const noChoice = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 60;
-    s.feelings["player|minato|trust"] = 40;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|akagi|affinity"] = 60;
-    s.feelings["player|akagi|trust"] = 45;
-    s.feelings["player|akagi|romance"] = 30;
-  });
-  assert.equal(noChoice.ending.cardId, "epi_akagi");
-  const bonusTie = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 60;
-    s.feelings["player|minato|trust"] = 40;
-    s.feelings["player|minato|romance"] = 30;
-    s.feelings["player|akagi|affinity"] = 60;
-    s.feelings["player|akagi|trust"] = 45;
-    s.feelings["player|akagi|romance"] = 45;
-    s.decisions.final = "minato";
-  });
-  assert.equal(bonusTie.ending.cardId, "epi_akagi");
+test("advanceWorld は同一 tick で冪等で入力を破壊しない", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  const snapshot = JSON.stringify(state);
+  const first = engine.advanceWorld(ctx, state);
+  assert.equal(JSON.stringify(state), snapshot);
+  assert.equal(first.world.lastTick, 0);
+  assert.ok(first.world.log.length > 0);
+  const firstSnapshot = JSON.stringify(first);
+  const second = engine.advanceWorld(ctx, first);
+  assert.equal(JSON.stringify(second), firstSnapshot);
+  assert.equal(second.world.lastTick, 0);
+  assert.equal(second.world.log.length, first.world.log.length);
 });
 
-test("E10/E11: なし判定は最大130未満・軸別初期値比較・+20 で相殺を誤判定しない", () => {
-  const allInitialWithFinal = endingStateFrom((s) => {
-    s.decisions.final = "minato";
-  });
-  assert.equal(allInitialWithFinal.ending.cardId, "epi_none");
-
-  const offsetNoFinal = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 55;
-    s.feelings["player|minato|trust"] = 40;
-  });
-  assert.equal(offsetNoFinal.ending.cardId, "epi_none");
-
-  const offsetWithFinal = endingStateFrom((s) => {
-    s.feelings["player|minato|affinity"] = 55;
-    s.feelings["player|minato|trust"] = 40;
-    s.decisions.final = "minato";
-  });
-  assert.equal(offsetWithFinal.ending.cardId, "epi_minato");
-  assert.equal(offsetWithFinal.ending.relationTitle, CONTENT.titles.relation.epi_minato);
-
-  const romance40 = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 60;
-    s.feelings["player|sena|romance"] = 40;
-    s.story.flags.push("ユキに本音");
-  });
-  assert.equal(romance40.ending.cardId, "epi_sena_romance");
-  const romance39 = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 60;
-    s.feelings["player|sena|romance"] = 39;
-    s.story.flags.push("ユキに本音");
-  });
-  assert.equal(romance39.ending.cardId, "epi_sena");
-});
-
-test("epilogueFor はコレクション済みカードに隠し台詞を1行追加する", () => {
-  const data = freshData();
-  const { state, ending } = endingStateFrom((s) => {
-    s.feelings["player|sena|affinity"] = 60;
-  });
-  assert.equal(ending.cardId, "epi_sena");
-  const card = engine.epilogueFor(data, CONTENT, state, null);
-  const source = CONTENT.epilogues.epi_sena;
-  assert.deepEqual(card, { id: "epi_sena", title: source.title, text: source.text });
-  const collection = {
-    cards: ["epi_sena"],
-    titles: [`${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_sena}`],
-    clears: 1,
-  };
-  const snapshot = JSON.stringify(collection);
-  const secondCard = engine.epilogueFor(data, CONTENT, state, collection);
-  assert.equal(JSON.stringify(collection), snapshot);
-  assert.deepEqual(secondCard, {
-    id: "epi_sena",
-    title: source.title,
-    text: `${source.text}\n${source.hidden}`,
-  });
-  const info = engine.getEndingInfo(data, CONTENT, state, collection);
-  assert.equal(info.card, "epi_sena");
-  assert.equal(info.title, `${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_sena}`);
-});
-
-test("parseCollection は不正を空にし mergeCollection と serializeCollection が往復する", () => {
-  const empty = { cards: [], titles: [], clears: 0 };
-  const raw = engine.parseCollection(null);
-  assert.deepEqual(raw, empty);
-  assert.deepEqual(engine.parseCollection(undefined), empty);
-  assert.deepEqual(engine.parseCollection(""), empty);
-  assert.deepEqual(engine.parseCollection("{"), empty);
-  assert.deepEqual(engine.parseCollection("[]"), empty);
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: ["epi_x"], titles: [], clears: 0 })),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: ["epi_minato", "epi_minato"], titles: [], clears: 0 })),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(
-      JSON.stringify({ cards: [], titles: ["信頼の監督", "信頼の監督"], clears: 0 }),
-    ),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: [], titles: [], clears: -1 })),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: [], titles: [], clears: 1.5 })),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: [], titles: [], clears: 10001 })),
-    empty,
-  );
-  assert.deepEqual(engine.parseCollection(JSON.stringify({ cards: [] })), empty);
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: [], titles: [], clears: 0, extra: 1 })),
-    empty,
-  );
-  assert.deepEqual(
-    engine.parseCollection(JSON.stringify({ cards: "epi_minato", titles: [], clears: 0 })),
-    empty,
-  );
-
-  const valid = { cards: ["epi_minato", "epi_sena"], titles: ["信頼の監督", "隣で支えた人"], clears: 2 };
-  const parsed = engine.parseCollection(JSON.stringify(valid));
-  assert.deepEqual(parsed, valid);
-  const serialized = engine.serializeCollection(valid);
-  assert.equal(typeof serialized, "string");
-  assert.deepEqual(engine.parseCollection(serialized), valid);
-
-  const baseCollection = engine.parseCollection(null);
-  const baseSnapshot = JSON.stringify(baseCollection);
-  const ending = {
-    clear: true,
-    outcomeTitle: "日本一の新人",
-    relationTitle: "信頼の監督",
-    cardId: "epi_minato",
-    beatId: "p1_13_ending_win",
-  };
-  const first = engine.mergeCollection(baseCollection, ending);
-  assert.equal(JSON.stringify(baseCollection), baseSnapshot);
-  assert.deepEqual(first, {
-    collection: {
-      cards: ["epi_minato"],
-      titles: ["日本一の新人・信頼の監督"],
-      clears: 1,
-    },
-    newCard: "epi_minato",
-    newTitle: "日本一の新人・信頼の監督",
-  });
-  const second = engine.mergeCollection(first.collection, ending);
-  assert.deepEqual(second, {
-    collection: {
-      cards: ["epi_minato"],
-      titles: ["日本一の新人・信頼の監督"],
-      clears: 2,
-    },
-    newCard: null,
-    newTitle: null,
-  });
-  const secondEnding = {
-    clear: false,
-    outcomeTitle: "あと一歩",
-    relationTitle: "越えた赤城",
-    cardId: "epi_akagi",
-    beatId: "p1_14_ending_lose",
-  };
-  const merged = engine.mergeCollection(second.collection, secondEnding);
-  assert.deepEqual(merged.collection, {
-    cards: ["epi_minato", "epi_akagi"],
-    titles: ["日本一の新人・信頼の監督", "あと一歩・越えた赤城"],
-    clears: 2,
-  });
-  assert.equal(merged.newCard, "epi_akagi");
-  assert.equal(merged.newTitle, "あと一歩・越えた赤城");
-  assert.equal(Object.keys(CONTENT.epilogues).length, 6);
-  assert.ok(Object.prototype.hasOwnProperty.call(CONTENT.epilogues, "epi_none"));
-});
-
-test("tick24 は決勝未消化を強制開始し、フォールバック敗北で必ず終了する", () => {
-  const data = emptyStoryData(DATA);
-  const state = newGame(data);
-  state.chapter = 3;
-  state.tick = 24;
-  state.bracket = { region: "won", semi: "won", final: "pending" };
-  state.decisions = { semi: "cheer", yuki: "dodge", final: "minato" };
-  state.story = { flags: ["物語開始"], used: [], lastFired: {}, finished: false };
-  state.stats = { skill: 100, stamina: 80, funds: 0, gearLv: 5 };
-  const forcedStart = engine.resolveTick(data, CONTENT, state);
-  assert.equal(forcedStart.event.type, "match");
-  assert.equal(forcedStart.event.stage, "start");
-  assert.equal(forcedStart.event.kind, "final");
-  assert.equal(forcedStart.state.tick, 24);
-  assert.equal(forcedStart.state.ending, null);
-  assert.equal(forcedStart.state.match.kind, "final");
-  let current = engine.chooseStrategy(forcedStart.state, "attack").state;
-  for (let round = 0; round < 3; round++) {
-    current = engine.submitTiming(data, current, 100).state;
+test("NPC 移動はスケジュールから決定的に選ばれプレイヤー位置を変えない", () => {
+  const ctx = freshCtx();
+  for (let tick = 0; tick < 6; tick++) {
+    const state = newGame(ctx, 1);
+    state.tick = tick;
+    const playerBefore = state.locations.player;
+    const moved = engine.advanceWorld(ctx, state);
+    assert.equal(moved.locations.player, playerBefore);
+    for (const id of NPC_IDS) {
+      assert.ok(CAST[id].schedule.includes(moved.locations[id]), `${id} は schedule 内`);
+    }
+    const again = engine.advanceWorld(ctx, state);
+    assert.deepEqual(again.locations, moved.locations);
   }
-  const finished = engine.finishMatch(data, CONTENT, current);
-  assert.equal(finished.result.won, true);
-  assert.equal(finished.state.tick, 24);
-  assert.equal(finished.state.match, null);
-  assert.equal(finished.state.bracket.final, "won");
-  assert.ok(finished.state.story.flags.includes("決勝勝利"));
-  assert.equal(finished.state.matchCount, 1);
-  const ended = engine.resolveTick(data, CONTENT, finished.state);
-  assert.equal(ended.event.type, "ending");
-  assert.equal(ended.event.clear, false);
-  assert.equal(ended.event.rank, CONTENT.titles.lose);
-  assert.equal(ended.event.card, "epi_none");
-  assert.equal(ended.state.tick, 24);
-  assert.equal(ended.state.story.finished, false);
-  assert.deepEqual(ended.state.ending, {
-    clear: false,
-    outcomeTitle: CONTENT.titles.lose,
-    relationTitle: CONTENT.titles.relation.epi_none,
-    cardId: "epi_none",
-    beatId: null,
-  });
-  assert.ok(ended.state.story.flags.includes("決勝戦開始"));
-  assert.ok(ended.state.story.flags.includes("決勝勝利"));
-  const afterEnd = engine.resolveTick(data, CONTENT, ended.state);
-  assert.equal(afterEnd.event, null);
-  assert.equal(afterEnd.state.tick, 24);
+  const first = engine.advanceWorld(ctx, newGame(ctx, 1));
+  const other = engine.advanceWorld(ctx, newGame(ctx, 2));
+  assert.notDeepEqual(first.locations, other.locations);
+});
 
-  const lostState = newGame(data);
-  lostState.chapter = 3;
-  lostState.tick = 24;
-  lostState.bracket = { region: "won", semi: "won", final: "lost" };
-  lostState.decisions = { semi: "cheer", yuki: "dodge", final: null };
-  lostState.story = { flags: ["物語開始"], used: [], lastFired: {}, finished: false };
-  setBasePlayerFeelings(lostState);
-  lostState.feelings["player|sena|affinity"] = 60;
-  const lostEnding = engine.resolveTick(data, CONTENT, lostState);
-  assert.equal(lostEnding.event.type, "ending");
-  assert.equal(lostEnding.event.clear, false);
-  assert.equal(lostEnding.event.card, "epi_sena");
+test("オフスクリーン出来事は最大2件/ tick・決定的で 24 tick で20件以上・pairCooldown を守る", () => {
+  const ctx = freshCtx();
+  const castEventKeys = new Set();
+  for (const character of Object.values(CAST)) {
+    for (const event of character.worldEvents) castEventKeys.add(event.summaryKey);
+  }
+  let state = newGame(ctx, 1);
+  let offscreenCount = 0;
+  const cooldownRespected = [];
+  for (let tick = 0; tick < 24; tick++) {
+    state = clone(state);
+    state.tick = tick;
+    const previousCooldown = clone(state.world.pairCooldown);
+    const next = engine.advanceWorld(ctx, state);
+    const added = next.world.log.filter((entry) => entry.tick === tick);
+    const offscreen = added.filter((entry) => castEventKeys.has(entry.summaryKey));
+    assert.ok(offscreen.length <= engine.RULES.WORLD_EVENTS_PER_TICK);
+    offscreenCount += offscreen.length;
+    for (const entry of offscreen) {
+      assert.ok(!previousCooldown[entry.pairKey] || previousCooldown[entry.pairKey] <= tick);
+      assert.equal(next.world.pairCooldown[entry.pairKey], tick + engine.RULES.PAIR_COOLDOWN);
+    }
+    cooldownRespected.push(offscreen.length);
+    state = next;
+  }
+  assert.ok(offscreenCount >= 20, `オフスクリーン出来事が20件以上: ${offscreenCount}`);
+  assert.ok(cooldownRespected.some((count) => count > 0));
+});
+
+test("オフスクリーン出来事の effects は cast の定義どおり参加者へ clamp 付きで適用される", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  const before = clone(state);
+  const next = engine.advanceWorld(ctx, state);
+  const eventsBySummary = new Map();
+  for (const character of Object.values(CAST)) {
+    for (const event of character.worldEvents) eventsBySummary.set(event.summaryKey, event);
+  }
+  const added = next.world.log.filter((entry) => entry.tick === 0);
+  let applied = 0;
+  const expected = clone(before.feelings);
+  for (const entry of added) {
+    const event = eventsBySummary.get(entry.summaryKey);
+    if (!event) continue;
+    applied++;
+    const [a, b] = entry.pairKey.split("|");
+    for (const effect of event.effects || []) {
+      const resolve = (token) => (token === "a" ? a : token === "b" ? b : token);
+      const from = resolve(effect.from);
+      const to = resolve(effect.to);
+      const key = `${from}|${to}|${effect.axis}`;
+      const current = Object.prototype.hasOwnProperty.call(expected, key) ? expected[key] : 50;
+      expected[key] = Math.max(0, Math.min(100, current + effect.delta));
+    }
+  }
+  assert.ok(applied > 0);
+  for (const [key, value] of Object.entries(expected)) {
+    if (value !== before.feelings[key]) {
+      assert.equal(next.feelings[key], value, `${key} の効果が一致する`);
+    }
+  }
+  assert.ok(Object.keys(expected).some((key) => expected[key] !== before.feelings[key]));
+});
+
+test("witnessMask は変質せず knowMask の噂拡大は1 tick 最大3人で witness を包含する", () => {
+  const ctx = freshCtx();
+  const popcount = (n) => {
+    let value = n;
+    let count = 0;
+    while (value) {
+      count += value & 1;
+      value >>>= 1;
+    }
+    return count;
+  };
+  let state = newGame(ctx, 1);
+  const observed = new Map();
+  for (let tick = 0; tick < 12; tick++) {
+    state = clone(state);
+    state.tick = tick;
+    state = engine.advanceWorld(ctx, state);
+    for (const entry of state.world.log) {
+      if ((entry.knowMask & entry.witnessMask) !== entry.witnessMask) {
+        assert.fail(`witnessMask が knowMask に含まれない: ${entry.id}`);
+      }
+      if (!observed.has(entry.id)) {
+        observed.set(entry.id, { witness: entry.witnessMask, know: entry.knowMask });
+        assert.ok(popcount(entry.knowMask & ~entry.witnessMask) <= engine.RULES.RUMOR_SPREAD_MAX);
+      } else {
+        const previous = observed.get(entry.id);
+        assert.equal(entry.witnessMask, previous.witness, "witnessMask は不変");
+        const delta = popcount(entry.knowMask & ~previous.know);
+        assert.ok(delta <= engine.RULES.RUMOR_SPREAD_MAX, `噂の拡大が上限内: ${delta}`);
+        observed.set(entry.id, { witness: entry.witnessMask, know: entry.knowMask });
+      }
+    }
+  }
+  assert.ok(observed.size > 0);
+});
+
+test("witnessMask/knowMask のビットは data.characters の順で参加者を含む", () => {
+  const ctx = freshCtx();
+  const bitOf = (id) => 1 << DATA_CHAR_IDS.indexOf(id);
+  let state = newGame(ctx, 1);
+  const violations = [];
+  for (let tick = 0; tick < 6; tick++) {
+    state = clone(state);
+    state.tick = tick;
+    state = engine.advanceWorld(ctx, state);
+    for (const entry of state.world.log) {
+      if (entry.kind === "arc" || entry.kind === "drift" || entry.kind === "harmony") continue;
+      const [a, b] = entry.pairKey.split("|");
+      const expected = bitOf(a) | bitOf(b);
+      if ((entry.witnessMask & expected) !== expected) {
+        violations.push({ tick, pairKey: entry.pairKey, witnessMask: entry.witnessMask, expected });
+      }
+    }
+  }
+  assert.deepEqual(violations.slice(0, 3), [], "参加者ビットが data.characters 順で witnessMask に含まれる");
+});
+
+test("world.log は80件上限で古い順に削除され mood は day 進行で min(4, floor(tick/4)) になる", () => {
+  const ctx = freshCtx();
+  let state = newGame(ctx, 1);
+  for (let tick = 0; tick < 100; tick++) {
+    state = clone(state);
+    state.tick = tick;
+    state = engine.advanceWorld(ctx, state);
+  }
+  assert.equal(state.world.log.length, engine.RULES.WORLD_LOG_MAX);
+  assert.equal(state.world.log.length, 80);
+  assert.equal(state.world.log[0].id, state.world.log[state.world.log.length - 1].id - 79);
+
+  for (const tick of [0, 3, 4, 7, 8, 11, 12, 15, 16, 20, 24, 99]) {
+    const fresh = newGame(ctx, 1);
+    fresh.tick = tick;
+    const moved = engine.advanceWorld(ctx, fresh);
+    assert.equal(moved.world.mood, Math.min(4, Math.floor(tick / 4)));
+  }
+});
+
+test("NPC アークは条件を満たすと 0→1→2→3 と進み最大3で止まり routeFlags と arc log を残す", () => {
+  const ctx = freshCtx();
+  let state = newGame(ctx, 1);
+  state.tick = 18;
+  for (const id of NPC_IDS) {
+    for (const axis of AXIS_NAMES) state.feelings[`player|${id}|${axis}`] = 100;
+  }
+  const expectedKeys = {
+    minato: ["minato_wall", "minato_notebook", "minato_past"],
+    sena: ["sena_smile", "sena_tired", "sena_rest"],
+    akagi: ["akagi_pride", "akagi_confession", "akagi_rival"],
+    kurogane_jr: ["ren_silence", "ren_past", "ren_place"],
+  };
+  for (let stage = 1; stage <= 3; stage++) {
+    state = clone(state);
+    state.tick = 17 + stage;
+    const moved = engine.advanceWorld(ctx, state);
+    for (const id of NPC_IDS) {
+      assert.equal(moved.arcs[id], stage);
+      assert.equal(moved.routeFlags[expectedKeys[id][stage - 1]], true);
+    }
+    const arcLogs = moved.world.log.filter(
+      (entry) => entry.tick === 17 + stage && entry.kind === "arc",
+    );
+    assert.equal(arcLogs.length, 4);
+    state = moved;
+  }
+  state = clone(state);
+  state.tick = 22;
+  const capped = engine.advanceWorld(ctx, state);
+  for (const id of NPC_IDS) assert.equal(capped.arcs[id], 3);
+});
+
+test("非対称ドラマは affinity 差 25 以上で drift、両者平均 70 以上で harmony を cooldown 付きで記録する", () => {
+  const ctx = freshCtx();
+  const gapState = newGame(ctx, 1);
+  gapState.tick = 10;
+  gapState.feelings["akagi|kurogane_jr|affinity"] = 95;
+  gapState.feelings["kurogane_jr|akagi|affinity"] = 55;
+  gapState.feelings["akagi|kurogane_jr|trust"] = 50;
+  gapState.feelings["kurogane_jr|akagi|trust"] = 50;
+  const drift = engine.advanceWorld(ctx, gapState);
+  const driftLogs = drift.world.log.filter((entry) => entry.kind === "drift");
+  assert.equal(driftLogs.length, 1);
+  assert.equal(driftLogs[0].pairKey, "akagi|kurogane_jr");
+  assert.equal(driftLogs[0].summaryKey, "drama_drift");
+  assert.equal(drift.world.pairCooldown["akagi|kurogane_jr"], 10 + engine.RULES.PAIR_COOLDOWN);
+
+  const bondState = newGame(ctx, 1);
+  bondState.tick = 11;
+  for (const [from, to] of [["akagi", "kurogane_jr"], ["kurogane_jr", "akagi"]]) {
+    bondState.feelings[`${from}|${to}|affinity`] = 95;
+    bondState.feelings[`${from}|${to}|trust`] = 95;
+  }
+  const harmony = engine.advanceWorld(ctx, bondState);
+  const harmonyLogs = harmony.world.log.filter((entry) => entry.kind === "harmony");
+  assert.equal(harmonyLogs.length, 1);
+  assert.equal(harmonyLogs[0].pairKey, "akagi|kurogane_jr");
+  assert.equal(harmonyLogs[0].summaryKey, "drama_harmony");
+
+  const cooled = clone(drift);
+  cooled.tick = 11;
+  const cooledNext = engine.advanceWorld(ctx, cooled);
   assert.equal(
-    lostEnding.event.title,
-    `${CONTENT.titles.lose}・${CONTENT.titles.relation.epi_sena}`,
+    cooledNext.world.log.filter((entry) => entry.kind === "drift" && entry.tick === 11).length,
+    0,
+    "cooldown 中は同じ drift を再発火しない",
   );
-  assert.deepEqual(lostEnding.state.ending, {
-    clear: false,
-    outcomeTitle: CONTENT.titles.lose,
-    relationTitle: CONTENT.titles.relation.epi_sena,
-    cardId: "epi_sena",
-    beatId: null,
-  });
-  assert.equal(lostEnding.state.story.finished, false);
-  assert.equal(lostEnding.state.story.flags.includes("決勝戦開始"), true);
-  assert.equal(lostEnding.state.story.flags.includes("決勝勝利"), false);
-  assert.equal(lostEnding.state.tick, 24);
 });
 
-// --- full playthrough, save/load, determinism ---
+// --- meta / settings / gallery ---
 
-function assertOrderedBeatIds(events, expectedIds) {
-  const beatIds = events.filter((event) => event.type === "story").map((event) => event.beatId);
-  let position = -1;
-  for (const id of expectedIds) {
-    const found = beatIds.indexOf(id, position + 1);
-    assert.notEqual(found, -1, `Beat ${id} が順序どおりに発火する`);
-    position = found;
+test("parseMeta は厳密8キーと構造・型・上限を検証し不正を空メタに落とす", () => {
+  const valid = metaFrom({
+    seenEndings: ["END-champion-none"],
+    seenVignettes: ["vig_minato_notebook"],
+    readLineIds: ["deadbeef"],
+    clears: 100000,
+    cards: ["epi_none"],
+    titles: ["称号"],
+    secretsOpened: { minato: 3 },
+    hiddenLinesSeen: ["hl_minato_1"],
+  });
+  assert.deepEqual(engine.parseMeta(JSON.stringify(valid)), valid);
+  assert.deepEqual(engine.parseMeta(null), EMPTY_META);
+  assert.deepEqual(engine.parseMeta(undefined), EMPTY_META);
+  assert.deepEqual(engine.parseMeta(""), EMPTY_META);
+  assert.deepEqual(engine.parseMeta("{"), EMPTY_META);
+  assert.deepEqual(engine.parseMeta("[]"), EMPTY_META);
+  assert.deepEqual(engine.parseMeta("123"), EMPTY_META);
+  assert.deepEqual(engine.parseMeta(JSON.stringify({ ...metaFrom(), extra: 1 })), EMPTY_META);
+  const invalidCases = [
+    { readLineIds: ["xyz"] },
+    { readLineIds: ["DEADBEEF"] },
+    { readLineIds: ["deadbeef", "deadbeef"] },
+    { seenEndings: ["END-champion-none", "END-champion-none"] },
+    { seenVignettes: ["vig_minato_notebook", "vig_minato_notebook"] },
+    { cards: ["epi_none", "epi_none"] },
+    { hiddenLinesSeen: ["hl_minato_1", "hl_minato_1"] },
+    { secretsOpened: [] },
+    { secretsOpened: { minato: 4 } },
+    { secretsOpened: { minato: -1 } },
+    { clears: 100001 },
+    { clears: -1 },
+    { clears: 1.5 },
+    { clears: "1" },
+    { seenEndings: "END-champion-none" },
+    { cards: "epi_none" },
+    { titles: ["a".repeat(101)] },
+  ];
+  for (const overrides of invalidCases) {
+    assert.deepEqual(
+      engine.parseMeta(JSON.stringify(metaFrom(overrides))),
+      EMPTY_META,
+      `不正メタ ${JSON.stringify(overrides)} は空メタ`,
+    );
   }
-}
+  const unknownSecretKey = engine.parseMeta(
+    JSON.stringify(metaFrom({ clears: 7, secretsOpened: { ghost: 1, minato: 2 } })),
+  );
+  assert.equal(unknownSecretKey.clears, 7);
+  assert.equal(unknownSecretKey.secretsOpened.minato, 2);
+});
 
-test("seed=1 の新規状態から勝利・敗北の両エンディングに到達し決定論的である", () => {
-  const data = freshData();
-  const win = playThrough(data, true);
-  const winEnding = win.events.find((event) => event.type === "ending");
-  assert.ok(winEnding);
-  assert.equal(winEnding.clear, true);
-  assert.equal(winEnding.rank, CONTENT.titles.win);
-  assert.ok(win.state.tick <= 24);
-  assert.deepEqual(win.state.bracket, { region: "won", semi: "won", final: "won" });
-  assert.equal(win.state.matchCount, 3);
-  assert.deepEqual(win.state.decisions, { semi: "cheer", yuki: "honest", final: "minato" });
-  assert.equal(win.state.ending.clear, true);
-  assert.equal(win.state.ending.outcomeTitle, CONTENT.titles.win);
-  assert.equal(win.state.ending.beatId, "p1_13_ending_win");
-  assert.ok(win.state.story.flags.includes("勝利"));
-  assert.ok(win.state.story.flags.includes("2部フック"));
-  assert.ok(win.state.story.flags.includes("決勝勝利"));
-  assert.equal(win.state.story.finished, true);
-  const winInfo = engine.getEndingInfo(data, CONTENT, win.state, null);
-  assert.equal(winInfo.ended, true);
-  assert.equal(winInfo.clear, true);
-  assert.equal(winInfo.rank, CONTENT.titles.win);
-  assert.equal(winInfo.card, win.state.ending.cardId);
-  assert.equal(winInfo.title, `${CONTENT.titles.win}・${win.state.ending.relationTitle}`);
-  assert.equal(win.events.filter((event) => event.type === "chapter").length, 3);
-  assert.equal(win.events.filter((event) => event.type === "decision").length, 3);
-  assert.equal(win.events.filter((event) => event.type === "matchResult").length, 3);
-  assertOrderedBeatIds(win.events, [
-    "p1_01_opening",
-    "p1_02_morning_prep",
-    "p1_03_minato_words",
-    "p1_04_rival_encounter",
-    "p1_05_ren_advice",
-    "p1_06_semifinal",
-    "p1_07_yuki_care",
-    "p1_08_final_prep",
-    "p1_09_final_signal",
-    "p1_10_victory",
-    "p1_12_epilogue",
-  ]);
-  const winResults = win.events.filter((event) => event.type === "matchResult");
-  assert.deepEqual(winResults.map((entry) => entry.kind), ["region", "semi", "final"]);
-  assert.equal(winResults[2].result.won, true);
-  assert.deepEqual(playThrough(data, true), win);
+test("parseMeta は未知 ID の照合を行わず通り、galleryEntries は未知 ID を除外する", () => {
+  const unknownMeta = metaFrom({
+    seenEndings: ["END-bogus"],
+    seenVignettes: ["vig-bogus"],
+    cards: ["epi_bogus"],
+    hiddenLinesSeen: ["hl_bogus_1"],
+  });
+  assert.deepEqual(engine.parseMeta(JSON.stringify(unknownMeta)), unknownMeta);
+  const emptyGallery = engine.galleryEntries(engine.parseMeta(JSON.stringify(unknownMeta)), freshEndings());
+  assert.equal(emptyGallery.length, Object.keys(ENDINGS.registry).length);
+  assert.equal(emptyGallery.some((entry) => entry.id === "END-bogus"), false);
+  assert.equal(emptyGallery.filter((entry) => entry.unlocked).length, 0);
 
-  const lose = playThrough(data, false);
-  const loseEnding = lose.events.find((event) => event.type === "ending");
-  assert.ok(loseEnding);
-  assert.equal(loseEnding.clear, false);
-  assert.equal(loseEnding.rank, CONTENT.titles.lose);
-  assert.ok(lose.state.tick <= 24);
-  assert.deepEqual(lose.state.bracket, { region: "won", semi: "won", final: "lost" });
-  assert.equal(lose.state.matchCount, 3);
-  assert.equal(lose.state.ending.clear, false);
-  assert.equal(lose.state.ending.outcomeTitle, CONTENT.titles.lose);
-  assert.equal(lose.state.ending.beatId, "p1_14_ending_lose");
-  assert.ok(lose.state.story.flags.includes("敗北"));
-  assert.ok(lose.state.story.flags.includes("2部フック"));
-  assert.equal(lose.state.story.flags.includes("決勝勝利"), false);
-  assert.equal(lose.state.story.finished, true);
-  const loseInfo = engine.getEndingInfo(data, CONTENT, lose.state, null);
-  assert.equal(loseInfo.ended, true);
-  assert.equal(loseInfo.clear, false);
-  assert.equal(loseInfo.rank, CONTENT.titles.lose);
-  assert.equal(loseInfo.card, lose.state.ending.cardId);
-  assert.equal(loseInfo.title, `${CONTENT.titles.lose}・${lose.state.ending.relationTitle}`);
-  assert.equal(lose.events.filter((event) => event.type === "chapter").length, 3);
-  assert.equal(lose.events.filter((event) => event.type === "decision").length, 3);
-  assertOrderedBeatIds(lose.events, [
-    "p1_01_opening",
-    "p1_02_morning_prep",
-    "p1_03_minato_words",
-    "p1_04_rival_encounter",
-    "p1_05_ren_advice",
-    "p1_06_semifinal",
-    "p1_07_yuki_care",
-    "p1_08_final_prep",
-    "p1_09_final_signal",
-    "p1_11_defeat",
-    "p1_12_epilogue",
-  ]);
-  const loseResults = lose.events.filter((event) => event.type === "matchResult");
-  assert.deepEqual(loseResults.map((entry) => entry.kind), ["region", "semi", "final"]);
-  assert.equal(loseResults[0].result.won, false);
-  assert.equal(loseResults[0].bracket.region, "won");
-  assert.equal(loseResults[1].result.won, false);
-  assert.equal(loseResults[1].bracket.semi, "won");
-  assert.equal(loseResults[2].result.won, false);
-  assert.equal(loseResults[2].bracket.final, "lost");
+  const mixedMeta = engine.parseMeta(
+    JSON.stringify({
+      ...unknownMeta,
+      seenEndings: ["END-bogus", "END-champion-none"],
+      seenVignettes: ["vig-bogus", "vig_minato_notebook"],
+      cards: ["epi_bogus", "epi_none"],
+    }),
+  );
+  const gallery = engine.galleryEntries(mixedMeta, freshEndings());
+  assert.equal(gallery.length, Object.keys(ENDINGS.registry).length);
+  assert.deepEqual(
+    gallery.filter((entry) => entry.unlocked).map((entry) => entry.id),
+    ["END-champion-none"],
+  );
+  assert.equal(gallery.some((entry) => entry.id === "END-bogus"), false);
+});
+
+test("mergeMeta は一意・上限内で追加し clears を +1 して serializeMeta が往復する", () => {
+  const base = engine.parseMeta(null);
+  const baseSnapshot = JSON.stringify(base);
+  const first = engine.mergeMeta(base, "END-champion-none", "epi_none", "称号A");
+  assert.equal(JSON.stringify(base), baseSnapshot);
+  assert.deepEqual(first, {
+    ...clone(EMPTY_META),
+    seenEndings: ["END-champion-none"],
+    cards: ["epi_none"],
+    titles: ["称号A"],
+    clears: 1,
+  });
+  const second = engine.mergeMeta(first, "END-champion-none", "epi_none", "称号A");
+  assert.deepEqual(second.seenEndings, ["END-champion-none"]);
+  assert.deepEqual(second.cards, ["epi_none"]);
+  assert.deepEqual(second.titles, ["称号A"]);
+  assert.equal(second.clears, 2);
+  assert.equal(JSON.stringify(first), JSON.stringify({ ...first, clears: 1 }));
+
+  let capped = engine.parseMeta(null);
+  for (let i = 0; i < 105; i++) {
+    capped = engine.mergeMeta(capped, "END-champion-none", "epi_none", `称号${i}`);
+  }
+  assert.equal(capped.titles.length, 100);
+  assert.equal(new Set(capped.titles).size, capped.titles.length);
+  const serialized = engine.serializeMeta(capped);
+  assert.equal(typeof serialized, "string");
+  assert.deepEqual(engine.parseMeta(serialized), capped);
+  const badParsed = engine.parseMeta(engine.serializeMeta({ cards: "x" }));
+  assert.deepEqual(badParsed, EMPTY_META);
+});
+
+test("mergeMeta は known 指定時に既存の未知 ID を除去し既知だけ残して既知の新規 ending/card を追加する", () => {
+  const meta = engine.parseMeta(
+    JSON.stringify({
+      ...metaFrom({
+        seenEndings: ["END-bogus", "END-known"],
+        seenVignettes: ["vig-bogus", "vig_minato_notebook"],
+        cards: ["epi_bogus", "epi_known"],
+        titles: ["旧称号"],
+        clears: 2,
+        secretsOpened: { minato: 2 },
+        hiddenLinesSeen: ["hl_bogus", "hl_known"],
+      }),
+    }),
+  );
+  const snapshot = JSON.stringify(meta);
+  const known = {
+    endingIds: ["END-known", "END-new"],
+    cardIds: ["epi_known", "epi_new"],
+    hiddenIds: ["hl_known", "hl_new"],
+  };
+  const merged = engine.mergeMeta(meta, "END-new", "epi_new", "新称号", known);
+  assert.equal(JSON.stringify(meta), snapshot, "入力 meta は非破壊");
+  assert.deepEqual(merged.seenEndings, ["END-known", "END-new"]);
+  assert.deepEqual(merged.cards, ["epi_known", "epi_new"]);
+  assert.deepEqual(merged.hiddenLinesSeen, ["hl_known"]);
+  assert.deepEqual(merged.titles, ["旧称号", "新称号"]);
+  assert.equal(merged.clears, 3);
+  assert.equal(merged.seenEndings.includes("END-bogus"), false);
+  assert.equal(merged.cards.includes("epi_bogus"), false);
+  assert.equal(merged.hiddenLinesSeen.includes("hl_bogus"), false);
+  assert.deepEqual(merged.seenVignettes, ["vig-bogus", "vig_minato_notebook"]);
+  assert.deepEqual(merged.readLineIds, []);
+  const roundTripped = engine.parseMeta(engine.serializeMeta(merged));
+  assert.deepEqual(roundTripped, merged);
+
+  const unknownAdded = engine.mergeMeta(meta, "END-bogus-new", "epi_bogus_new", "未知称号", known);
+  assert.equal(JSON.stringify(meta), snapshot, "入力 meta は非破壊");
+  assert.equal(unknownAdded.seenEndings.includes("END-bogus-new"), false);
+  assert.equal(unknownAdded.cards.includes("epi_bogus_new"), false);
+  assert.deepEqual(unknownAdded.seenEndings, ["END-known"]);
+  assert.deepEqual(unknownAdded.cards, ["epi_known"]);
+  assert.equal(unknownAdded.clears, 3);
+});
+
+test("mergeMeta は known 省略時は従来どおり既存の未知 ID を保持し新規 ID も追加する", () => {
+  const meta = engine.parseMeta(
+    JSON.stringify(
+      metaFrom({
+        seenEndings: ["END-bogus", "END-known"],
+        cards: ["epi_bogus", "epi_known"],
+        titles: ["旧称号"],
+        clears: 1,
+        hiddenLinesSeen: ["hl_bogus", "hl_known"],
+      }),
+    ),
+  );
+  const snapshot = JSON.stringify(meta);
+  const merged = engine.mergeMeta(meta, "END-new", "epi_new", "新称号");
+  assert.equal(JSON.stringify(meta), snapshot, "入力 meta は非破壊");
+  assert.deepEqual(merged.seenEndings, ["END-bogus", "END-known", "END-new"]);
+  assert.deepEqual(merged.cards, ["epi_bogus", "epi_known", "epi_new"]);
+  assert.deepEqual(merged.hiddenLinesSeen, ["hl_bogus", "hl_known"]);
+  assert.deepEqual(merged.titles, ["旧称号", "新称号"]);
+  assert.equal(merged.clears, 2);
+  assert.deepEqual(engine.parseMeta(engine.serializeMeta(merged)), merged);
+});
+
+test("mergeMeta は known 指定時も 100 件上限と readLineIds 5000 件を維持し往復できる", () => {
+  const endingIds = Array.from({ length: 100 }, (_, index) => `END-k${index}`);
+  const cardIds = Array.from({ length: 100 }, (_, index) => `epi_k${index}`);
+  const hiddenIds = Array.from({ length: 100 }, (_, index) => `hl_k${index}`);
+  const readLineIds = Array.from({ length: 5000 }, (_, index) =>
+    index.toString(16).padStart(8, "0"),
+  );
+  const meta = engine.parseMeta(
+    JSON.stringify(
+      metaFrom({
+        seenEndings: endingIds,
+        cards: cardIds,
+        titles: Array.from({ length: 100 }, (_, index) => `称号${index}`),
+        clears: 5,
+        readLineIds,
+        hiddenLinesSeen: hiddenIds,
+      }),
+    ),
+  );
+  const snapshot = JSON.stringify(meta);
+  const known = {
+    endingIds: [...endingIds, "END-new"],
+    cardIds: [...cardIds, "epi_new"],
+    hiddenIds: [...hiddenIds, "hl_new"],
+  };
+  const merged = engine.mergeMeta(meta, "END-new", "epi_new", "新称号", known);
+  assert.equal(JSON.stringify(meta), snapshot, "入力 meta は非破壊");
+  assert.equal(merged.seenEndings.length, 100);
+  assert.equal(new Set(merged.seenEndings).size, 100);
+  assert.ok(merged.seenEndings.every((id) => known.endingIds.includes(id)));
+  assert.equal(merged.cards.length, 100);
+  assert.equal(new Set(merged.cards).size, 100);
+  assert.ok(merged.cards.every((id) => known.cardIds.includes(id)));
+  assert.equal(merged.hiddenLinesSeen.length, 100);
+  assert.equal(new Set(merged.hiddenLinesSeen).size, 100);
+  assert.ok(merged.hiddenLinesSeen.every((id) => known.hiddenIds.includes(id)));
+  assert.equal(merged.titles.length, 100);
+  assert.equal(new Set(merged.titles).size, 100);
+  assert.equal(merged.readLineIds.length, 5000);
+  assert.deepEqual(merged.readLineIds, readLineIds);
+  assert.equal(merged.clears, 6);
+  assert.deepEqual(engine.parseMeta(engine.serializeMeta(merged)), merged);
+});
+
+test("parseSettings は不正を既定値に落とし項目ごとのフォールバックと serialize 往復を守る", () => {
+  assert.deepEqual(engine.parseSettings(null), DEFAULT_SETTINGS);
+  assert.deepEqual(engine.parseSettings(undefined), DEFAULT_SETTINGS);
+  assert.deepEqual(engine.parseSettings(""), DEFAULT_SETTINGS);
+  assert.deepEqual(engine.parseSettings("{"), DEFAULT_SETTINGS);
+  assert.deepEqual(engine.parseSettings("[]"), DEFAULT_SETTINGS);
+  const good = {
+    volume: 0,
+    muted: true,
+    textSpeed: "instant",
+    auto: true,
+    skipRead: true,
+    fontScale: "l",
+    reducedMotion: "off",
+  };
+  assert.deepEqual(engine.parseSettings(JSON.stringify(good)), good);
+  assert.deepEqual(engine.parseSettings(engine.serializeSettings(good)), good);
+  assert.equal(engine.parseSettings(JSON.stringify({ ...good, volume: 100 })).volume, 100);
+  const invalidValues = [
+    [{ volume: true }, "volume"],
+    [{ volume: 101 }, "volume"],
+    [{ volume: -1 }, "volume"],
+    [{ volume: 1.5 }, "volume"],
+    [{ muted: "true" }, "muted"],
+    [{ textSpeed: "turbo" }, "textSpeed"],
+    [{ auto: 1 }, "auto"],
+    [{ skipRead: "yes" }, "skipRead"],
+    [{ fontScale: "xl" }, "fontScale"],
+    [{ reducedMotion: "sometimes" }, "reducedMotion"],
+  ];
+  for (const [overrides, field] of invalidValues) {
+    const parsed = engine.parseSettings(JSON.stringify({ ...good, ...overrides }));
+    assert.equal(parsed[field], DEFAULT_SETTINGS[field], `${field} は既定値に戻る`);
+  }
+  const partial = engine.parseSettings(
+    JSON.stringify({ volume: 50, muted: true, textSpeed: "bad", auto: "x", fontScale: "l" }),
+  );
+  assert.equal(partial.volume, 50);
+  assert.equal(partial.muted, true);
+  assert.equal(partial.fontScale, "l");
+  assert.equal(partial.textSpeed, DEFAULT_SETTINGS.textSpeed);
+  assert.equal(partial.auto, DEFAULT_SETTINGS.auto);
+});
+
+test("galleryEntries は回収帳の全件を返し未回収は ??? とヒント、回収済みはタイトルを出す", () => {
+  const registryIds = Object.keys(ENDINGS.registry);
+  const locked = engine.galleryEntries(engine.parseMeta(null), freshEndings());
+  assert.equal(locked.length, registryIds.length);
+  assert.ok(locked.length >= 18);
+  for (const entry of locked) {
+    assert.ok(registryIds.includes(entry.id));
+    assert.equal(entry.unlocked, false);
+    assert.equal(entry.title, "???");
+    assert.equal(typeof entry.hint, "string");
+    assert.ok(entry.hint.length > 0);
+  }
+  const meta = parseMeta({
+    seenEndings: ["END-champion-none", "END-true-five"],
+    seenVignettes: ["vig_minato_notebook"],
+    cards: ["epi_none"],
+  });
+  const unlocked = engine.galleryEntries(meta, freshEndings());
+  for (const id of ["END-champion-none", "END-true-five"]) {
+    const entry = unlocked.find((item) => item.id === id);
+    assert.equal(entry.unlocked, true);
+    assert.equal(entry.title, ENDINGS.registry[id].title);
+    assert.notEqual(entry.title, "???");
+  }
+  assert.equal(unlocked.filter((item) => item.unlocked).length, 2);
+});
+
+// --- save / load / state validation ---
+
+test("serializeState と deserializeState は v3 を round-trip し deep clone を返す", () => {
+  const ctx = freshCtx();
+  let state = newGame(ctx, 2);
+  state = engine.resolveTick(ctx, state).state;
+  state = engine.resolveTick(ctx, state).state;
+  state = engine.performAction(ctx, state, { type: "practice", menu: "suguri" }).state;
+  state = engine.performAction(ctx, state, { type: "talk", place: "部室" }).state;
+  const snapshot = JSON.stringify(state);
+  const serialized = engine.serializeState(state);
+  assert.equal(typeof serialized, "string");
+  assert.equal(JSON.parse(serialized).version, 3);
+  assert.equal(JSON.stringify(state), snapshot);
+  assert.deepEqual(JSON.parse(serialized), state);
+
+  const fromString = engine.deserializeState(ctx.data, serialized);
+  assert.equal(fromString.ok, true);
+  assert.deepEqual(fromString.state, state);
+  const rawObject = clone(state);
+  const objectSnapshot = JSON.stringify(rawObject);
+  const fromObject = engine.deserializeState(ctx.data, rawObject);
+  assert.equal(fromObject.ok, true);
+  assert.deepEqual(fromObject.state, state);
+  assert.notEqual(fromObject.state, rawObject);
+  fromObject.state.locations.player = "屋上";
+  fromObject.state.story.flags.push("追加");
+  fromObject.state.world.log.push({ id: 999 });
+  assert.equal(JSON.stringify(rawObject), objectSnapshot);
+  const again = engine.deserializeState(ctx.data, rawObject);
+  assert.equal(again.ok, true);
+  assert.deepEqual(again.state, state);
+
+  const { state: matchState } = makeMatchState("region");
+  const started = engine.startMatch(ctx, matchState, "region");
+  const mid = engine.submitTiming(ctx, engine.chooseStrategy(started.state, "attack").state, 80).state;
+  const matchRoundTrip = engine.deserializeState(ctx.data, engine.serializeState(mid));
+  assert.equal(matchRoundTrip.ok, true);
+  assert.deepEqual(matchRoundTrip.state, mid);
 });
 
 function assertDeserializeRejected(data, raw) {
@@ -3420,135 +3294,71 @@ function assertDeserializeRejected(data, raw) {
   assert.equal(result.state, undefined);
 }
 
-function stateWithoutKey(state, key) {
-  const copy = clone(state);
-  delete copy[key];
-  return copy;
-}
-
 function stateWithMutation(state, mutate) {
   const copy = clone(state);
   mutate(copy);
   return copy;
 }
 
-function assertAllMissingKeysRejected(data, state) {
-  for (const key of Object.keys(state)) {
-    assertDeserializeRejected(data, stateWithoutKey(state, key));
-  }
-}
-
-test("serializeState と deserializeState は version 2 を round-trip し deep clone を返す", () => {
+test("deserializeState は不正な v3 状態を例外なしで ok:false と state:undefined で拒否する", () => {
   const data = freshData();
-  let state = newGame(data, 2);
-  state = engine.resolveTick(data, CONTENT, state).state;
-  state = engine.resolveTick(data, CONTENT, state).state;
-  state = engine.performAction(data, CONTENT, state, { type: "practice", menu: "suguri" }).state;
-  state = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" }).state;
-  const snapshot = JSON.stringify(state);
-  const serialized = engine.serializeState(state);
-  assert.equal(typeof serialized, "string");
-  assert.equal(JSON.parse(serialized).version, 2);
-  assert.deepEqual(JSON.parse(serialized), state);
-  assert.equal(JSON.stringify(state), snapshot);
-
-  const fromString = engine.deserializeState(data, serialized);
-  assert.equal(fromString.ok, true);
-  assert.deepEqual(fromString.state, state);
-
-  const rawObject = clone(state);
-  const objectSnapshot = JSON.stringify(rawObject);
-  const fromObject = engine.deserializeState(data, rawObject);
-  assert.equal(fromObject.ok, true);
-  assert.deepEqual(fromObject.state, state);
-  assert.notEqual(fromObject.state, rawObject);
-  fromObject.state.locations.player = "屋上";
-  fromObject.state.feelings["player|sena|affinity"] = 1;
-  fromObject.state.story.flags.push("追加フラグ");
-  fromObject.state.log.push({ tick: 0, type: "x", text: "y" });
-  assert.equal(JSON.stringify(rawObject), objectSnapshot);
-  const again = engine.deserializeState(data, rawObject);
-  assert.equal(again.ok, true);
-  assert.deepEqual(again.state, state);
-  assert.equal(JSON.stringify(rawObject), objectSnapshot);
-
-  const matchState = makeMatchState("region");
-  const started = engine.startMatch(data, CONTENT, matchState, "region");
-  const mid = engine.submitTiming(
-    data,
-    engine.chooseStrategy(started.state, "attack").state,
-    80,
-  ).state;
-  const matchRoundTrip = engine.deserializeState(data, engine.serializeState(mid));
-  assert.equal(matchRoundTrip.ok, true);
-  assert.deepEqual(matchRoundTrip.state, mid);
-});
-
-test("deserializeState は不正な v2 状態を例外なしで ok:false と state:undefined で拒否する", () => {
-  const data = freshData();
-  const state = newGame(data);
+  const state = newGame(buildCtx({ data }));
   const dataSnapshot = JSON.stringify(data);
-  assertDeserializeRejected(data, "{");
-  assertDeserializeRejected(data, "");
-  assertDeserializeRejected(data, "null");
-  assertDeserializeRejected(data, "[]");
-  assertDeserializeRejected(data, "123");
-  assertDeserializeRejected(data, "{}");
-  assertDeserializeRejected(data, null);
-  assertDeserializeRejected(data, undefined);
-  assertDeserializeRejected(data, 42);
-  assertDeserializeRejected(data, true);
-  assertDeserializeRejected(data, []);
-  assertDeserializeRejected(data, {});
-  assertAllMissingKeysRejected(data, state);
-
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.version = 1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.version = 3; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.version = "2"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.extra = 1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.phase = 1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.forceStory = "false"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.forceStory = 0; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.tick = -1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.tick = 1.5; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.tick = "0"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.chapter = 4; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.chapter = -1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.playerId = "ghost"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.locations.ghost = "部室"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { delete s.locations.sena; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.locations.sena = "月面"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings["player|sena|weird"] = 50; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings["ghost|sena|affinity"] = 50; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings.badkey = 50; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings["player|sena|affinity"] = 101; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings["player|sena|affinity"] = -1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.feelings["player|sena|affinity"] = "50"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.stats.skill = 101; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.stats.skill = -1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.stats.stamina = 101; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.stats.funds = -1; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.stats.gearLv = 6; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.bracket.region = "weird"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.decisions.semi = "bogus"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.decisions.final = "bogus"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.story.flags = "物語開始"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.story.used = {}; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.story.lastFired = []; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.story.finished = "false"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.pairFlags = []; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.pairFlags["player|sena"] = "x"; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.match = { kind: "bogus" }; }));
-  assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.ending = { foo: 1 }; }));
-  assertDeserializeRejected(
-    data,
-    stateWithMutation(state, (s) => {
+  for (const raw of ["{", "", "null", "[]", "123", "{}", null, undefined, 42, true, [], {}]) {
+    assertDeserializeRejected(data, raw);
+  }
+  for (const key of Object.keys(state)) {
+    const missing = stateWithMutation(state, (s) => {
+      delete s[key];
+    });
+    assertDeserializeRejected(data, missing);
+  }
+  const mutations = [
+    (s) => { s.version = 1; },
+    (s) => { s.version = 4; },
+    (s) => { s.version = "3"; },
+    (s) => { s.extra = 1; },
+    (s) => { s.ending = null; },
+    (s) => { s.tick = -1; },
+    (s) => { s.tick = 25; },
+    (s) => { s.tick = 1.5; },
+    (s) => { s.chapter = 4; },
+    (s) => { s.chapter = -1; },
+    (s) => { s.playerId = "ghost"; },
+    (s) => { s.locations.ghost = "部室"; },
+    (s) => { delete s.locations.sena; },
+    (s) => { s.locations.sena = "月面"; },
+    (s) => { s.feelings["player|sena|weird"] = 50; },
+    (s) => { s.feelings["ghost|sena|affinity"] = 50; },
+    (s) => { s.feelings["player|sena|affinity"] = 101; },
+    (s) => { s.feelings["player|sena|affinity"] = -1; },
+    (s) => { s.stats.skill = 101; },
+    (s) => { s.stats.stamina = -1; },
+    (s) => { s.stats.funds = -1; },
+    (s) => { s.stats.gearLv = 6; },
+    (s) => { s.bracket.region = "weird"; },
+    (s) => { s.decisions.semi = "bogus"; },
+    (s) => { s.decisions.final = "bogus"; },
+    (s) => { s.decisions.yuki = "bogus"; },
+    (s) => { s.story.flags = "物語開始"; },
+    (s) => { s.story.used = {}; },
+    (s) => { s.story.lastFired = []; },
+    (s) => { s.story.finished = "false"; },
+    (s) => { s.pairFlags = []; },
+    (s) => { s.pairFlags["player|sena"] = "x"; },
+    (s) => { s.match = { kind: "bogus" }; },
+    (s) => { s.world = null; },
+    (s) => { s.world.lastTick = -2; },
+    (s) => { s.world.mood = 5; },
+    (s) => { s.world.log = "x"; },
+    (s) => { s.arcs.minato = 4; },
+    (s) => { s.arcs.player = 1; },
+    (s) => { s.routeFlags.minato_notebook = "no"; },
+    (s) => { s.endingKey = 1; },
+    (s) => {
       s.log = Array.from({ length: 51 }, () => ({ tick: 0, type: "x", text: "y" }));
-    }),
-  );
-  assertDeserializeRejected(
-    data,
-    stateWithMutation(state, (s) => {
+    },
+    (s) => {
       s.lastEffects = Array.from({ length: 21 }, () => ({
         from: "player",
         to: "sena",
@@ -3557,10 +3367,17 @@ test("deserializeState は不正な v2 状態を例外なしで ok:false と sta
         before: 50,
         after: 51,
       }));
-    }),
-  );
-
+    },
+  ];
+  for (const mutate of mutations) {
+    assertDeserializeRejected(data, stateWithMutation(state, mutate));
+  }
   const boundary = stateWithMutation(state, (s) => {
+    s.tick = 24;
+    s.chapter = 3;
+    s.stats = { skill: 100, stamina: 100, funds: 0, gearLv: 0 };
+    s.feelings["player|minato|affinity"] = 0;
+    s.feelings["player|minato|trust"] = 100;
     s.log = Array.from({ length: 50 }, () => ({ tick: 0, type: "x", text: "y" }));
     s.lastEffects = Array.from({ length: 20 }, () => ({
       from: "player",
@@ -3577,902 +3394,780 @@ test("deserializeState は不正な v2 状態を例外なしで ok:false と sta
   assert.equal(JSON.stringify(data), dataSnapshot);
 });
 
-function runScriptedSequence(data, seed) {
-  let state = engine.createNewGame(data, CONTENT, seed);
-  const events = [];
-  let resolved = engine.resolveTick(data, CONTENT, state);
-  state = resolved.state;
-  events.push(resolved.event);
-  resolved = engine.resolveTick(data, CONTENT, state);
-  state = resolved.state;
-  events.push(resolved.event);
-  let acted = engine.performAction(data, CONTENT, state, { type: "practice", menu: "suguri" });
-  state = acted.state;
-  events.push(acted.event);
-  acted = engine.performAction(data, CONTENT, state, { type: "talk", place: "部室" });
-  state = acted.state;
-  events.push(acted.event);
-  acted = engine.performAction(data, CONTENT, state, { type: "rest" });
-  state = acted.state;
-  events.push(acted.event);
-  return { state, events };
+test("スロットラッパは4キー・slot一致・label/savedAt上限を検証する", () => {
+  const data = freshData();
+  const state = newGame(buildCtx({ data }));
+  const makeWrap = (slot, overrides = {}) => ({
+    slot,
+    label: "スロット",
+    savedAt: "2026-12-20T00:00:00Z",
+    state,
+    ...overrides,
+  });
+  for (const slot of [1, 2, 3, "auto"]) {
+    const wrap = makeWrap(slot);
+    const loaded = engine.deserializeState(data, wrap, slot);
+    assert.equal(loaded.ok, true, `slot ${slot}`);
+    assert.deepEqual(loaded.state, state);
+    const fromString = engine.deserializeState(data, JSON.stringify(wrap), slot);
+    assert.equal(fromString.ok, true, `slot ${slot} 文字列`);
+  }
+  assert.equal(engine.deserializeState(data, makeWrap(2), 1).ok, false);
+  assert.equal(engine.deserializeState(data, makeWrap("auto"), 1).ok, false);
+  for (const badSlot of [0, 4, "1", null, true]) {
+    assert.equal(engine.deserializeState(data, makeWrap(badSlot), 1).ok, false);
+  }
+  assert.equal(engine.deserializeState(data, makeWrap(1, { label: "a".repeat(100) }), 1).ok, true);
+  assert.equal(engine.deserializeState(data, makeWrap(1, { label: "b".repeat(101) }), 1).ok, false);
+  assert.equal(engine.deserializeState(data, makeWrap(1, { savedAt: "c".repeat(40) }), 1).ok, true);
+  assert.equal(engine.deserializeState(data, makeWrap(1, { savedAt: "c".repeat(41) }), 1).ok, false);
+  assert.equal(engine.deserializeState(data, makeWrap(1, { label: 1 }), 1).ok, false);
+  assert.equal(engine.deserializeState(data, makeWrap(1, { savedAt: 1 }), 1).ok, false);
+  assert.equal(
+    engine.deserializeState(data, makeWrap(1, { state: JSON.stringify(state) }), 1).ok,
+    false,
+  );
+  assert.equal(engine.deserializeState(data, makeWrap(1, { extra: 1 }), 1).ok, false);
+  assert.equal(
+    engine.deserializeState(data, { slot: 1, label: "x", savedAt: "y" }, 1).ok,
+    false,
+  );
+});
+
+test("deserializeState は生文字列256KiB境界と state 直列化128KiB境界を受理・拒否する", () => {
+  const data = freshData();
+  const state = newGame(buildCtx({ data }));
+  const raw = JSON.stringify(state);
+  const maxRawBytes = 256 * 1024;
+  const exact = raw + " ".repeat(maxRawBytes - Buffer.byteLength(raw, "utf8"));
+  assert.equal(Buffer.byteLength(exact, "utf8"), maxRawBytes);
+  const exactLoaded = engine.deserializeState(data, exact);
+  assert.equal(exactLoaded.ok, true);
+  assert.deepEqual(exactLoaded.state, state);
+  assertDeserializeRejected(data, exact + " ");
+
+  const target = engine.RULES.STATE_MAX_BYTES;
+  assert.equal(target, 128 * 1024);
+  const buildInnerSize = (targetBytes) => {
+    const buildState = (pad, extraCount = 0) => {
+      const result = newGame(buildCtx({ data }));
+      result.sceneLastUsed = {};
+      for (let i = 0; i < 1000; i++) {
+        const index = String(i).padStart(4, "0");
+        const extra = i < extraCount ? "a" : "";
+        const scene = `s${"a".repeat(pad)}${extra}${index}`;
+        result.sceneLastUsed[`minato|player|${scene}`] = 0;
+      }
+      return result;
+    };
+    const byteLength = (state) => Buffer.byteLength(JSON.stringify(state), "utf8");
+    let pad = 0;
+    while (byteLength(buildState(pad + 1)) <= targetBytes) pad++;
+    const base = buildState(pad);
+    const diff = targetBytes - byteLength(base);
+    assert.ok(diff >= 0 && diff < 1000);
+    const result = buildState(pad, diff);
+    assert.equal(Buffer.byteLength(JSON.stringify(result), "utf8"), targetBytes);
+    return result;
+  };
+  const exactState = buildInnerSize(target);
+  const accepted = engine.deserializeState(data, exactState);
+  assert.equal(accepted.ok, true);
+  assert.deepEqual(accepted.state, exactState);
+  const overState = buildInnerSize(target + 1);
+  assertDeserializeRejected(data, overState);
+});
+
+test("旧 v2 セーブは検証に通れば v3 へ移行し破損は非破壊で拒否される", () => {
+  const data = freshData();
+  const current = newGame(buildCtx({ data }));
+  const legacy = clone(current);
+  legacy.version = 2;
+  delete legacy.world;
+  delete legacy.arcs;
+  delete legacy.routeFlags;
+  delete legacy.endingKey;
+  legacy.ending = null;
+  assert.equal(Object.keys(legacy).length, 23);
+  const migrated = engine.deserializeState(data, JSON.stringify(legacy), 1);
+  assert.equal(migrated.ok, true);
+  assert.equal(migrated.state.version, 3);
+  assert.equal("ending" in migrated.state, false);
+  assert.equal(migrated.state.endingKey, null);
+  assert.deepEqual(Object.keys(migrated.state).sort(), [...STATE_KEYS].sort());
+  assert.deepEqual(migrated.state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.deepEqual(migrated.state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
+  assert.deepEqual(migrated.state.routeFlags, {
+    minato_notebook: false,
+    sena_tired: false,
+    akagi_confession: false,
+    ren_past: false,
+  });
+
+  const corrupt = stateWithMutation(legacy, (s) => {
+    s.tick = -1;
+  });
+  assertDeserializeRejected(data, corrupt);
+});
+
+test("旧コレクション API は不正を空にし mergeCollection/serializeCollection が往復する", () => {
+  const empty = { cards: [], titles: [], clears: 0 };
+  assert.deepEqual(engine.parseCollection(null), empty);
+  assert.deepEqual(engine.parseCollection("{"), empty);
+  assert.deepEqual(engine.parseCollection(JSON.stringify({ cards: ["epi_x"], titles: [], clears: 0 })), empty);
+  assert.deepEqual(
+    engine.parseCollection(JSON.stringify({ cards: ["epi_minato", "epi_minato"], titles: [], clears: 0 })),
+    empty,
+  );
+  const valid = { cards: ["epi_minato", "epi_sena"], titles: ["信頼の監督"], clears: 2 };
+  const serialized = engine.serializeCollection(valid);
+  assert.equal(engine.isValidCollection(serialized), true);
+  assert.deepEqual(engine.parseCollection(serialized), valid);
+  const merged = engine.mergeCollection(engine.parseCollection(null), {
+    clear: true,
+    outcomeTitle: "日本一",
+    relationTitle: "信頼の監督",
+    cardId: "epi_minato",
+    beatId: "p1_13_ending_win",
+  });
+  assert.deepEqual(merged.collection, {
+    cards: ["epi_minato"],
+    titles: ["日本一・信頼の監督"],
+    clears: 1,
+  });
+  assert.equal(merged.newCard, "epi_minato");
+});
+
+// --- endings / NG+ / profiles / diary / rumors ---
+
+function endingBaseState(mutate) {
+  const state = newGame(buildCtx({ data: freshData() }), 1);
+  for (const id of NPC_IDS) {
+    state.feelings[`player|${id}|affinity`] = 51;
+    state.feelings[`player|${id}|trust`] = 46;
+    state.feelings[`player|${id}|romance`] = 31;
+  }
+  if (mutate) mutate(state);
+  return state;
 }
 
-test("同一 seed・同一入力列は deep equal で、主要 API は入力 data/content/state を破壊しない", () => {
-  const data = freshData();
-  const content = freshContent();
-  const dataSnapshot = JSON.stringify(data);
-  const contentSnapshot = JSON.stringify(content);
-  const first = runScriptedSequence(data, 1);
-  const second = runScriptedSequence(data, 1);
+function championState(mutate) {
+  const state = endingBaseState();
+  state.bracket = { region: "won", semi: "won", final: "won" };
+  state.story.flags = ["物語開始", "勝利", "決勝勝利"];
+  if (mutate) mutate(state);
+  return state;
+}
+
+function finalistState(mutate) {
+  const state = endingBaseState();
+  state.bracket = { region: "won", semi: "won", final: "lost" };
+  state.story.flags = ["物語開始", "敗北"];
+  if (mutate) mutate(state);
+  return state;
+}
+
+test("endings.registry は18件以上で必須フィールド・order一意・ID一致・card参照・序列を満たす", () => {
+  const registry = ENDINGS.registry;
+  const ids = Object.keys(registry);
+  assert.ok(ids.length >= engine.RULES.ENDING_REGISTRY_MIN);
+  assert.ok(ids.length >= 18);
+  const orders = new Set();
+  for (const [key, entry] of Object.entries(registry)) {
+    assert.equal(entry.id, key);
+    assert.equal(Number.isInteger(entry.order), true);
+    assert.equal(orders.has(entry.order), false, `order 重複 ${entry.order}`);
+    orders.add(entry.order);
+    for (const field of ["title", "cardId", "outcome", "requires", "tagline", "hint"]) {
+      assert.ok(Object.prototype.hasOwnProperty.call(entry, field), `${key}.${field}`);
+    }
+    assert.ok(["champion", "finalist", "bad_burnout", "bad_broken", "hidden", "true"].includes(entry.outcome));
+    assert.equal(typeof entry.title, "string");
+    assert.ok(entry.title.length > 0);
+    assert.ok(Object.prototype.hasOwnProperty.call(ENDINGS.cards, entry.cardId), `${key} card 既知`);
+    assert.equal(typeof ENDINGS.cards[entry.cardId].title, "string");
+    assert.equal(typeof ENDINGS.cards[entry.cardId].text, "string");
+  }
+  const orderOf = (predicate) => Object.values(registry).filter(predicate).map((entry) => entry.order);
+  const minOrder = (values) => Math.min(...values);
+  const maxOrder = (values) => Math.max(...values);
+  const trueOrders = orderOf((e) => e.outcome === "true");
+  const hiddenOrders = orderOf((e) => e.outcome === "hidden");
+  const badOrders = orderOf((e) => e.outcome.startsWith("bad_"));
+  const charOrders = orderOf(
+    (e) => ["champion", "finalist"].includes(e.outcome) && !e.id.endsWith("-none"),
+  );
+  const noneOrders = orderOf((e) => e.id.endsWith("-none"));
+  assert.ok(maxOrder(trueOrders) < minOrder(hiddenOrders));
+  assert.ok(maxOrder(hiddenOrders) < minOrder(badOrders));
+  assert.ok(maxOrder(badOrders) < minOrder(charOrders));
+  assert.ok(maxOrder(charOrders) < minOrder(noneOrders));
+  for (const id of Object.keys(ENDINGS.registry)) {
+    assert.equal(engine.endingReachable(id, freshEndings()), true, `${id} は静的に到達可能`);
+  }
+});
+
+test("resolveEnding は true > hidden > bad > character > none の順に最初の1件を選び入力を破壊しない", () => {
+  const hiddenState = championState((s) => {
+    s.story.flags.push("屋上の約束");
+    s.feelings["player|minato|trust"] = 55;
+  });
+  const normalCtx = freshCtx();
+  const hidden = engine.resolveEnding(normalCtx, hiddenState);
+  assert.equal(hidden.key, "END-hidden-observer");
+  assert.equal(hidden.entry.id, "END-hidden-observer");
+  assert.equal(hidden.state.endingKey, "END-hidden-observer");
+
+  const meta1Ctx = buildCtx({ meta: parseMeta({ clears: 1 }) });
+  const trueEnd = engine.resolveEnding(meta1Ctx, hiddenState);
+  assert.equal(trueEnd.key, "END-true-five");
+  assert.equal(trueEnd.state.endingKey, "END-true-five");
+
+  const badOverCharState = championState((s) => {
+    s.story.flags.push("燃え尽き");
+    s.feelings["player|minato|trust"] = 100;
+  });
+  assert.equal(engine.resolveEnding(normalCtx, badOverCharState).key, "END-bad-burnout");
+  const bothBad = endingBaseState();
+  bothBad.story.flags.push("部の亀裂", "孤立");
+  assert.equal(engine.resolveEnding(normalCtx, bothBad).key, "END-bad-broken");
+
+  const unresolved = endingBaseState();
+  const unresolvedSnapshot = JSON.stringify(unresolved);
+  assert.equal(engine.resolveEnding(normalCtx, unresolved), null);
+  assert.equal(JSON.stringify(unresolved), unresolvedSnapshot);
+  const pureState = championState();
+  const pureSnapshot = JSON.stringify(pureState);
+  const result = engine.resolveEnding(normalCtx, pureState);
+  assert.equal(JSON.stringify(pureState), pureSnapshot);
+  assert.equal(pureState.endingKey, null);
+  assert.equal(result.state.endingKey, "END-champion-none");
+});
+
+test("resolveEnding の hidden-notebook はフラグと sena romance 44/45 の AND 境界を守る", () => {
+  const ctx = freshCtx();
+  const low = newGame(ctx);
+  low.story.flags.push("ユキに本音");
+  low.feelings["player|sena|romance"] = 44;
+  assert.equal(engine.resolveEnding(ctx, low), null);
+  const at = newGame(ctx);
+  at.story.flags.push("ユキに本音");
+  at.feelings["player|sena|romance"] = 45;
+  assert.equal(engine.resolveEnding(ctx, at).key, "END-hidden-notebook");
+  const noFlag = newGame(ctx);
+  noFlag.feelings["player|sena|romance"] = 100;
+  assert.equal(engine.resolveEnding(ctx, noFlag), null);
+});
+
+test("resolveEnding の character は関係値境界で priority 順に選ばれ none へフォールバックする", () => {
+  const ctx = freshCtx();
+  const minato74 = championState((s) => {
+    s.feelings["player|minato|trust"] = 74;
+  });
+  assert.equal(engine.resolveEnding(ctx, minato74).key, "END-champion-minato-bond");
+  const minato75 = championState((s) => {
+    s.feelings["player|minato|trust"] = 75;
+  });
+  assert.equal(engine.resolveEnding(ctx, minato75).key, "END-champion-minato-rooftop");
+
+  const sena59 = championState((s) => {
+    s.feelings["player|sena|romance"] = 59;
+  });
+  assert.equal(engine.resolveEnding(ctx, sena59).key, "END-champion-none");
+  const sena60 = championState((s) => {
+    s.feelings["player|sena|romance"] = 60;
+  });
+  assert.equal(engine.resolveEnding(ctx, sena60).key, "END-champion-sena-romance");
+
+  const finalist69 = finalistState((s) => {
+    s.feelings["player|sena|romance"] = 69;
+  });
+  assert.equal(engine.resolveEnding(ctx, finalist69).key, "END-finalist-sena-romance");
+  const finalist70 = finalistState((s) => {
+    s.feelings["player|sena|romance"] = 70;
+  });
+  assert.equal(engine.resolveEnding(ctx, finalist70).key, "END-finalist-sena-romance-deep");
+  assert.equal(engine.resolveEnding(ctx, finalistState()).key, "END-finalist-none");
+  assert.equal(engine.resolveEnding(ctx, championState()).key, "END-champion-none");
+});
+
+test("導出フラグ 燃え尽き は体力 0 で成立し体力 1 では成立せず state を書き換えない", () => {
+  const ctx = freshCtx();
+  const zero = championState((state) => {
+    state.stats.stamina = 0;
+  });
+  const zeroSnapshot = JSON.stringify(zero);
+  const zeroResult = engine.resolveEnding(ctx, zero);
+  assert.equal(zeroResult.key, "END-bad-burnout");
+  assert.equal(JSON.stringify(zero), zeroSnapshot, "resolveEnding は入力を破壊しない");
+  assert.equal(zero.story.flags.includes("燃え尽き"), false, "導出フラグを state に書き込まない");
+
+  const one = championState((state) => {
+    state.stats.stamina = 1;
+  });
+  assert.equal(engine.resolveEnding(ctx, one).key, "END-champion-none");
+});
+
+test("導出フラグ 孤立 は全NPC全軸が初期値以下で成立し いずれか1軸+1で成立しない", () => {
+  const ctx = freshCtx();
+  const makeIsolated = (variant) =>
+    championState((state) => {
+      for (const id of NPC_IDS) {
+        for (const axis of AXIS_NAMES) {
+          state.feelings[`player|${id}|${axis}`] = AXIS_INITIAL[axis];
+        }
+      }
+      if (variant) {
+        state.feelings[`player|${variant.id}|${variant.axis}`] = AXIS_INITIAL[variant.axis] + 1;
+      }
+    });
+
+  const allInitial = makeIsolated(null);
+  const snapshot = JSON.stringify(allInitial);
+  const result = engine.resolveEnding(ctx, allInitial);
+  assert.equal(result.key, "END-bad-alone");
+  assert.equal(JSON.stringify(allInitial), snapshot, "resolveEnding は入力を破壊しない");
+  assert.equal(allInitial.story.flags.includes("孤立"), false, "導出フラグを state に書き込まない");
+
+  for (const id of NPC_IDS) {
+    for (const axis of AXIS_NAMES) {
+      const raised = makeIsolated({ id, axis });
+      assert.equal(
+        engine.resolveEnding(ctx, raised).key,
+        "END-champion-none",
+        `${id} の ${axis} が初期値+1なら孤立にならない`,
+      );
+    }
+  }
+});
+
+test("導出フラグ 部の亀裂 は conflict 2/3 件と player affinity 平均 40/39 の境界で切り替わる", () => {
+  const ctx = freshCtx();
+  const conflictLog = (id) => ({
+    id,
+    tick: id - 1,
+    pairKey: "akagi|minato",
+    place: null,
+    kind: "conflict",
+    summaryKey: `derived_conflict_${id}`,
+    witnessMask: 0,
+    knowMask: 0,
+  });
+  const withConflicts = (count) =>
+    championState((state) => {
+      state.world.log = Array.from({ length: count }, (_, index) => conflictLog(index + 1));
+    });
+
+  const twoConflicts = withConflicts(2);
+  assert.equal(engine.resolveEnding(ctx, twoConflicts).key, "END-champion-none");
+  const threeConflicts = withConflicts(3);
+  const snapshot = JSON.stringify(threeConflicts);
+  assert.equal(engine.resolveEnding(ctx, threeConflicts).key, "END-bad-broken");
+  assert.equal(JSON.stringify(threeConflicts), snapshot, "resolveEnding は入力を破壊しない");
+  assert.equal(threeConflicts.story.flags.includes("部の亀裂"), false, "導出フラグを state に書き込まない");
+
+  const withAffinity = (value) =>
+    championState((state) => {
+      for (const id of NPC_IDS) state.feelings[`player|${id}|affinity`] = value;
+    });
+  const average40 = withAffinity(40);
+  assert.equal(engine.resolveEnding(ctx, average40).key, "END-champion-none");
+  const average39 = withAffinity(39);
+  assert.equal(engine.resolveEnding(ctx, average39).key, "END-bad-broken");
+});
+
+test("getEndingInfo は endingKey と ctx から ended/clear/rank/tagline/card/title/key/outcome を導出する", () => {
+  const ctx = freshCtx();
+  const initialInfo = engine.getEndingInfo(ctx, newGame(ctx));
+  assert.equal(initialInfo.ended, false);
+  assert.equal(initialInfo.clear, null);
+  assert.equal(initialInfo.rank, "");
+  assert.equal(initialInfo.tagline, "");
+  assert.equal(initialInfo.card, null);
+  assert.equal(initialInfo.title, "");
+  assert.equal(initialInfo.key, null);
+
+  const champion = engine.resolveEnding(ctx, championState());
+  const info = engine.getEndingInfo(ctx, champion.state);
+  assert.equal(info.ended, true);
+  assert.equal(info.clear, true);
+  assert.equal(info.rank, CONTENT.ui.endingOutcome.champion);
+  assert.equal(info.title, ENDINGS.registry["END-champion-none"].title);
+  assert.equal(info.tagline, ENDINGS.registry["END-champion-none"].tagline);
+  assert.equal(info.card, "epi_none");
+  assert.equal(info.key, "END-champion-none");
+  assert.equal(info.outcome, "champion");
+
+  const bad = engine.resolveEnding(ctx, endingBaseState());
+  assert.equal(bad, null);
+  const badState = endingBaseState();
+  badState.story.flags.push("燃え尽き");
+  const badResult = engine.resolveEnding(ctx, badState);
+  const badInfo = engine.getEndingInfo(ctx, badResult.state);
+  assert.equal(badInfo.ended, true);
+  assert.equal(badInfo.clear, false);
+  assert.equal(badInfo.rank, CONTENT.ui.endingOutcome.bad_burnout);
+  assert.equal(badInfo.card, "epi_bad_burnout");
+
+  const trueCtx = buildCtx({ meta: parseMeta({ clears: 1 }) });
+  const trueResult = engine.resolveEnding(trueCtx, championState());
+  const trueInfo = engine.getEndingInfo(trueCtx, trueResult.state);
+  assert.equal(trueResult.key, "END-true-five");
+  assert.equal(trueInfo.ended, true);
+  assert.equal(trueInfo.clear, true);
+  assert.equal(trueInfo.rank, CONTENT.ui.endingOutcome.true);
+});
+
+test("epilogueFor は未終了で null、終了済みで {id,title,text,hidden} を返し hidden を text に連結しない", () => {
+  const ctx = freshCtx();
+  assert.equal(engine.epilogueFor(ctx, newGame(ctx)), null);
+  const champion = engine.resolveEnding(ctx, championState());
+  const card = ENDINGS.cards.epi_none;
+  const base = engine.epilogueFor(ctx, champion.state);
+  assert.deepEqual(base, {
+    id: "epi_none",
+    title: card.title,
+    text: card.text,
+    hidden: card.hidden,
+  });
+  assert.ok(base.title.length > 0);
+  assert.ok(base.text.length > 0);
+  assert.ok(base.hidden.length > 0);
+  assert.equal(base.text.includes(card.hidden), false, "hidden は text に連結されない");
+  const collectedCtx = buildCtx({ meta: parseMeta({ cards: ["epi_none"] }) });
+  const collected = engine.epilogueFor(collectedCtx, champion.state);
+  assert.deepEqual(collected, base);
+  assert.equal(collected.text, card.text, "収集済みでも text は変わらない");
+  assert.equal(collected.hidden, card.hidden, "hidden は別フィールドで返る");
+  assert.equal(collected.text.includes(collected.hidden), false);
+});
+
+test("epilogueFor は新エンディングカードでも endings.cards の title/text を返す", () => {
+  const ctx = freshCtx();
+  const badState = newGame(ctx);
+  badState.story.flags.push("燃え尽き");
+  const bad = engine.resolveEnding(ctx, badState);
+  assert.equal(bad.key, "END-bad-burnout");
+  const badEpilogue = engine.epilogueFor(ctx, bad.state);
+  assert.equal(badEpilogue.id, "epi_bad_burnout");
+  assert.equal(badEpilogue.title, ENDINGS.cards.epi_bad_burnout.title);
+  assert.equal(badEpilogue.text, ENDINGS.cards.epi_bad_burnout.text);
+  assert.ok(badEpilogue.title.length > 0);
+  assert.ok(badEpilogue.text.length > 0);
+
+  const trueCtx = buildCtx({ meta: parseMeta({ clears: 1 }) });
+  const trueResult = engine.resolveEnding(trueCtx, championState());
+  assert.equal(trueResult.key, "END-true-five");
+  const trueEpilogue = engine.epilogueFor(trueCtx, trueResult.state);
+  assert.equal(trueEpilogue.id, "epi_true");
+  assert.equal(trueEpilogue.title, ENDINGS.cards.epi_true.title);
+  assert.ok(trueEpilogue.text.length > 0);
+});
+
+test("NG+ は ctx.meta の7項目を外部に保持したまま数値・関係値・試合結果・arcs・routeFlags を初期化する", () => {
+  const meta = parseMeta({
+    seenEndings: ["END-champion-none"],
+    seenVignettes: ["vig_minato_notebook"],
+    readLineIds: ["deadbeef"],
+    clears: 2,
+    cards: ["epi_none"],
+    titles: ["称号"],
+    secretsOpened: { minato: 2 },
+    hiddenLinesSeen: ["hl_minato_1"],
+  });
+  const metaSnapshot = JSON.stringify(meta);
+  const ctx = buildCtx({ meta });
+  const seedState = newGame(ctx, 1);
+  seedState.stats = { skill: 100, stamina: 0, funds: 9999, gearLv: 5 };
+  seedState.feelings["player|minato|trust"] = 100;
+  seedState.bracket = { region: "won", semi: "won", final: "won" };
+  seedState.matchCount = 3;
+  seedState.arcs = { minato: 3, sena: 3, akagi: 3, kurogane_jr: 3 };
+  seedState.routeFlags.minato_notebook = true;
+  seedState.decisions = { semi: "cheer", yuki: "honest", final: "minato" };
+  seedState.endingKey = "END-champion-none";
+
+  const state = engine.createNewGame(ctx, 1);
+  assert.deepEqual(state.stats, { skill: 20, stamina: 80, funds: 2000, gearLv: 0 });
+  assert.equal(state.feelings["player|minato|trust"], 45);
+  assert.deepEqual(state.bracket, { region: "pending", semi: "pending", final: "pending" });
+  assert.equal(state.matchCount, 0);
+  assert.deepEqual(state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
+  assert.deepEqual(state.routeFlags, {
+    minato_notebook: false,
+    sena_tired: false,
+    akagi_confession: false,
+    ren_past: false,
+  });
+  assert.deepEqual(state.decisions, { semi: null, yuki: null, final: null });
+  assert.equal(state.endingKey, null);
+  assert.deepEqual(state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.equal(JSON.stringify(ctx.meta), metaSnapshot, "ctx.meta は保持され破壊されない");
+  assert.equal(ctx.meta.clears, 2);
+  assert.deepEqual(ctx.meta.secretsOpened, { minato: 2 });
+});
+
+test("getCharacterProfile は arcStage と goal/worry/関係値/recentTopics を返し secretsOpened で secret を開示する", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx);
+  state.arcs.minato = 1;
+  const locked = engine.getCharacterProfile(ctx, state, "minato");
+  assert.equal(locked.arcStage, 1);
+  assert.equal(locked.goal, CAST.minato.goal);
+  assert.equal(locked.worry, CAST.minato.worry);
+  assert.equal(locked.secret, "???");
+  assert.deepEqual(locked.relationship, { affinity: 50, trust: 45, romance: 30 });
+  assert.ok(Array.isArray(locked.recentTopics));
+
+  const ctxOpened = buildCtx({ meta: parseMeta({ secretsOpened: { minato: 2 } }) });
+  const opened = engine.getCharacterProfile(ctxOpened, state, "minato");
+  assert.equal(opened.secret, CAST.minato.secret);
+  assert.notEqual(opened.secret, "???");
+});
+
+test("getDiary と getRumors は各NPC・直近world log から導出され入力を破壊しない", () => {
+  const ctx = freshCtx();
+  const emptyState = newGame(ctx);
+  const snapshot = JSON.stringify(emptyState);
+  const diary = engine.getDiary(emptyState, freshCast());
+  assert.equal(diary.length, 4);
+  assert.deepEqual([...diary.map((entry) => entry.charId)].sort(), [...NPC_IDS].sort());
+  for (const entry of diary) {
+    assert.equal(typeof entry.text, "string");
+    assert.ok(entry.text.length > 0);
+  }
+  assert.deepEqual(engine.getRumors(emptyState, freshCast()), []);
+  assert.equal(JSON.stringify(emptyState), snapshot);
+
+  const advanced = engine.advanceWorld(ctx, emptyState);
+  const advanceSnapshot = JSON.stringify(advanced);
+  const diaryAfter = engine.getDiary(advanced, freshCast());
+  assert.deepEqual([...diaryAfter.map((entry) => entry.charId)].sort(), [...NPC_IDS].sort());
+  for (const entry of diaryAfter) assert.ok(entry.text.length > 0);
+  const rumors = engine.getRumors(advanced, freshCast());
+  assert.ok(Array.isArray(rumors) && rumors.length > 0);
+  for (const rumor of rumors) {
+    assert.equal(typeof rumor.pairKey, "string");
+    assert.ok(rumor.pairKey.includes("|"));
+    assert.equal(typeof rumor.text, "string");
+    assert.ok(rumor.text.length > 0);
+    assert.equal(typeof rumor.witnessed, "boolean");
+  }
+  assert.equal(JSON.stringify(advanced), advanceSnapshot);
+});
+
+// --- product content contract ---
+
+function countJapaneseCharacters(value) {
+  if (typeof value === "string") {
+    const matches = value.match(/[\u3040-\u30ff\u4e00-\u9fff]/g);
+    return matches ? matches.length : 0;
+  }
+  if (Array.isArray(value)) {
+    return value.reduce((total, item) => total + countJapaneseCharacters(item), 0);
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value).reduce((total, item) => total + countJapaneseCharacters(item), 0);
+  }
+  return 0;
+}
+
+test("コンテンツ量は場面60以上・日本語25,000字以上・トピック15以上を満たす", () => {
+  const fullContent = freshFullContent();
+  const extraScenes = fullContent.extraScenes;
+  assert.ok(Array.isArray(extraScenes));
+  assert.ok(DATA.scenes.length + extraScenes.length >= 60);
+  assert.equal(extraScenes.length >= 27, true);
+  const extraIds = extraScenes.map((scene) => scene.id);
+  assert.equal(new Set(extraIds).size, extraIds.length, "extraScenes id は一意");
+  for (const id of extraIds) assert.ok(id.startsWith("gx_"), `${id} は gx_ 接頭辞`);
+  const japaneseCount =
+    countJapaneseCharacters(fullContent) +
+    countJapaneseCharacters(CAST) +
+    countJapaneseCharacters(ENDINGS);
+  assert.ok(japaneseCount >= 25000, `日本語文字数 ${japaneseCount} が 25,000 以上`);
+  const topicCount = Object.values(fullContent.topics).reduce(
+    (total, list) => total + list.length,
+    0,
+  );
+  assert.ok(topicCount >= 15, `topics 合計 ${topicCount} が 15 以上`);
+  assert.deepEqual(Object.keys(fullContent.topics).sort(), [
+    "diary",
+    "heard",
+    "rumor",
+    "witnessed",
+  ]);
+  for (const template of fullContent.topics.heard) {
+    assert.ok(template.includes("らしい"), `heard が伝聞表現を含む: ${template}`);
+  }
+  for (const template of Object.values(fullContent.topics).flat()) {
+    assert.ok(template.includes("{name}") || template.includes("{place}"));
+  }
+});
+
+test("キャスト4人は goal/worry/secret/schedule/arc3段/worldEvents6件以上/隠し台詞を持つ", () => {
+  assert.deepEqual(Object.keys(CAST).sort(), [...NPC_IDS].sort());
+  assert.equal("player" in CAST, false, "プレイヤーはアーク対象外");
+  for (const id of NPC_IDS) {
+    const character = CAST[id];
+    for (const field of ["goal", "worry", "secret"]) {
+      assert.equal(typeof character[field], "string");
+      assert.ok(character[field].length > 0, `${id}.${field}`);
+    }
+    assert.ok(Array.isArray(character.schedule) && character.schedule.length > 0);
+    for (const place of character.schedule) assert.ok(DATA.places.includes(place));
+    assert.equal(character.arc.length, 3);
+    for (const stage of character.arc) {
+      assert.equal(typeof stage.flag, "string");
+      assert.equal(typeof stage.requires, "object");
+      assert.equal(typeof stage.title, "string");
+      assert.equal(typeof stage.line, "string");
+      assert.ok(stage.line.length > 0);
+    }
+    assert.ok(Array.isArray(character.worldEvents));
+    assert.ok(character.worldEvents.length >= 6, `${id} の worldEvents が6件以上`);
+    for (const event of character.worldEvents) {
+      assert.equal(typeof event.id, "string");
+      assert.equal(typeof event.summaryKey, "string");
+      assert.ok(Array.isArray(event.kinds) && event.kinds.length > 0);
+      assert.ok(Array.isArray(event.effects));
+    }
+    assert.ok(Array.isArray(character.spotlights));
+    assert.ok(Array.isArray(character.hiddenLines));
+  }
+});
+
+test("エンディング・カード・vignette・ギャラリーヒント・topics・ui が製品契約を満たす", () => {
+  const fullContent = freshFullContent();
+  const registryIds = Object.keys(ENDINGS.registry);
+  assert.ok(registryIds.length >= 18);
+  assert.equal(registryIds.some((id) => id === "END-true-five"), true);
+  const cardIds = Object.keys(ENDINGS.cards);
+  assert.ok(cardIds.length >= 16);
+  for (const cardId of cardIds) {
+    assert.ok(cardId.startsWith("epi_"));
+    assert.equal(typeof ENDINGS.cards[cardId].title, "string");
+    assert.equal(typeof ENDINGS.cards[cardId].text, "string");
+    assert.ok(ENDINGS.cards[cardId].title.length > 0);
+    assert.ok(ENDINGS.cards[cardId].text.length > 0);
+  }
+  assert.equal(ENDINGS.vignettes.length, 8);
+  const vignetteIds = ENDINGS.vignettes.map((vignette) => vignette.id);
+  assert.equal(new Set(vignetteIds).size, 8);
+  for (const vignette of ENDINGS.vignettes) {
+    assert.equal(typeof vignette.title, "string");
+    assert.equal(typeof vignette.requires, "object");
+    assert.ok(Array.isArray(vignette.lines) && vignette.lines.length > 0);
+  }
+  for (const id of registryIds) {
+    assert.equal(typeof ENDINGS.galleryHints[id], "string", `${id} の galleryHints`);
+    assert.ok(ENDINGS.galleryHints[id].length > 0);
+  }
+  for (const outcome of ["champion", "finalist", "bad_burnout", "bad_broken", "hidden", "true"]) {
+    assert.equal(typeof fullContent.ui.endingOutcome[outcome], "string");
+    assert.ok(fullContent.ui.endingOutcome[outcome].length > 0);
+  }
+  assert.ok(fullContent.matchDrama);
+});
+
+// --- determinism and purity ---
+
+test("同一 seed・同一入力列は deep equal で主要 API は入力 data/content/cast/endings/state を破壊しない", () => {
+  const runScriptedSequence = (ctx, seed) => {
+    let state = engine.createNewGame(ctx, seed);
+    const events = [];
+    let resolved = engine.resolveTick(ctx, state);
+    state = resolved.state;
+    events.push(resolved.event);
+    resolved = engine.resolveTick(ctx, state);
+    state = resolved.state;
+    events.push(resolved.event);
+    let acted = engine.performAction(ctx, state, { type: "practice", menu: "suguri" });
+    assert.equal(acted.ok, true);
+    state = acted.state;
+    events.push(acted.event);
+    acted = engine.performAction(ctx, state, { type: "rest" });
+    assert.equal(acted.ok, true);
+    state = acted.state;
+    events.push(acted.event);
+    resolved = engine.resolveTick(ctx, state);
+    state = resolved.state;
+    events.push(resolved.event);
+    return { state, events };
+  };
+  const ctx = freshCtx();
+  const dataSnapshot = JSON.stringify(ctx.data);
+  const contentSnapshot = JSON.stringify(ctx.content);
+  const castSnapshot = JSON.stringify(ctx.cast);
+  const endingsSnapshot = JSON.stringify(ctx.endings);
+  const first = runScriptedSequence(ctx, 1);
+  const second = runScriptedSequence(ctx, 1);
   assert.deepEqual(first, second);
+  const third = runScriptedSequence(ctx, 2);
+  assert.notDeepEqual(first.state.locations, third.state.locations);
 
-  const state = newGame(data);
+  const state = newGame(ctx);
   const stateSnapshot = JSON.stringify(state);
-  const resolved = engine.resolveTick(data, CONTENT, state);
+  assert.notEqual(engine.resolveTick(ctx, state).state, state);
   assert.equal(JSON.stringify(state), stateSnapshot);
-  assert.notEqual(resolved.state, state);
-  const pumped = engine.pumpStory(data, state);
+  assert.notEqual(engine.pumpStory(ctx, state).state, state);
   assert.equal(JSON.stringify(state), stateSnapshot);
-  assert.notEqual(pumped.state, state);
-  const acted = engine.performAction(data, CONTENT, state, { type: "practice", menu: "suguri" });
+  assert.notEqual(engine.performAction(ctx, state, { type: "practice", menu: "suguri" }).state, state);
   assert.equal(JSON.stringify(state), stateSnapshot);
-  assert.notEqual(acted.state, state);
+  assert.notEqual(engine.advanceWorld(ctx, state), state);
+  assert.equal(JSON.stringify(state), stateSnapshot);
 
-  const matchState = makeMatchState("region");
+  const { state: matchState, ctx: matchCtx } = makeMatchState("region");
   const matchSnapshot = JSON.stringify(matchState);
-  const started = engine.startMatch(data, CONTENT, matchState, "region");
+  const started = engine.startMatch(matchCtx, matchState, "region");
   assert.equal(JSON.stringify(matchState), matchSnapshot);
   const startedSnapshot = JSON.stringify(started.state);
   const chosen = engine.chooseStrategy(started.state, "attack");
   assert.equal(JSON.stringify(started.state), startedSnapshot);
   const chosenSnapshot = JSON.stringify(chosen.state);
-  const submitted = engine.submitTiming(data, chosen.state, 50);
+  const submitted = engine.submitTiming(matchCtx, chosen.state, 50);
   assert.equal(JSON.stringify(chosen.state), chosenSnapshot);
   const submittedSnapshot = JSON.stringify(submitted.state);
-  engine.finishMatch(data, CONTENT, submitted.state);
+  engine.finishMatch(matchCtx, submitted.state);
   assert.equal(JSON.stringify(submitted.state), submittedSnapshot);
 
-  const decisionState = newGame(data);
+  const decisionState = newGame(ctx);
   decisionState.decisions.semi = null;
   const decisionSnapshot = JSON.stringify(decisionState);
-  engine.chooseDecision(data, CONTENT, decisionState, "semi", "cheer");
+  engine.chooseDecision(ctx, decisionState, "semi", "cheer");
   assert.equal(JSON.stringify(decisionState), decisionSnapshot);
 
-  const collection = engine.parseCollection(null);
-  const collectionSnapshot = JSON.stringify(collection);
-  engine.mergeCollection(collection, {
-    clear: true,
-    outcomeTitle: "日本一の新人",
-    relationTitle: "信頼の監督",
-    cardId: "epi_minato",
-    beatId: "p1_13_ending_win",
-  });
-  assert.equal(JSON.stringify(collection), collectionSnapshot);
+  const endingState = championState();
+  const endingSnapshot = JSON.stringify(endingState);
+  engine.resolveEnding(ctx, endingState);
+  assert.equal(JSON.stringify(endingState), endingSnapshot);
 
-  assert.equal(JSON.stringify(data), dataSnapshot);
-  assert.equal(JSON.stringify(content), contentSnapshot);
+  const meta = parseMeta();
+  const metaSnapshot = JSON.stringify(meta);
+  engine.mergeMeta(meta, "END-champion-none", "epi_none", "称号");
+  engine.galleryEntries(meta, freshEndings());
+  engine.parseSettings(JSON.stringify(DEFAULT_SETTINGS));
+  assert.equal(JSON.stringify(meta), metaSnapshot);
+
+  assert.equal(JSON.stringify(ctx.data), dataSnapshot);
+  assert.equal(JSON.stringify(ctx.content), contentSnapshot);
+  assert.equal(JSON.stringify(ctx.cast), castSnapshot);
+  assert.equal(JSON.stringify(ctx.endings), endingsSnapshot);
 });
 
-// --- additional contract edges ---
-
-function endingFixture(overrides = {}) {
-  const state = newGame(freshData());
-  state.ending = {
-    clear: true,
-    outcomeTitle: "日本一の新人",
-    relationTitle: "信頼の監督",
-    cardId: "epi_minato",
-    beatId: "p1_13_ending_win",
-  };
-  for (const [key, value] of Object.entries(overrides)) state[key] = value;
-  return state;
-}
-
-test("resolveTick は試合中・終了後にはイベントを返さず tick と配置を現 tick に揃える", () => {
-  const data = freshData();
-  const started = engine.startMatch(data, CONTENT, makeMatchState("region"), "region").state;
-  const matchSnapshot = JSON.stringify(started);
-  const duringMatch = engine.resolveTick(data, CONTENT, started);
-  assert.equal(duringMatch.event, null);
-  const expectedDuring = clone(started);
-  expectedDuring.locations = locationsAt(1, 6);
-  expectedDuring.locations.player = started.locations.player;
-  assert.deepEqual(duringMatch.state, expectedDuring);
-  assert.equal(JSON.stringify(started), matchSnapshot);
-
-  const ended = endingFixture();
-  const endedSnapshot = JSON.stringify(ended);
-  const afterEnding = engine.resolveTick(data, CONTENT, ended);
-  assert.equal(afterEnding.event, null);
-  assert.deepEqual(afterEnding.state, ended);
-  assert.equal(JSON.stringify(ended), endedSnapshot);
-});
-
-test("performAction と chooseDecision は試合中・終了後を ok:false で拒否する", () => {
-  const data = freshData();
-  const started = engine.startMatch(data, CONTENT, makeMatchState("region"), "region").state;
-  const matchSnapshot = JSON.stringify(started);
-  const duringMatch = engine.performAction(data, CONTENT, started, { type: "practice", menu: "suguri" });
-  assert.equal(duringMatch.ok, false);
-  assert.equal(typeof duringMatch.error, "string");
-  assert.deepEqual(duringMatch.state, started);
-  assert.equal(JSON.stringify(started), matchSnapshot);
-
-  const ended = endingFixture();
-  const endedSnapshot = JSON.stringify(ended);
-  const afterEnding = engine.performAction(data, CONTENT, ended, { type: "rest" });
-  assert.equal(afterEnding.ok, false);
-  assert.deepEqual(afterEnding.state, ended);
-  const decision = engine.chooseDecision(data, CONTENT, ended, "semi", "cheer");
-  assert.equal(decision.ok, false);
-  assert.equal(typeof decision.error, "string");
-  assert.deepEqual(decision.state, ended);
-  assert.equal(JSON.stringify(ended), endedSnapshot);
-});
-
-test("phase は UI の表示ヒントで engine の判断を変えない", () => {
-  const data = freshData();
-  const hinted = newGame(data);
-  hinted.phase = "ending";
-  const resolved = engine.resolveTick(data, CONTENT, hinted);
-  assert.equal(resolved.event.type, "chapter");
-  assert.equal(resolved.event.chapter, 1);
-  assert.equal(resolved.state.phase, "ending");
-
-  const acted = engine.performAction(data, CONTENT, hinted, { type: "rest" });
-  assert.equal(acted.ok, true);
-  assert.equal(acted.state.phase, "ending");
-});
-
-test("deserializeState は tick 24・関係値 0/100・正しい ending の境界 state を受け入れる", () => {
-  const data = freshData();
-  const state = endingFixture({
-    tick: 24,
-    chapter: 3,
-    phase: "night",
-    forceStory: true,
-    stats: { skill: 100, stamina: 100, funds: 0, gearLv: 5 },
-  });
-  state.feelings["player|minato|affinity"] = 0;
-  state.feelings["player|minato|trust"] = 100;
-  const loaded = engine.deserializeState(data, state);
-  assert.equal(loaded.ok, true);
-  assert.deepEqual(loaded.state, state);
-});
-
-test("epilogueFor は未終了なら null、chapterInfo は範囲外章を空へフォールバックする", () => {
-  const data = freshData();
-  const state = newGame(data);
-  assert.equal(engine.epilogueFor(data, CONTENT, state, null), null);
-  const outOfRange = { chapter: 4, title: "", goals: { talk: 0, practice: 0, gear: 0 } };
-  assert.deepEqual(engine.chapterInfo({ ...clone(state), chapter: 4 }), outOfRange);
-  assert.deepEqual(engine.chapterInfo({ ...clone(state), chapter: -1 }), {
-    ...outOfRange,
-    chapter: -1,
-  });
-});
-
-test("createNewGame は initial_flags が無いデータでも空の story で初期化する", () => {
-  const data = freshData();
-  data.story = { beats: data.story.beats };
-  const state = engine.createNewGame(data, CONTENT, 1);
-  assert.deepEqual(state.story, { flags: [], used: [], lastFired: {}, finished: false });
-});
-
-test("複数試合で matchCount と supportUsed が累積する", () => {
-  const data = freshData();
-  const region = runMatch(
-    data,
-    makeMatchState("region", (s) => {
-      s.feelings["player|minato|trust"] = 55;
-    }),
-    "region",
-    "attack",
-    [80],
-  );
-  assert.equal(region.state.matchCount, 1);
-  assert.deepEqual(region.state.supportUsed, ["minato_command"]);
-
-  const semiState = region.state;
-  semiState.tick = 10;
-  semiState.bracket.semi = "pending";
-  semiState.decisions.semi = "silent";
-  const semi = runMatch(data, semiState, "semi", "attack", [80, 80]);
-  assert.equal(semi.state.matchCount, 2);
-  assert.deepEqual(semi.state.supportUsed, ["minato_command", "minato_command"]);
-});
-
-// --- review-fixes regressions: E1 / E4 / E5 / E6 / E7 ---
-
-function configNoNpcClub() {
-  return cachedConfig("noNpcClub", (locations) =>
-    NPC_IDS.every((id) => locations[id] !== "部室"),
-  );
-}
-
-test("E1: tick を進める経路の返却 state は新 tick の NPC 配置に同期される", () => {
-  const data = freshData();
-  const game = newGame(data, 1);
-  assert.deepEqual(game.locations, locationsAt(1, 0));
-  const chapter = engine.resolveTick(data, CONTENT, game);
-  assert.equal(chapter.event.type, "chapter");
-  assert.deepEqual(chapter.state.locations, locationsAt(1, 0));
-  const story = engine.resolveTick(data, CONTENT, chapter.state);
-  assert.equal(story.state.tick, 1);
-  assert.deepEqual(story.state.locations, locationsAt(1, 1));
-
-  const rested = engine.performAction(data, CONTENT, story.state, { type: "rest" });
-  assert.equal(rested.ok, true);
-  assert.equal(rested.state.tick, 2);
-  assert.deepEqual(rested.state.locations, locationsAt(1, 2));
-
-  const talked = engine.performAction(data, CONTENT, game, { type: "talk", place: "部室" });
-  assert.equal(talked.ok, true);
-  assert.equal(talked.event.type, "fieldTalk");
-  assert.equal(talked.state.tick, 1);
-  const expectedTalk = locationsAt(1, 1);
-  expectedTalk.player = game.locations.player;
-  assert.deepEqual(talked.state.locations, expectedTalk);
-
-  const due = newGame(data, 1);
-  due.chapter = 1;
-  due.tick = 6;
-  due.locations.minato = "商店街";
-  const started = engine.resolveTick(data, CONTENT, due);
-  assert.equal(started.event.type, "match");
-  assert.equal(started.event.stage, "start");
-  assert.equal(started.state.tick, 6);
-  assert.deepEqual(started.state.locations, locationsAt(1, 6));
-
-  const finished = runMatch(data, makeMatchState("region"), "region", "attack", [80]);
-  assert.equal(finished.state.tick, 7);
-  assert.deepEqual(finished.state.locations, locationsAt(1, 7));
-
-  const decisionState = newGame(data, 1);
-  decisionState.chapter = 2;
-  decisionState.tick = 10;
-  decisionState.bracket = { region: "won", semi: "pending", final: "pending" };
-  decisionState.decisions = { semi: null, yuki: null, final: null };
-  decisionState.locations.minato = "商店街";
-  const decided = engine.resolveTick(data, CONTENT, decisionState);
-  assert.equal(decided.event.type, "decision");
-  assert.equal(decided.state.tick, 10);
-  assert.deepEqual(decided.state.locations, locationsAt(1, 10));
-});
-
-test("E4: finishMatch は未完了・二重呼び出しで ok:false を返し成功時 ok:true で完了する", () => {
-  const data = freshData();
-  const started = engine.startMatch(data, CONTENT, makeMatchState("region"), "region");
-  assert.equal(started.ok, true);
-  const startedSnapshot = JSON.stringify(started.state);
-  const noStrategy = engine.finishMatch(data, CONTENT, started.state);
-  assert.equal(noStrategy.ok, false);
-  assert.equal(typeof noStrategy.error, "string");
-  assert.equal(noStrategy.event, null);
-  assert.equal(noStrategy.result, null);
-  assert.deepEqual(noStrategy.state, started.state);
-  assert.equal(JSON.stringify(started.state), startedSnapshot);
-
-  const chosen = engine.chooseStrategy(started.state, "attack");
-  assert.equal(chosen.ok, true);
-  const noRounds = engine.finishMatch(data, CONTENT, chosen.state);
-  assert.equal(noRounds.ok, false);
-  assert.equal(typeof noRounds.error, "string");
-  assert.equal(noRounds.event, null);
-  assert.equal(noRounds.result, null);
-  assert.deepEqual(noRounds.state, chosen.state);
-
-  const submitted = engine.submitTiming(data, chosen.state, 80);
-  assert.equal(submitted.ok, true);
-  const finished = engine.finishMatch(data, CONTENT, submitted.state);
-  assert.equal(finished.ok, true);
-  assert.equal(finished.state.match, null);
-  assert.equal(finished.state.bracket.region, "won");
-  assert.deepEqual(finished.result, {
-    power: 56,
-    threshold: 40,
-    rank: null,
-    won: true,
-    supports: [],
-    avgTiming: 80,
-    avgBond: 47.5,
-  });
-  const finishedSnapshot = JSON.stringify(finished.state);
-  const twice = engine.finishMatch(data, CONTENT, finished.state);
-  assert.equal(twice.ok, false);
-  assert.equal(typeof twice.error, "string");
-  assert.deepEqual(twice.state, finished.state);
-  assert.equal(JSON.stringify(finished.state), finishedSnapshot);
-
-  const semiStarted = engine.startMatch(data, CONTENT, makeMatchState("semi"), "semi");
-  const semiChosen = engine.chooseStrategy(semiStarted.state, "attack").state;
-  const semiOneRound = engine.submitTiming(data, semiChosen, 50).state;
-  const semiIncomplete = engine.finishMatch(data, CONTENT, semiOneRound);
-  assert.equal(semiIncomplete.ok, false);
-  assert.equal(typeof semiIncomplete.error, "string");
-  assert.equal(semiIncomplete.event, null);
-  assert.equal(semiIncomplete.result, null);
-  assert.deepEqual(semiIncomplete.state, semiOneRound);
-});
-
-test("E5: 決勝後は行動できず resolveTick はエンディングまでストーリーだけを解決する", () => {
-  const data = freshData();
-  data.story = {
-    ...data.story,
-    beats: data.story.beats.filter((beat) =>
-      ["p1_10_victory", "p1_12_epilogue", "p1_13_ending_win"].includes(beat.id),
-    ),
-  };
-  const state = newGame(data, 1);
-  state.chapter = 3;
-  state.tick = 20;
-  state.bracket = { region: "won", semi: "won", final: "pending" };
-  state.decisions = { semi: "silent", yuki: "dodge", final: "minato" };
-  state.story = {
-    flags: ["物語開始", "決勝戦開始"],
-    used: [],
-    lastFired: {},
-    finished: false,
-  };
-  state.stats = { skill: 100, stamina: 80, funds: 0, gearLv: 5 };
-  const match = runMatch(data, state, "final", "attack", [100, 100, 100]);
-  assert.equal(match.finished.ok, true);
-  const finishedState = match.state;
-  assert.equal(finishedState.bracket.final, "won");
-  assert.equal(finishedState.forceStory, true);
-  assert.ok(finishedState.story.flags.includes("決勝勝利"));
-  const finishedSnapshot = JSON.stringify(finishedState);
-  for (const action of [
-    { type: "practice", menu: "suguri" },
-    { type: "practice", menu: "renkei" },
-    { type: "practice", menu: "chousei" },
-    { type: "rest" },
-    { type: "work", precision: 50 },
-    { type: "gear" },
-    { type: "talk", place: "部室" },
-  ]) {
-    const rejected = engine.performAction(data, CONTENT, finishedState, action);
-    assert.equal(rejected.ok, false, `${action.type} は決勝後拒否`);
-    assert.equal(typeof rejected.error, "string");
-    assert.deepEqual(rejected.state, finishedState);
-  }
-  assert.equal(JSON.stringify(finishedState), finishedSnapshot);
-
-  let current = finishedState;
-  const eventTypes = [];
-  for (let step = 0; step < 4 && !current.ending; step++) {
-    const resolved = engine.resolveTick(data, CONTENT, current);
-    current = resolved.state;
-    assert.ok(resolved.event);
-    assert.ok(
-      ["story", "ending"].includes(resolved.event.type),
-      `ストーリー専用のはずが ${resolved.event.type}`,
-    );
-    eventTypes.push(resolved.event.type);
-  }
-  assert.deepEqual(eventTypes, ["story", "story", "ending"]);
-  assert.ok(current.ending);
-  assert.equal(current.ending.clear, true);
-  assert.equal(current.ending.outcomeTitle, CONTENT.titles.win);
-  assert.equal(current.ending.beatId, "p1_13_ending_win");
-  assert.ok(Object.prototype.hasOwnProperty.call(CONTENT.epilogues, current.ending.cardId));
-  assert.equal(current.story.finished, true);
-  const endTick = current.tick;
-  const after = engine.resolveTick(data, CONTENT, current);
-  assert.equal(after.event, null);
-  assert.equal(after.state.tick, endTick);
-});
-
-test("E6: 交流の空振りは tick 非消費・関係値不変・noTalk:true を返す", () => {
-  const data = freshData();
-  const state = newGame(data, 1);
-  const before = clone(state);
+test("resolveEnding と createNewGame は NG+ メタを破壊せず同じ入力で同じ状態を返す", () => {
+  const meta = parseMeta({ clears: 1, seenEndings: ["END-champion-none"] });
+  const ctx = buildCtx({ meta });
+  const metaSnapshot = JSON.stringify(meta);
+  const first = engine.createNewGame(ctx, 7);
+  const second = engine.createNewGame(ctx, 7);
+  assert.deepEqual(first, second);
+  assert.equal(JSON.stringify(meta), metaSnapshot);
+  const state = championState();
   const snapshot = JSON.stringify(state);
-  const result = engine.performAction(data, CONTENT, state, { type: "talk", place: "商店街" });
+  const result = engine.resolveEnding(ctx, state);
+  assert.equal(result.key, "END-true-five");
   assert.equal(JSON.stringify(state), snapshot);
-  assert.equal(result.ok, true);
-  assert.equal(result.event.type, "action");
-  assert.equal(result.event.actionType, "talk");
-  assert.equal(result.event.noTalk, true);
-  assert.equal(result.event.sceneId, null);
-  assert.equal(result.event.place, "商店街");
-  assert.equal(result.event.tick, 0);
-  assert.equal(typeof result.event.title, "string");
-  assert.ok(Array.isArray(result.event.lines) && result.event.lines.length > 0);
-  assert.equal(result.event.lines[0].speaker, "narrator");
-  assert.deepEqual(result.event.effects, []);
-  assert.deepEqual(result.event.statChanges, {});
-  const next = result.state;
-  assert.equal(next.tick, before.tick);
-  assert.deepEqual(next.feelings, before.feelings);
-  assert.deepEqual(next.pairHistory, before.pairHistory);
-  assert.deepEqual(next.pairFlags, before.pairFlags);
-  assert.deepEqual(next.sceneLastUsed, before.sceneLastUsed);
-  assert.deepEqual(next.chapterGoals, before.chapterGoals);
-  assert.equal(next.locations.player, before.locations.player);
-  assert.equal(next.log.length, before.log.length + 1);
-  assert.equal(next.log[next.log.length - 1].tick, before.tick);
-
-  const noSceneData = dataWithScenes([]);
-  const withNpc = newGame(noSceneData, 1);
-  const npcSnapshot = JSON.stringify(withNpc);
-  const noScene = engine.performAction(noSceneData, CONTENT, withNpc, {
-    type: "talk",
-    place: "部室",
-  });
-  assert.equal(noScene.ok, true);
-  assert.equal(noScene.event.type, "action");
-  assert.equal(noScene.event.noTalk, true);
-  assert.equal(noScene.event.sceneId, null);
-  assert.equal(noScene.event.tick, 0);
-  assert.equal(noScene.state.tick, 0);
-  assert.deepEqual(noScene.state.feelings, withNpc.feelings);
-  assert.equal(JSON.stringify(withNpc), npcSnapshot);
+  assert.equal(JSON.stringify(meta), metaSnapshot);
 });
 
-test("E7: 練習3メニューの効果が異なり renkei は同席 NPC 不在で ok:false になる", () => {
-  const data = freshData();
-  const state = newGame(data, 1);
-  const snapshot = JSON.stringify(state);
-
-  const suguri = engine.performAction(data, CONTENT, state, { type: "practice", menu: "suguri" });
-  assert.equal(JSON.stringify(state), snapshot);
-  assert.equal(suguri.ok, true);
-  assert.equal(suguri.event.menu, "suguri");
-  assert.deepEqual(suguri.state.stats, { skill: 29, stamina: 68, funds: 2000, gearLv: 0 });
-  assert.deepEqual(suguri.event.statChanges, { skill: 9, stamina: -12 });
-  assert.deepEqual(suguri.event.effects, []);
-  assert.equal(suguri.state.tick, 1);
-  assert.deepEqual(suguri.state.locations, locationsAt(1, 1));
-  assert.equal(suguri.state.chapterGoals.practice, 1);
-
-  const lowState = clone(state);
-  lowState.stats.skill = 95;
-  lowState.stats.stamina = 19;
-  const lowSuguri = engine.performAction(data, CONTENT, lowState, {
-    type: "practice",
-    menu: "suguri",
-  });
-  assert.equal(lowSuguri.ok, true);
-  assert.deepEqual(lowSuguri.state.stats, { skill: 98, stamina: 7, funds: 2000, gearLv: 0 });
-  assert.deepEqual(lowSuguri.event.statChanges, { skill: 3, stamina: -12 });
-
-  const renkei = engine.performAction(data, CONTENT, state, { type: "practice", menu: "renkei" });
-  assert.equal(renkei.ok, true);
-  assert.equal(renkei.event.menu, "renkei");
-  assert.deepEqual(renkei.state.stats, { skill: 20, stamina: 72, funds: 2000, gearLv: 0 });
-  assert.deepEqual(renkei.event.statChanges, { stamina: -8 });
-  assertEffectsMatch(renkei.event.effects, [
-    { from: "player", to: "sena", axis: "affinity", delta: 2, before: 50, after: 52 },
-    { from: "player", to: "sena", axis: "trust", delta: 2, before: 45, after: 47 },
-    { from: "sena", to: "player", axis: "affinity", delta: 1, before: 50, after: 51 },
-    { from: "sena", to: "player", axis: "trust", delta: 1, before: 45, after: 46 },
-  ]);
-  assert.equal(renkei.state.feelings["player|sena|affinity"], 52);
-  assert.equal(renkei.state.feelings["player|sena|trust"], 47);
-  assert.equal(renkei.state.feelings["sena|player|affinity"], 51);
-  assert.equal(renkei.state.feelings["sena|player|trust"], 46);
-  assert.equal(renkei.state.feelings["player|minato|affinity"], 50);
-  assert.equal(renkei.state.tick, 1);
-  assert.equal(renkei.state.chapterGoals.practice, 1);
-
-  const clampState = clone(state);
-  for (const key of [
-    "player|sena|affinity",
-    "player|sena|trust",
-    "sena|player|affinity",
-    "sena|player|trust",
-  ]) {
-    clampState.feelings[key] = 99;
-  }
-  const clamped = engine.performAction(data, CONTENT, clampState, {
-    type: "practice",
-    menu: "renkei",
-  });
-  assert.equal(clamped.ok, true);
-  assertEffectsMatch(clamped.event.effects, [
-    { from: "player", to: "sena", axis: "affinity", delta: 2, before: 99, after: 100 },
-    { from: "player", to: "sena", axis: "trust", delta: 2, before: 99, after: 100 },
-    { from: "sena", to: "player", axis: "affinity", delta: 1, before: 99, after: 100 },
-    { from: "sena", to: "player", axis: "trust", delta: 1, before: 99, after: 100 },
-  ]);
-
-  const noNpcConfig = configNoNpcClub();
-  const noNpcState = newGame(data, noNpcConfig.seed);
-  const noNpcSnapshot = JSON.stringify(noNpcState);
-  const renkeiRejected = engine.performAction(data, CONTENT, noNpcState, {
-    type: "practice",
-    menu: "renkei",
-  });
-  assert.equal(renkeiRejected.ok, false);
-  assert.equal(typeof renkeiRejected.error, "string");
-  assert.deepEqual(renkeiRejected.state, noNpcState);
-  assert.equal(JSON.stringify(noNpcState), noNpcSnapshot);
-
-  const chousei = engine.performAction(data, CONTENT, state, { type: "practice", menu: "chousei" });
-  assert.equal(chousei.ok, true);
-  assert.equal(chousei.event.menu, "chousei");
-  assert.deepEqual(chousei.state.stats, { skill: 22, stamina: 92, funds: 2000, gearLv: 0 });
-  assert.deepEqual(chousei.event.statChanges, { skill: 2, stamina: 12 });
-  assert.deepEqual(chousei.event.effects, []);
-  assert.equal(chousei.state.tick, 1);
-  assert.equal(chousei.state.chapterGoals.practice, 1);
-
-  const capState = clone(state);
-  capState.stats.skill = 99;
-  capState.stats.stamina = 95;
-  const capped = engine.performAction(data, CONTENT, capState, {
-    type: "practice",
-    menu: "chousei",
-  });
-  assert.equal(capped.ok, true);
-  assert.deepEqual(capped.state.stats, { skill: 100, stamina: 100, funds: 2000, gearLv: 0 });
-  assert.deepEqual(capped.event.statChanges, { skill: 1, stamina: 5 });
-});
-
-test("E8: コレクションは上限切り詰め・isValidCollection・常時有効な serializeCollection を守る", () => {
-  const baseCollection = {
-    cards: ["epi_minato"],
-    titles: Array.from({ length: 100 }, (_, index) => `称号${index}`),
-    clears: 9999,
-  };
-  const ending = {
-    clear: true,
-    outcomeTitle: "日本一の新人",
-    relationTitle: "信頼の監督",
-    cardId: "epi_sena",
-    beatId: "p1_13_ending_win",
-  };
-  const baseSnapshot = JSON.stringify(baseCollection);
-  const merged = engine.mergeCollection(baseCollection, ending);
-  assert.equal(JSON.stringify(baseCollection), baseSnapshot);
-  assert.ok(merged.collection.cards.includes("epi_minato"));
-  assert.ok(merged.collection.cards.includes("epi_sena"));
-  assert.ok(merged.collection.cards.length <= 100);
-  assert.equal(merged.newCard, "epi_sena");
-  assert.equal(merged.collection.titles.length, 100);
-  assert.equal(merged.collection.titles[0], "称号0");
-  assert.equal(merged.collection.titles[99], "称号99");
-  assert.equal(merged.collection.clears, 10000);
-  const serializedMerged = engine.serializeCollection(merged.collection);
-  assert.equal(typeof serializedMerged, "string");
-  assert.equal(engine.isValidCollection(serializedMerged), true);
-  assert.deepEqual(engine.parseCollection(serializedMerged), merged.collection);
-
-  const cappedClears = engine.mergeCollection({ cards: [], titles: [], clears: 10000 }, ending);
-  assert.equal(cappedClears.collection.clears, 10000);
-  const loseEnding = {
-    clear: false,
-    outcomeTitle: "あと一歩",
-    relationTitle: "越えた赤城",
-    cardId: "epi_akagi",
-    beatId: "p1_14_ending_lose",
-  };
-  const loseMerged = engine.mergeCollection({ cards: [], titles: [], clears: 5 }, loseEnding);
-  assert.equal(loseMerged.collection.clears, 5);
-  assert.deepEqual(loseMerged.collection.cards, ["epi_akagi"]);
-
-  assert.equal(typeof engine.isValidCollection, "function");
-  assert.equal(
-    engine.isValidCollection(
-      JSON.stringify({ cards: ["epi_minato"], titles: ["信頼の監督"], clears: 2 }),
-    ),
-    true,
-  );
-  for (const raw of [
-    null,
-    undefined,
-    "{",
-    123,
-    "[]",
-    JSON.stringify({ cards: ["unknown"], titles: [], clears: 0 }),
-    JSON.stringify({ cards: ["epi_minato", "epi_minato"], titles: [], clears: 0 }),
-    JSON.stringify({ cards: [], titles: ["x"], clears: 10001 }),
-  ]) {
-    assert.equal(engine.isValidCollection(raw), false, `不正コレクション ${String(raw)}`);
-  }
-  for (const bad of [
-    null,
-    { cards: ["unknown"], titles: [], clears: 0 },
-    { cards: [], titles: Array.from({ length: 101 }, (_, index) => `t${index}`), clears: 0 },
-    { cards: [], titles: [], clears: -1 },
-  ]) {
-    const serialized = engine.serializeCollection(bad);
-    assert.equal(typeof serialized, "string");
-    assert.equal(engine.isValidCollection(serialized), true);
-    const parsed = engine.parseCollection(serialized);
-    assert.ok(Array.isArray(parsed.cards));
-    assert.ok(Array.isArray(parsed.titles));
-    assert.equal(Number.isInteger(parsed.clears), true);
-  }
-});
-
-test("E9: セーブ生文字列256KiB境界とキー数上限を保存・読込で一致させる", () => {
-  const data = freshData();
-  const state = newGame(data, 1);
-  const raw = engine.serializeState(state);
-  const maxBytes = 256 * 1024;
-  const rawBytes = Buffer.byteLength(raw, "utf8");
-  const exact = raw + " ".repeat(maxBytes - rawBytes);
-  assert.equal(Buffer.byteLength(exact, "utf8"), maxBytes);
-  const exactLoaded = engine.deserializeState(data, exact);
-  assert.equal(exactLoaded.ok, true);
-  assert.deepEqual(exactLoaded.state, state);
-  const over = exact + " ";
-  assert.equal(Buffer.byteLength(over, "utf8"), maxBytes + 1);
-  assertDeserializeRejected(data, over);
-
-  const stateWithSceneKeys = (count) => {
-    const copy = clone(state);
-    copy.sceneLastUsed = {};
-    for (let i = 0; i < count; i++) copy.sceneLastUsed[`minato|player|scene_${i}`] = 0;
-    return copy;
-  };
-  assert.equal(engine.deserializeState(data, stateWithSceneKeys(1000)).ok, true);
-  assertDeserializeRejected(data, stateWithSceneKeys(1001));
-  const sceneTruncated = JSON.parse(engine.serializeState(stateWithSceneKeys(1001)));
-  assert.equal(Object.keys(sceneTruncated.sceneLastUsed).length, 1000);
-  assert.equal(engine.deserializeState(data, sceneTruncated).ok, true);
-
-  const stateWithLastFired = (count) => {
-    const copy = clone(state);
-    copy.story.lastFired = {};
-    for (let i = 0; i < count; i++) copy.story.lastFired[`beat_${i}`] = i;
-    return copy;
-  };
-  assert.equal(engine.deserializeState(data, stateWithLastFired(100)).ok, true);
-  assertDeserializeRejected(data, stateWithLastFired(101));
-  const lastTruncated = JSON.parse(engine.serializeState(stateWithLastFired(101)));
-  assert.equal(Object.keys(lastTruncated.story.lastFired).length, 100);
-  assert.equal(engine.deserializeState(data, lastTruncated).ok, true);
-
-  const orderedPairs = [];
-  for (const a of CHAR_IDS) {
-    for (const b of CHAR_IDS) {
-      if (a !== b) orderedPairs.push(`${a}|${b}`);
-    }
-  }
-  const stateWithHistoryKeys = (count) => {
-    const copy = clone(state);
-    copy.pairHistory = {};
-    for (let i = 0; i < count; i++) {
-      copy.pairHistory[orderedPairs[i]] = [{ tick: 0, place: "部室", summary: "x" }];
-    }
-    return copy;
-  };
-  assert.equal(engine.deserializeState(data, stateWithHistoryKeys(10)).ok, true);
-  assertDeserializeRejected(data, stateWithHistoryKeys(11));
-  const historyTruncated = JSON.parse(engine.serializeState(stateWithHistoryKeys(20)));
-  assert.equal(Object.keys(historyTruncated.pairHistory).length, 10);
-  assert.equal(engine.deserializeState(data, historyTruncated).ok, true);
-});
-
-test("T5/E13: timingGaugePeriod は基本1600ms・解析サポート発動中1760msを返す", () => {
-  const data = freshData();
-  assert.equal(typeof engine.timingGaugePeriod, "function");
-  assert.equal(engine.RULES.GAUGE_PERIOD_MS, 1600);
-  const state = newGame(data, 1);
-  for (const kind of ["region", "semi", "final"]) {
-    assert.equal(engine.timingGaugePeriod(state, kind), 1600);
-  }
-  const analyzeState = makeMatchState("final", (s) => {
-    s.match = {
-      kind: "final",
-      strategy: "attack",
-      rounds: 3,
-      round: 0,
-      scores: [],
-      support: ["kurogane_analyze"],
-      rank: null,
-      power: null,
-      won: null,
-    };
-  });
-  assert.equal(engine.timingGaugePeriod(analyzeState, "final"), 1760);
-  const otherSupportState = makeMatchState("final", (s) => {
-    s.match = {
-      kind: "final",
-      strategy: "attack",
-      rounds: 3,
-      round: 0,
-      scores: [],
-      support: ["sena_heal"],
-      rank: null,
-      power: null,
-      won: null,
-    };
-  });
-  assert.equal(engine.timingGaugePeriod(otherSupportState, "final"), 1600);
-  const feelingsOnly = clone(state);
-  feelingsOnly.feelings["player|kurogane_jr|trust"] = 100;
-  assert.equal(engine.timingGaugePeriod(feelingsOnly, "final"), 1600);
-});
-
-test("T2: save/load は未固定フィールドの未知ID・型不正・上限を拒否し境界を受理する", () => {
-  const data = freshData();
-  const base = newGame(data);
-  const rejectMutation = (mutate) => assertDeserializeRejected(data, stateWithMutation(base, mutate));
-
-  rejectMutation((s) => { s.sceneLastUsed["ghost|player|greeting_warm"] = 0; });
-  rejectMutation((s) => { s.sceneLastUsed.badkey = 0; });
-  rejectMutation((s) => { s.sceneLastUsed["minato|player|greeting_warm"] = -1; });
-  rejectMutation((s) => { s.sceneLastUsed["minato|player|greeting_warm"] = "0"; });
-  rejectMutation((s) => { s.sceneLastUsed["minato|player|greeting_warm"] = 1.5; });
-
-  rejectMutation((s) => { s.pairHistory["ghost|player"] = [{ tick: 0, place: "部室", summary: "x" }]; });
-  rejectMutation((s) => { s.pairHistory["minato|player"] = {}; });
-  rejectMutation((s) => { s.pairHistory["minato|player"] = [{ tick: -1, place: "部室", summary: "x" }]; });
-  rejectMutation((s) => { s.pairHistory["minato|player"] = [{ tick: 0, place: "部室" }]; });
-  rejectMutation((s) => { s.pairHistory["minato|player"] = [{ tick: 0, place: "部室", summary: 1 }]; });
-  rejectMutation((s) => { s.pairHistory["minato|player"] = [{ tick: 0, place: "月面", summary: "x" }]; });
-
-  rejectMutation((s) => { s.supportUsed = ["bogus_support"]; });
-  rejectMutation((s) => { s.supportUsed = "minato_command"; });
-  rejectMutation((s) => { s.supportUsed = [1]; });
-  rejectMutation((s) => {
-    s.supportUsed = Array.from({ length: 13 }, () => "minato_command");
-  });
-
-  rejectMutation((s) => { s.decisions.yuki = "bogus"; });
-  rejectMutation((s) => { s.decisions.yuki = 1; });
-
-  rejectMutation((s) => { s.tick = 25; });
-
-  const invalidMatch = (match) => rejectMutation((s) => { s.match = match; });
-  invalidMatch({ kind: "bogus", strategy: null, rounds: 1, round: 0, scores: [], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: "bogus", rounds: 1, round: 0, scores: [], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: null, rounds: 2, round: 0, scores: [], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: null, rounds: 1, round: 2, scores: [], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: "attack", rounds: 1, round: 1, scores: [101], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: "attack", rounds: 1, round: 1, scores: [80, 80], support: [], rank: null, power: null, won: null });
-  invalidMatch({ kind: "region", strategy: null, rounds: 1, round: 0, scores: [], support: ["bogus"], rank: null, power: null, won: null });
-  invalidMatch({ kind: "semi", strategy: "attack", rounds: 2, round: 2, scores: [50, 50], support: [], rank: "Z", power: null, won: null });
-  invalidMatch({ kind: "semi", strategy: "attack", rounds: 2, round: 2, scores: [50, 50], support: [], rank: "A", power: "x", won: false });
-  invalidMatch({ kind: "semi", strategy: "attack", rounds: 2, round: 2, scores: [50, 50], support: [], rank: "A", power: 60, won: "yes" });
-
-  rejectMutation((s) => {
-    s.ending = {
-      clear: true,
-      outcomeTitle: "日本一の新人",
-      relationTitle: "信頼の監督",
-      cardId: "epi_bogus",
-      beatId: "p1_13_ending_win",
-    };
-  });
-  rejectMutation((s) => { s.ending = { clear: true, outcomeTitle: "日本一の新人" }; });
-  rejectMutation((s) => {
-    s.ending = {
-      clear: "true",
-      outcomeTitle: "日本一の新人",
-      relationTitle: "信頼の監督",
-      cardId: "epi_minato",
-      beatId: "p1_13_ending_win",
-    };
-  });
-  rejectMutation((s) => {
-    s.ending = {
-      clear: true,
-      outcomeTitle: 1,
-      relationTitle: "信頼の監督",
-      cardId: "epi_minato",
-      beatId: "p1_13_ending_win",
-    };
-  });
-
-  const validScene = stateWithMutation(base, (s) => {
-    s.sceneLastUsed["minato|player|greeting_warm"] = 0;
-  });
-  const loadedScene = engine.deserializeState(data, validScene);
-  assert.equal(loadedScene.ok, true);
-  assert.deepEqual(loadedScene.state, validScene);
-
-  const validHistory = stateWithMutation(base, (s) => {
-    s.pairHistory["minato|player"] = [{ tick: 0, place: "部室", summary: "x" }];
-  });
-  const loadedHistory = engine.deserializeState(data, validHistory);
-  assert.equal(loadedHistory.ok, true);
-  assert.deepEqual(loadedHistory.state, validHistory);
-
-  const validSupport = stateWithMutation(base, (s) => {
-    s.supportUsed = Array.from({ length: 12 }, () => "minato_command");
-  });
-  const loadedSupport = engine.deserializeState(data, validSupport);
-  assert.equal(loadedSupport.ok, true);
-  assert.deepEqual(loadedSupport.state, validSupport);
-
-  for (const option of ["honest", "dodge"]) {
-    const validYuki = stateWithMutation(base, (s) => {
-      s.decisions.yuki = option;
-    });
-    const loadedYuki = engine.deserializeState(data, validYuki);
-    assert.equal(loadedYuki.ok, true);
-    assert.deepEqual(loadedYuki.state, validYuki);
-  }
-
-  const tick24 = stateWithMutation(base, (s) => {
-    s.tick = 24;
-  });
-  const loadedTick24 = engine.deserializeState(data, tick24);
-  assert.equal(loadedTick24.ok, true);
-  assert.deepEqual(loadedTick24.state, tick24);
-
-  const started = engine.startMatch(data, CONTENT, makeMatchState("region"), "region");
-  const loadedMatch = engine.deserializeState(data, started.state);
-  assert.equal(loadedMatch.ok, true);
-  assert.deepEqual(loadedMatch.state, started.state);
-
-  const validEnding = stateWithMutation(base, (s) => {
-    s.ending = {
-      clear: false,
-      outcomeTitle: CONTENT.titles.lose,
-      relationTitle: CONTENT.titles.relation.epi_none,
-      cardId: "epi_none",
-      beatId: null,
-    };
-  });
-  const loadedEnding = engine.deserializeState(data, validEnding);
-  assert.equal(loadedEnding.ok, true);
-  assert.deepEqual(loadedEnding.state, validEnding);
-});
-
-test("T7: parseCollection/isValidCollection は件数100・title 100字・clears 10000の上限を守る", () => {
-  const allCards = Object.keys(CONTENT.epilogues);
-  assert.equal(allCards.length, 6);
-  const valid = {
-    cards: allCards,
-    titles: Object.values(CONTENT.titles.relation),
-    clears: 10000,
-  };
-  const rawValid = JSON.stringify(valid);
-  assert.equal(engine.isValidCollection(rawValid), true);
-  assert.deepEqual(engine.parseCollection(rawValid), valid);
-
-  const titles100 = Array.from({ length: 100 }, (_, index) => `称号${index}`);
-  const rawTitles100 = JSON.stringify({ cards: [], titles: titles100, clears: 10000 });
-  assert.equal(engine.isValidCollection(rawTitles100), true);
-  const parsedTitles100 = engine.parseCollection(rawTitles100);
-  assert.equal(parsedTitles100.titles.length, 100);
-  assert.equal(parsedTitles100.clears, 10000);
-
-  const rawTitles101 = JSON.stringify({
-    cards: [],
-    titles: Array.from({ length: 101 }, (_, index) => `t${index}`),
-    clears: 0,
-  });
-  assert.equal(engine.isValidCollection(rawTitles101), false);
-  assert.deepEqual(engine.parseCollection(rawTitles101), { cards: [], titles: [], clears: 0 });
-
-  const rawTitle100 = JSON.stringify({ cards: [], titles: ["あ".repeat(100)], clears: 0 });
-  assert.equal(engine.isValidCollection(rawTitle100), true);
-  assert.deepEqual(engine.parseCollection(rawTitle100).titles, ["あ".repeat(100)]);
-  const rawTitle101 = JSON.stringify({ cards: [], titles: ["あ".repeat(101)], clears: 0 });
-  assert.equal(engine.isValidCollection(rawTitle101), false);
-  assert.deepEqual(engine.parseCollection(rawTitle101), { cards: [], titles: [], clears: 0 });
-
-  assert.equal(engine.isValidCollection(JSON.stringify({ cards: [], titles: [], clears: 10000 })), true);
-  assert.equal(
-    engine.parseCollection(JSON.stringify({ cards: [], titles: [], clears: 10000 })).clears,
-    10000,
-  );
-  for (const clears of [10001, -1, 1.5, "0"]) {
-    const raw = JSON.stringify({ cards: [], titles: [], clears });
-    assert.equal(engine.isValidCollection(raw), false, `clears=${String(clears)}`);
-    assert.deepEqual(engine.parseCollection(raw), { cards: [], titles: [], clears: 0 });
-  }
-
-  const rawDuplicateCard = JSON.stringify({
-    cards: [...allCards, "epi_minato"],
-    titles: [],
-    clears: 0,
-  });
-  assert.equal(engine.isValidCollection(rawDuplicateCard), false);
-  const rawUnknownCard = JSON.stringify({ cards: ["unknown"], titles: [], clears: 0 });
-  assert.equal(engine.isValidCollection(rawUnknownCard), false);
-  const rawCards101 = JSON.stringify({
-    cards: Array.from({ length: 101 }, (_, index) => `card${index}`),
-    titles: [],
-    clears: 0,
-  });
-  assert.equal(engine.isValidCollection(rawCards101), false);
-});

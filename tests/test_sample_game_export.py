@@ -27,6 +27,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = REPO_ROOT / "sample_game" / "part1_japan1"
 GAME_DATA_JS = SOURCE_DIR / "src" / "game_data.js"
 GAME_CONTENT_JS = SOURCE_DIR / "src" / "game_content.js"
+GAME_CAST_JS = SOURCE_DIR / "src" / "game_cast.js"
+GAME_ENDINGS_JS = SOURCE_DIR / "src" / "game_endings.js"
 DIST_HTML = SOURCE_DIR / "dist" / "part1_japan1.html"
 EXPORT_SCRIPT = REPO_ROOT / "scripts" / "export_part1_sample_game.py"
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "build_part1_sample_game.py"
@@ -43,6 +45,8 @@ INDEX_TEMPLATE = """<!doctype html>
 <div id="app">日本語表示テスト</div>
 <script src="src/game_data.js"></script>
 <script src="src/game_content.js"></script>
+<script src="src/game_cast.js"></script>
+<script src="src/game_endings.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/main.js"></script>
 </body>
@@ -53,6 +57,8 @@ REQUIRED_DEV_TAGS = [
     '<link rel="stylesheet" href="src/styles.css">',
     '<script src="src/game_data.js"></script>',
     '<script src="src/game_content.js"></script>',
+    '<script src="src/game_cast.js"></script>',
+    '<script src="src/game_endings.js"></script>',
     '<script src="src/engine.js"></script>',
     '<script src="src/main.js"></script>',
 ]
@@ -65,6 +71,8 @@ def _write_source_fixture(
     css: str = "body { color: #123456; } /* 日本語コメント */\n",
     game_data: str = "// DATA_MARKER\nvar DATA_MARKER = 1;\n",
     game_content: str = "// CONTENT_MARKER\nvar CONTENT_MARKER = 1;\n",
+    game_cast: str = "// CAST_MARKER\nvar CAST_MARKER = 1;\n",
+    game_endings: str = "// ENDINGS_MARKER\nvar ENDINGS_MARKER = 1;\n",
     engine: str = "// ENGINE_MARKER\nfunction ENGINE_MARKER() {}\n",
     main: str = "// MAIN_MARKER\nconsole.log('日本語終了');\n",
 ) -> Path:
@@ -74,6 +82,8 @@ def _write_source_fixture(
     (root / "src" / "styles.css").write_text(css, encoding="utf-8")
     (root / "src" / "game_data.js").write_text(game_data, encoding="utf-8")
     (root / "src" / "game_content.js").write_text(game_content, encoding="utf-8")
+    (root / "src" / "game_cast.js").write_text(game_cast, encoding="utf-8")
+    (root / "src" / "game_endings.js").write_text(game_endings, encoding="utf-8")
     (root / "src" / "engine.js").write_text(engine, encoding="utf-8")
     (root / "src" / "main.js").write_text(main, encoding="utf-8")
     return root
@@ -488,7 +498,15 @@ def test_build_single_html_はCSSと各JSをインライン化しoutputをUTF8�
     assert "日本語表示テスト" in built
     assert "<style>" in built and "</style>" in built
     assert "日本語コメント" in built
-    for marker in ["DATA_MARKER", "CONTENT_MARKER", "ENGINE_MARKER", "MAIN_MARKER", "日本語終了"]:
+    for marker in [
+        "DATA_MARKER",
+        "CONTENT_MARKER",
+        "CAST_MARKER",
+        "ENDINGS_MARKER",
+        "ENGINE_MARKER",
+        "MAIN_MARKER",
+        "日本語終了",
+    ]:
         assert marker in built
     assert '<link rel="stylesheet"' not in built
     assert "<script src=" not in built
@@ -560,14 +578,28 @@ def test_build_single_html_はCSSのimportが残るとValueErrorを投げる(tmp
         build_single_html(source)
 
 
+@pytest.mark.parametrize(
+    "asset",
+    [
+        "game_data.js",
+        "game_content.js",
+        "game_cast.js",
+        "game_endings.js",
+        "engine.js",
+        "main.js",
+    ],
+)
 @pytest.mark.parametrize("closing", ["</script>", "</SCRIPT>"])
-def test_build_single_html_はgame_content_jsの終了タグを拒否する(
-    tmp_path: Path, closing: str
+def test_build_single_html_は全JS資産の終了タグを拒否する(
+    tmp_path: Path, asset: str, closing: str
 ) -> None:
-    """game_content.js に終了タグ文字列が含まれる場合は ValueError。"""
-    source = _write_source_fixture(
-        tmp_path / "content_closing",
-        game_content=f"// CONTENT_MARKER\nvar closing = '{closing}';\n",
+    """7資産のうち全 JS ファイルに終了タグ文字列が含まれる場合は ValueError。"""
+    closing_name = "upper" if closing.isupper() else "lower"
+    source = _write_source_fixture(tmp_path / f"{asset.replace('.', '_')}_{closing_name}")
+    asset_path = source / "src" / asset
+    asset_path.write_text(
+        asset_path.read_text(encoding="utf-8") + f"\nvar closing = '{closing}';\n",
+        encoding="utf-8",
     )
     with pytest.raises(ValueError):
         build_single_html(source)
@@ -603,6 +635,8 @@ def test_ビルド済み単一HTMLが外部参照なしで全内容を含む() -
         "src/styles.css",
         "src/game_data.js",
         "src/game_content.js",
+        "src/game_cast.js",
+        "src/game_endings.js",
         "src/engine.js",
         "src/main.js",
     ]:
@@ -610,19 +644,26 @@ def test_ビルド済み単一HTMLが外部参照なしで全内容を含む() -
         assert source_text in normalized, f"{relative} の内容がインライン化されていない"
 
 
-def test_game_content_jsが存在しdistのビルド内容に含まれる() -> None:
-    """game_content.js が存在し、dist の単一HTMLにインライン化されている。"""
-    assert GAME_CONTENT_JS.exists()
-    content_js = GAME_CONTENT_JS.read_text(encoding="utf-8")
-    assert content_js
-    assert "PART1_GAME_CONTENT" in content_js
+def test_game_content_cast_endings_jsが存在しdistのビルド内容に含まれる() -> None:
+    """content/cast/endings の3資産が存在し、dist の単一HTMLにインライン化されている。"""
+    for path, global_name in [
+        (GAME_CONTENT_JS, "PART1_GAME_CONTENT"),
+        (GAME_CAST_JS, "PART1_GAME_CAST"),
+        (GAME_ENDINGS_JS, "PART1_GAME_ENDINGS"),
+    ]:
+        assert path.exists(), f"{path} が存在する"
+        source = path.read_text(encoding="utf-8")
+        assert source
+        assert global_name in source
     assert DIST_HTML.exists(), (
         "ビルド済み単一HTMLが見つかりません。"
         "`python scripts/build_part1_sample_game.py` を実行してから再実行してください: "
         f"{DIST_HTML}"
     )
     html = DIST_HTML.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert content_js.replace("\r\n", "\n") in html
+    for path in [GAME_CONTENT_JS, GAME_CAST_JS, GAME_ENDINGS_JS]:
+        source = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert source in html, f"{path.name} が dist にインライン化されていない"
 
 
 def test_export_スクリプトは再現可能なgame_data_jsを出力する(tmp_path: Path) -> None:
