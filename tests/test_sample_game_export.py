@@ -26,6 +26,7 @@ from scenario_engine.world.sim import load_templates
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = REPO_ROOT / "sample_game" / "part1_japan1"
 GAME_DATA_JS = SOURCE_DIR / "src" / "game_data.js"
+GAME_CONTENT_JS = SOURCE_DIR / "src" / "game_content.js"
 DIST_HTML = SOURCE_DIR / "dist" / "part1_japan1.html"
 EXPORT_SCRIPT = REPO_ROOT / "scripts" / "export_part1_sample_game.py"
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "build_part1_sample_game.py"
@@ -41,6 +42,7 @@ INDEX_TEMPLATE = """<!doctype html>
 <body>
 <div id="app">日本語表示テスト</div>
 <script src="src/game_data.js"></script>
+<script src="src/game_content.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/main.js"></script>
 </body>
@@ -50,6 +52,7 @@ INDEX_TEMPLATE = """<!doctype html>
 REQUIRED_DEV_TAGS = [
     '<link rel="stylesheet" href="src/styles.css">',
     '<script src="src/game_data.js"></script>',
+    '<script src="src/game_content.js"></script>',
     '<script src="src/engine.js"></script>',
     '<script src="src/main.js"></script>',
 ]
@@ -61,6 +64,7 @@ def _write_source_fixture(
     index_html: str = INDEX_TEMPLATE,
     css: str = "body { color: #123456; } /* 日本語コメント */\n",
     game_data: str = "// DATA_MARKER\nvar DATA_MARKER = 1;\n",
+    game_content: str = "// CONTENT_MARKER\nvar CONTENT_MARKER = 1;\n",
     engine: str = "// ENGINE_MARKER\nfunction ENGINE_MARKER() {}\n",
     main: str = "// MAIN_MARKER\nconsole.log('日本語終了');\n",
 ) -> Path:
@@ -69,6 +73,7 @@ def _write_source_fixture(
     (root / "index.html").write_text(index_html, encoding="utf-8")
     (root / "src" / "styles.css").write_text(css, encoding="utf-8")
     (root / "src" / "game_data.js").write_text(game_data, encoding="utf-8")
+    (root / "src" / "game_content.js").write_text(game_content, encoding="utf-8")
     (root / "src" / "engine.js").write_text(engine, encoding="utf-8")
     (root / "src" / "main.js").write_text(main, encoding="utf-8")
     return root
@@ -177,6 +182,9 @@ def test_axes_places_slots_の値が契約どおり() -> None:
     ]
     for axis in data["axes"]:
         assert type(axis["initial"]) is int
+    preset = part1_preset(seed=0)
+    enabled_axes = [axis.key for axis in preset.axes if axis.enabled]
+    assert [axis["key"] for axis in data["axes"]] == enabled_axes
     assert data["places"] == ["部室", "アリーナ控室", "ゲーセン", "屋上", "商店街"]
     assert data["slots"] == ["午前", "午後", "夕方", "夜"]
 
@@ -296,6 +304,9 @@ def test_story_は16Beatと初期フラグを契約どおり出力する() -> No
         "relationship": {"from": "player", "to": "minato", "axis": "trust", "min": 46},
     }
     raw_story = json.loads(RAW_STORY_PATH.read_text(encoding="utf-8"))
+    raw_beat_ids = {beat["id"] for beat in raw_story["beats"]}
+    assert set(ids) == raw_beat_ids
+    assert len(ids) == len(raw_beat_ids) == 16
     raw_by_id = {beat["id"]: beat for beat in raw_story["beats"]}
     assert p1_16["when"] == raw_by_id["p1_16_rooftop_bonus"]["when"]
     assert by_id["p1_01_opening"]["when"] == {"flags_all": ["物語開始"]}
@@ -477,7 +488,7 @@ def test_build_single_html_はCSSと各JSをインライン化しoutputをUTF8�
     assert "日本語表示テスト" in built
     assert "<style>" in built and "</style>" in built
     assert "日本語コメント" in built
-    for marker in ["DATA_MARKER", "ENGINE_MARKER", "MAIN_MARKER", "日本語終了"]:
+    for marker in ["DATA_MARKER", "CONTENT_MARKER", "ENGINE_MARKER", "MAIN_MARKER", "日本語終了"]:
         assert marker in built
     assert '<link rel="stylesheet"' not in built
     assert "<script src=" not in built
@@ -549,6 +560,30 @@ def test_build_single_html_はCSSのimportが残るとValueErrorを投げる(tmp
         build_single_html(source)
 
 
+@pytest.mark.parametrize("closing", ["</script>", "</SCRIPT>"])
+def test_build_single_html_はgame_content_jsの終了タグを拒否する(
+    tmp_path: Path, closing: str
+) -> None:
+    """game_content.js に終了タグ文字列が含まれる場合は ValueError。"""
+    source = _write_source_fixture(
+        tmp_path / "content_closing",
+        game_content=f"// CONTENT_MARKER\nvar closing = '{closing}';\n",
+    )
+    with pytest.raises(ValueError):
+        build_single_html(source)
+
+
+@pytest.mark.parametrize("closing", ["</style>", "</STYLE>"])
+def test_build_single_html_はstyles_cssの終了タグを拒否する(tmp_path: Path, closing: str) -> None:
+    """styles.css に終了タグ文字列が含まれる場合は ValueError。"""
+    source = _write_source_fixture(
+        tmp_path / "style_closing",
+        css=f"body {{ color: red; }} /* {closing} */\n",
+    )
+    with pytest.raises(ValueError):
+        build_single_html(source)
+
+
 def test_ビルド済み単一HTMLが外部参照なしで全内容を含む() -> None:
     """dist の単一HTMLに外部参照が無く、CSS/data/engine/main がインライン化されている。"""
     assert DIST_HTML.exists(), (
@@ -564,9 +599,30 @@ def test_ビルド済み単一HTMLが外部参照なしで全内容を含む() -
     assert "<style>" in html
     assert "<script>" in html
     normalized = html.replace("\r\n", "\n")
-    for relative in ["src/styles.css", "src/game_data.js", "src/engine.js", "src/main.js"]:
+    for relative in [
+        "src/styles.css",
+        "src/game_data.js",
+        "src/game_content.js",
+        "src/engine.js",
+        "src/main.js",
+    ]:
         source_text = (SOURCE_DIR / relative).read_text(encoding="utf-8").replace("\r\n", "\n")
         assert source_text in normalized, f"{relative} の内容がインライン化されていない"
+
+
+def test_game_content_jsが存在しdistのビルド内容に含まれる() -> None:
+    """game_content.js が存在し、dist の単一HTMLにインライン化されている。"""
+    assert GAME_CONTENT_JS.exists()
+    content_js = GAME_CONTENT_JS.read_text(encoding="utf-8")
+    assert content_js
+    assert "PART1_GAME_CONTENT" in content_js
+    assert DIST_HTML.exists(), (
+        "ビルド済み単一HTMLが見つかりません。"
+        "`python scripts/build_part1_sample_game.py` を実行してから再実行してください: "
+        f"{DIST_HTML}"
+    )
+    html = DIST_HTML.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert content_js.replace("\r\n", "\n") in html
 
 
 def test_export_スクリプトは再現可能なgame_data_jsを出力する(tmp_path: Path) -> None:
