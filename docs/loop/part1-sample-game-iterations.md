@@ -65,4 +65,7 @@
 - 閉loop: 完了条件を満たした。loop-spec の `status: approved→done` 更新は人間の閉loop承認後に実行する
   （ユーザー指示「この作業が終わったら止まってください」に従い、ここで停止して後日の指示を待つ）。
 
+- 閉loop: 2026-12-20 にユーザーが閉loopを承認（「完了でよいです」）したため、
+  `docs/loop/part1-sample-game.md` の frontmatter を `status: approved→done` に更新した（閉loop）。
+
 LOOP_DONE

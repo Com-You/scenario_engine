@@ -29,7 +29,7 @@ sample_game/part1_japan1/dist/part1_japan1.html（単一HTML・外部参照な�
 ## Python 側 API（`src/scenario_engine/sample_game_export.py`）
 
 - `SAMPLE_GAME_SCHEMA_VERSION = 1`
-- `load_part1_story(path: str | Path | None = None) -> BeatPack`: 既定 `data/part1_story.json` を `BeatPack.from_dict` で検証して返す。
+- `load_part1_story(path: str | Path | None = None) -> BeatPack`: 既定 `data/part1_story.json` を `BeatPack.from_dict` で検証して返す。入力境界として 1 MiB（`STORY_JSON_MAX_BYTES = 1024 * 1024`）以下・UTF-8（BOM なし）・NaN/Infinity なし・過深ネストなしを要求し、違反は `ValueError`（ファイル不在・`OSError` は `OSError` のまま、JSON 不正・BeatPack 検証失敗は `ValueError`）。
 - `export_part1_sample_game_data(*, seed: int = 0, settings: WorldSettings | None = None, templates: Iterable[dict] | None = None, story: BeatPack | None = None) -> dict[str, Any]`:
   - 決定的。返す辞書のトップレベルキー: `schemaVersion`, `title`, `theme`, `worldRules`, `victoryCondition`, `slots`, `places`, `axes`, `characters`, `scenes`, `story`。
   - `slots`: `["午前","午後","夕方","夜"]`。`places`: `["部室","アリーナ控室","ゲーセン","屋上","商店街"]`。
@@ -52,7 +52,7 @@ sample_game/part1_japan1/dist/part1_japan1.html（単一HTML・外部参照な�
     ```
 - `build_single_html(source_dir: str | Path, *, output: str | Path | None = None) -> str`:
   - `source_dir/index.html` の開発用参照（`<link rel="stylesheet" href="src/styles.css">`、`<script src="src/game_data.js"></script>`、`<script src="src/engine.js"></script>`、`<script src="src/main.js"></script>`）を、それぞれ `<style>...</style>` と `<script>...</script>` に置換してインライン化する。置換対象が欠けている場合は ValueError。
-  - 結果に外部参照の `src="` / `href="http` / `@import` 等が残っていないことを検証する（コメント内の説明文は可）。`output` 指定時は UTF-8 で書き出す。
+  - 結果に外部参照の `src="` / `href="http` / `@import` 等が残っていないことを検証する（コメント内の説明文は可）。プロトコル相対（`src="//…"` / `href="//…"` / `url(//…)`）も外部参照として拒否し、`url(#gradient)` 等の同一文書内参照は許可する。`output` 指定時は UTF-8 で書き出す。
 - `scripts/export_part1_sample_game.py`: `--out`（既定 `sample_game/part1_japan1/src/game_data.js`）。`to_js_module(export_part1_sample_game_data())` を書き出し、場面数・Beat数を表示。
 - `scripts/build_part1_sample_game.py`: `--out`（既定 `sample_game/part1_japan1/dist/part1_japan1.html`）。`build_single_html` を呼び出す。
 
@@ -67,6 +67,8 @@ UMD 形式:
 })(typeof globalThis !== "undefined" ? globalThis : this, function () { ... return { ... }; });
 ```
 すべての状態更新関数は入力を破壊せず、`JSON.parse(JSON.stringify(state))` 相当で複製した新 state を返す。`data` は常に `window.PART1_GAME_DATA` / `require('./game_data.js')` のオブジェクトを第1引数で受ける。
+
+ルール定数は `RULES`（`Object.freeze`）として公開し、エンジン内部もリテラルでなくこれを参照する。UI は表示・disabled 判定に `RULES` を使い、数値を複製しない。キー: `STAT_MAX`(100) / `PRACTICE_GAIN`(9) / `PRACTICE_GAIN_LOW`(3) / `PRACTICE_LOW_STAMINA`(20) / `PRACTICE_STAMINA_COST`(12) / `REST_GAIN`(30) / `GEAR_COST`(1200) / `GEAR_MAX`(5) / `WORK_BASE`(700) / `WORK_PER_PRECISION`(8) / `WORK_STAMINA_COST`(14) / `FINAL_THRESHOLD`(60) / `FRESH_WINDOW`(4) / `LOG_MAX`(50) / `LAST_EFFECTS_MAX`(20)。
 
 ### state スキーマ（version 1）
 

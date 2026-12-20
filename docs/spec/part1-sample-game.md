@@ -42,7 +42,8 @@ scenario-engine の1部データ（`part1_preset` の5キャラ・5場所・4時
 | AC-G12 | 決勝戦 | 決勝戦開始 flag・tick>=18・finalDone=false | 決勝戦実行 | 勝敗が stats とタイミングで決まる | 3回の精度 0..100 の平均 avgTiming、avgBond=4 NPC の (affinity(player,o)+trust(player,o))/2 の平均。power=round(実力*0.5+avgTiming*0.3+機体Lv*4+avgBond*0.2+(体力>=20?5:-5))、power>=60 で勝利。勝利時 external flag 決勝勝利 を立てる。finalDone=true、tick=max(tick,20) |
 | AC-G13 | セーブ/ロード | 任意の状態 | シリアライズ→復元 | 同一状態 | version 1、JSON 往復で deep equal。不正 JSON・version 不一致・欠落・未知キャラ/場所は `ok:false` で拒否し既存状態を破壊しない |
 | AC-G14 | UI 実入力 | 単一HTMLまたは開発ページ | 実際のクリックで操作 | 画面が進行 | タイトル→ニューゲーム→ストーリー送り→日常行動→場所選択→フィールド会話→セーブ/コンティニュー→（状態注入で）決勝ミニゲーム→エンディング表示まで、コンソールエラーなし。ボタン結線漏れなし。場所でアクセント色が変わる |
-| AC-G15 | 非回帰・層 | 既存実装 | verify/architecture | 既存が緑のまま | `verify.ps1` inspectionStatus=passed、`review-architecture.ps1 -FailOn warning` exit 0。ゲームJSは外部通信・eval/exec なし。Python テストから Node テストを呼ぶ場合も失敗を握り潰さない |
+| AC-G15 | 非回帰・層 | 既存実装 | verify/architecture | 既存が緑のまま | `verify.ps1` inspectionStatus=passed、`review-architecture.ps1 -FailOn warning` exit 0。ゲームJSは外部通信・eval/exec なし。Python テストから Node テストを呼ぶ場合も失敗を握り潰さない。`docs/architecture-rules.json` に既存層→`sample_game_export` の禁止契約がある |
+| AC-G16 | 境界・重複排除 | 不正な story JSON（1 MiB+1・BOM・NaN・過深）と、外部参照を含む HTML（`src="//cdn"`・`url(//…)`）、UI のルール表示 | 読込・ビルド・表明 | 拒否・一本化 | `load_part1_story` は `ValueError`。`build_single_html` はプロトコル相対参照で `ValueError`（`url(#x)` は可）。`RULES` の値とエンジン挙動が一致し、`main.js` にルール数値の複製がない。DOM の `#id` 参照がすべて `index.html` に存在する静的監査テストがある |
 
 ## 検証方法
 

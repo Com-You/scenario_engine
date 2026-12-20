@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "sample-game-hardening",
+  "level": "L4",
+  "observed_at": "2026-12-20T15:57:09+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 29.1,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/sample-game-hardening.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "実装（RULES 一本化・境界検証・層宣言）・dist 再ビルド・実ブラウザ確認", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト（Node 57+4、Python 39）・pytest ラッパ配線・verify 899 passed・architecture exit 0", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装ゲート4ペルソナ承認・Retro・cost", "verify": "OK", "cost_note": null }
+  ]
+}

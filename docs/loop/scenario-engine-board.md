@@ -135,3 +135,7 @@ created: 2026-12-19
 | 2026-12-20 | 実装ゲート: part1-sample-game R1 | QAリード | 条件付き承認 | 分離:可・サブエージェント審査 / pytest 36 + node 49 passed | [重大]0。[警告]1: a_role/b_role の向き選択テスト未表明 → 追加5テスト後にR2承認（54 passed） |
 | 2026-12-20 | 実装ゲート: part1-sample-game R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 895 passed・dist外部通信なし実測 | [重大]/[警告]なし。境界検証・インライン化安全性・textContent 描画・秘密なしを確認 |
 | 2026-12-20 | 実装ゲート: part1-sample-game R2 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 54 passed・pytest 36 passed | [重大]/[警告]なし。R1警告（aRole/bRole向き選択・fresh窓・c必須判定）解消確認 |
+| 2026-12-20 | 実装ゲート: sample-game-hardening R1 | 依頼者 | 承認 | 分離:可・サブエージェント審査 / verify 899 passed・実ブラウザ再確認 | [重大]/[警告]なし。Retro残余改善（定数一本化・層・境界・静的監査）の完遂と価値非回帰を確認 |
+| 2026-12-20 | 実装ゲート: sample-game-hardening R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 899 passed・arch exit 0 | [重大]/[警告]なし。層宣言8エッジ・allowed増加なし・RULES単一正本・境界契約を確認 |
+| 2026-12-20 | 実装ゲート: sample-game-hardening R1 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 61 pass・pytest 40 passed | [重大]/[警告]なし。RULES挙動一致・境界正負対照・ラッパ非握り潰しを再実行で確認 |
+| 2026-12-20 | 実装ゲート: sample-game-hardening R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 899 passed・distプローブ外部参照0 | [重大]/[警告]なし。外部参照検出・story境界・層宣言・RULES無害性を確認 |
