@@ -33,6 +33,8 @@ _INLINE_TARGETS: tuple[tuple[str, str, str], ...] = (
     ('<link rel="stylesheet" href="src/styles.css">', "style", "src/styles.css"),
     ('<script src="src/game_data.js"></script>', "script", "src/game_data.js"),
     ('<script src="src/game_content.js"></script>', "script", "src/game_content.js"),
+    ('<script src="src/game_cast.js"></script>', "script", "src/game_cast.js"),
+    ('<script src="src/game_endings.js"></script>', "script", "src/game_endings.js"),
     ('<script src="src/engine.js"></script>', "script", "src/engine.js"),
     ('<script src="src/main.js"></script>', "script", "src/main.js"),
 )
@@ -417,8 +419,8 @@ def build_single_html(source_dir: str | Path, *, output: str | Path | None = Non
     """開発用ソース一式を単一HTMLへインライン化する。
 
     ``source_dir/index.html`` 内の開発用参照タグ（styles.css / game_data.js /
-    game_content.js / engine.js / main.js）をそれぞれ ``<style>`` /
-    ``<script>`` へ置換し、外部参照が残っていないことを検証する。
+    game_content.js / game_cast.js / game_endings.js / engine.js / main.js）を
+    それぞれ ``<style>`` / ``<script>`` へ置換し、外部参照が残っていないことを検証する。
     インライン化する内容が wrapper の終了タグ（script は ``</script``、
     style は ``</style``。大小文字非依存）を含む場合は拒否する。
 

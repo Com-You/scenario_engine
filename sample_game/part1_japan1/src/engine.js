@@ -5,7 +5,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const STATE_VERSION = 2;
+  const STATE_VERSION = 3;
   const TICK_LIMIT = 24;
   const CHAPTER_SIZE = 8;
   const YUKI_DECISION_TICK = 15;
@@ -23,6 +23,43 @@
   const PAIR_FLAGS_MAX = 100;
   const FLAG_TEXT_MAX = 200;
   const SUMMARY_TEXT_MAX = 500;
+  const META_TEXT_MAX = 100;
+  const META_LIST_MAX = 100;
+  const SECRET_STAGE_MAX = 3;
+  const CLEARS_MAX = 100000;
+  const WORLD_SUMMARY_MAX = 200;
+  const WORLD_KIND_MAX = 50;
+  const DEFAULT_FALLBACK_ENDING_KEY = "END-fallback";
+  const ROUTE_FLAG_KEYS = Object.freeze([
+    "minato_notebook",
+    "sena_tired",
+    "akagi_confession",
+    "ren_past"
+  ]);
+  const ENDING_OUTCOMES = Object.freeze([
+    "champion",
+    "finalist",
+    "bad_burnout",
+    "bad_broken",
+    "hidden",
+    "true",
+    "character",
+    "none"
+  ]);
+  const READ_LINE_PATTERN = /^[0-9a-f]{8}$/;
+  const TEXT_SPEEDS = Object.freeze(["instant", "fast", "normal", "slow"]);
+  const FONT_SCALES = Object.freeze(["s", "m", "l"]);
+  const REDUCED_MOTIONS = Object.freeze(["auto", "on", "off"]);
+  const META_KEYS = Object.freeze([
+    "seenEndings",
+    "seenVignettes",
+    "readLineIds",
+    "clears",
+    "cards",
+    "titles",
+    "secretsOpened",
+    "hiddenLinesSeen"
+  ]);
 
   const RULES = Object.freeze({
     STAT_MAX: 100,
@@ -52,7 +89,25 @@
     RENKEI_STAMINA_COST: 8,
     CHOUSEI_STAMINA_GAIN: 12,
     CHOUSEI_SKILL_GAIN: 2,
-    GAUGE_PERIOD_MS: 1600
+    GAUGE_PERIOD_MS: 1600,
+    WORLD_LOG_MAX: 80,
+    WORLD_EVENTS_PER_TICK: 2,
+    WORLD_PAIRS_MAX: 6,
+    RUMOR_SPREAD_MAX: 3,
+    RUMOR_CHANCE: 40,
+    RUMOR_TTL: 3,
+    PAIR_COOLDOWN: 4,
+    WORLD_EVENT_CHANCE: 60,
+    ARC_STAGES: 3,
+    PAIR_DRAMA_GAP: 25,
+    PAIR_DRAMA_BOND: 70,
+    ENDING_REGISTRY_MIN: 18,
+    SAVE_SLOTS: 3,
+    READ_LINES_MAX: 5000,
+    BACKLOG_MAX: 200,
+    STATE_MAX_BYTES: 128 * 1024,
+    DAY_MOODS: 5,
+    NG_PLUS_MIN_CLEARS: 1
   });
 
   const KIND_ORDER = Object.freeze({ ending: 0, special: 1, fixed: 2 });
@@ -66,12 +121,6 @@
     Object.freeze({ title: "壁と仲間", goals: Object.freeze({ talk: 2, gear: 1 }) }),
     Object.freeze({ title: "日本一", goals: Object.freeze({}) })
   ]);
-  const NPC_LOCATION_POOLS = Object.freeze({
-    minato: Object.freeze(["部室", "アリーナ控室", "部室", "屋上"]),
-    sena: Object.freeze(["部室", "商店街", "アリーナ控室", "部室"]),
-    akagi: Object.freeze(["ゲーセン", "アリーナ控室", "屋上", "ゲーセン"]),
-    kurogane_jr: Object.freeze(["ゲーセン", "屋上", "アリーナ控室", "ゲーセン"])
-  });
   const ACTION_TITLES = Object.freeze({
     practice: "練習",
     rest: "休む",
@@ -159,13 +208,64 @@
     "supportUsed",
     "lastEffects",
     "log",
+    "world",
+    "arcs",
+    "routeFlags",
+    "endingKey"
+  ]);
+  const STATE_KEYS_V2 = Object.freeze([
+    "version",
+    "seed",
+    "tick",
+    "playerId",
+    "chapter",
+    "phase",
+    "locations",
+    "feelings",
+    "pairFlags",
+    "pairHistory",
+    "sceneLastUsed",
+    "story",
+    "stats",
+    "match",
+    "bracket",
+    "decisions",
+    "chapterGoals",
+    "matchCount",
+    "forceStory",
+    "supportUsed",
+    "lastEffects",
+    "log",
     "ending"
   ]);
+  const WORLD_ENTRY_KEYS = Object.freeze([
+    "id",
+    "tick",
+    "pairKey",
+    "place",
+    "kind",
+    "summaryKey",
+    "witnessMask",
+    "knowMask"
+  ]);
+  const SAVE_WRAPPER_KEYS = Object.freeze(["slot", "label", "savedAt", "state"]);
 
+  /**
+   * JSON で deep clone する。
+   *
+   * @param {*} value 対象の値。
+   * @returns {*} 複製。
+   */
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
   }
 
+  /**
+   * UTF-8 のバイト長を返す。
+   *
+   * @param {string} text 対象文字列。
+   * @returns {number} バイト長。
+   */
   function utf8ByteLength(text) {
     if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text).length;
     let bytes = 0;
@@ -190,22 +290,53 @@
     return bytes;
   }
 
+  /**
+   * プレーンオブジェクトかを返す。
+   *
+   * @param {*} value 対象の値。
+   * @returns {boolean} オブジェクトなら true。
+   */
   function isObj(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
   }
 
+  /**
+   * 整数かを返す。
+   *
+   * @param {*} value 対象の値。
+   * @returns {boolean} 整数なら true。
+   */
   function isInt(value) {
     return typeof value === "number" && Number.isInteger(value);
   }
 
+  /**
+   * 有限数かを返す。
+   *
+   * @param {*} value 対象の値。
+   * @returns {boolean} 有限数なら true。
+   */
   function isFiniteNumber(value) {
     return typeof value === "number" && Number.isFinite(value);
   }
 
+  /**
+   * 自前キーかを返す。
+   *
+   * @param {object} obj 対象オブジェクト。
+   * @param {string} key キー。
+   * @returns {boolean} 自身のキーなら true。
+   */
   function hasOwn(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
 
+  /**
+   * 文字列の FNV-1a ハッシュ（32bit）を返す。
+   *
+   * @param {string} text 対象文字列。
+   * @returns {number} 符号なし32bit値。
+   */
   function fnv1a(text) {
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i += 1) {
@@ -215,35 +346,80 @@
     return h >>> 0;
   }
 
-  function hash(...parts) {
+  /**
+   * パーツを区切り文字で連結して決定的なハッシュ値を返す（乱数を使わない）。
+   *
+   * @param {...(string|number)} parts ハッシュ対象のパーツ。
+   * @returns {number} 符号なし32bit値。
+   */
+  function hash() {
     const strings = [];
-    for (const part of parts) strings.push(String(part));
+    for (let i = 0; i < arguments.length; i += 1) strings.push(String(arguments[i]));
     return fnv1a(strings.join("\u001f"));
   }
 
+  /**
+   * ペアキー（ID 昇順を | で連結）を返す。
+   *
+   * @param {string} a 1人目の ID。
+   * @param {string} b 2人目の ID。
+   * @returns {string} ペアキー。
+   */
   function pairKey(a, b) {
     return [a, b].sort().join("|");
   }
 
+  /**
+   * 関係値マップのキーを返す。
+   *
+   * @param {string} from 起点。
+   * @param {string} to 終点。
+   * @param {string} axis 軸。
+   * @returns {string} キー。
+   */
   function feelingsKey(from, to, axis) {
     return from + "|" + to + "|" + axis;
   }
 
+  /**
+   * 数値化して切り捨てる（不正は 0）。
+   *
+   * @param {*} value 値。
+   * @returns {number} 整数。
+   */
   function toInt(value) {
     const n = Number(value);
     return Number.isFinite(n) ? Math.trunc(n) : 0;
   }
 
+  /**
+   * 関係値を 0〜100 に丸める。
+   *
+   * @param {number} value 値。
+   * @returns {number} 丸めた値。
+   */
   function clampRelationship(value) {
     if (value < 0) return 0;
     if (value > 100) return 100;
     return value;
   }
 
+  /**
+   * 差分を +/- 付き文字列にする。
+   *
+   * @param {number} n 差分。
+   * @returns {string} 表示文字列。
+   */
   function formatDelta(n) {
     return (n >= 0 ? "+" : "") + String(n);
   }
 
+  /**
+   * キャラクター ID → 定義のマップを作る。
+   *
+   * @param {object} data ゲームデータ。
+   * @returns {Object<string, object>} マップ。
+   */
   function characterMap(data) {
     const map = {};
     const list = data && Array.isArray(data.characters) ? data.characters : [];
@@ -253,22 +429,49 @@
     return map;
   }
 
+  /**
+   * キャラクターの表示名を返す。
+   *
+   * @param {Object<string, object>} chars キャラクターマップ。
+   * @param {string} id キャラクター ID。
+   * @returns {string} 表示名。
+   */
   function characterName(chars, id) {
     const c = chars[id];
     return c && typeof c.name === "string" ? c.name : String(id);
   }
 
+  /**
+   * キャラクター定義の文字列フィールドを返す（欠落は空文字）。
+   *
+   * @param {object} charDef キャラクター定義。
+   * @param {string} field フィールド名。
+   * @returns {string} 値。
+   */
   function charText(charDef, field) {
     if (!charDef || charDef[field] === undefined || charDef[field] === null) return "";
     return String(charDef[field]);
   }
 
+  /**
+   * キャラクターの口上（catchphrase、無ければ名前）を返す。
+   *
+   * @param {object} charDef キャラクター定義。
+   * @returns {string} 口上。
+   */
   function charCatchphrase(charDef) {
     if (!charDef) return "";
     if (charDef.catchphrase) return String(charDef.catchphrase);
     return charDef.name ? String(charDef.name) : "";
   }
 
+  /**
+   * 恋愛対象設定が相手の性別を許容するかを返す。
+   *
+   * @param {*} interest romanceInterest の値。
+   * @param {string} targetGender 相手の性別。
+   * @returns {boolean} 許容なら true。
+   */
   function romanceInterestAllows(interest, targetGender) {
     if (interest === "none") return false;
     if (interest === "any") return true;
@@ -276,6 +479,14 @@
     return interest === targetGender;
   }
 
+  /**
+   * 双方向の恋愛対象設定が噛み合うかを返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {string} fromId 起点。
+   * @param {string} toId 終点。
+   * @returns {boolean} 恋愛イベントが可能なら true。
+   */
   function romanceAllowedData(data, fromId, toId) {
     const chars = characterMap(data);
     const from = chars[fromId];
@@ -287,10 +498,22 @@
     );
   }
 
+  /**
+   * データの関係軸一覧を返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @returns {Array<object>} 軸定義の配列。
+   */
   function axesList(data) {
     return data && Array.isArray(data.axes) ? data.axes : [];
   }
 
+  /**
+   * 関係軸キーの集合を作る。
+   *
+   * @param {object} data ゲームデータ。
+   * @returns {Object<string, boolean>} キー集合。
+   */
   function axisKeySet(data) {
     const set = {};
     for (const ax of axesList(data)) {
@@ -299,98 +522,1059 @@
     return set;
   }
 
-  function syncLocations(data, state) {
+  /**
+   * ctx を検証して返す（data/content/cast/endings は必須）。
+   *
+   * @param {object} ctx 文脈 {data, content, cast, endings, meta?}。
+   * @returns {object} 検証済み ctx。
+   * @throws {TypeError} 必須フィールドが欠けている場合。
+   */
+  function requireCtx(ctx) {
+    if (!isObj(ctx)) throw new TypeError("ctx オブジェクトが必要です");
+    for (const key of ["data", "content", "cast", "endings"]) {
+      if (!isObj(ctx[key])) throw new TypeError("ctx." + key + " が必要です");
+    }
+    return ctx;
+  }
+
+  /**
+   * ctx.meta を正規化して返す（省略時は空メタ）。
+   *
+   * @param {object} ctx 文脈。
+   * @returns {object} 正規化済みメタ。
+   */
+  function ctxMeta(ctx) {
+    return parseMeta(ctx ? ctx.meta : null);
+  }
+
+  /**
+   * キャスト定義の表示名を返す（無ければ空文字。ID は表示しない）。
+   *
+   * @param {object} cast キャスト定義。
+   * @param {string} id キャラクター ID。
+   * @returns {string} 表示名または空文字。
+   */
+  function castName(cast, id) {
+    const def = isObj(cast) ? cast[id] : null;
+    return def && typeof def.name === "string" ? def.name : "";
+  }
+
+  function pairMembers(key) {
+    if (typeof key !== "string") return [];
+    return key.split("|").filter((part) => part.length > 0);
+  }
+
+  /**
+   * 表示名を cast → data.characters の順で解決する。
+   *
+   * @param {object} cast キャスト定義。
+   * @param {string} id キャラクター ID。
+   * @param {object} [data] ゲームデータ（任意）。
+   * @returns {string} 表示名または空文字。
+   */
+  function nameOf(cast, id, data) {
+    const direct = castName(cast, id);
+    if (direct.length > 0) return direct;
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    for (const c of chars) {
+      if (isObj(c) && c.id === id && typeof c.name === "string" && c.name.length > 0) return c.name;
+    }
+    return "";
+  }
+
+  /**
+   * ペアの表示名を返す（未知は「誰か」、一部不明なら「〜たち」）。
+   *
+   * @param {object} cast キャスト定義。
+   * @param {string} key ペアキー。
+   * @param {object} [data] ゲームデータ（任意）。
+   * @returns {string} 表示名。
+   */
+  function pairNames(cast, key, data) {
+    const members = pairMembers(key);
+    const names = [];
+    for (const id of members) {
+      const name = nameOf(cast, id, data);
+      if (name.length > 0) names.push(name);
+    }
+    if (names.length === 0) return "誰か";
+    if (names.length < members.length) return names.join("と") + "たち";
+    return names.join("と");
+  }
+
+  /**
+   * world log の summaryKey からキャスト定義の summary を引く（無ければ空文字）。
+   *
+   * @param {object} cast キャスト定義。
+   * @param {object} entry world log エントリ。
+   * @returns {string} 要約文または空文字。
+   */
+  function worldSummaryOf(cast, entry) {
+    if (!isObj(entry) || typeof entry.summaryKey !== "string" || entry.summaryKey.length === 0) {
+      return "";
+    }
+    const key = entry.summaryKey;
+    const members = pairMembers(entry.pairKey);
+    const pools = [];
+    if (isObj(cast)) {
+      for (const id of members) {
+        const def = cast[id];
+        if (isObj(def) && Array.isArray(def.worldEvents)) pools.push(def.worldEvents);
+      }
+      for (const id of Object.keys(cast)) {
+        if (members.indexOf(id) !== -1) continue;
+        const def = cast[id];
+        if (isObj(def) && Array.isArray(def.worldEvents)) pools.push(def.worldEvents);
+      }
+    }
+    for (const events of pools) {
+      for (const ev of events) {
+        if (!isObj(ev) || typeof ev.summary !== "string" || ev.summary.length === 0) continue;
+        if (ev.summaryKey === key || ev.id === key) return ev.summary;
+      }
+    }
+    return "";
+  }
+
+  /**
+   * テンプレートの {key} を値で置換する。
+   *
+   * @param {string} text テンプレート。
+   * @param {Object<string, string>} values 置換値。
+   * @returns {string} 置換後の文字列。
+   */
+  function fillTemplate(text, values) {
+    let out = String(text);
+    for (const key of Object.keys(values)) {
+      out = out.split("{" + key + "}").join(String(values[key]));
+    }
+    return out;
+  }
+
+  /**
+   * マスクのビット順序を返す（design 契約は data.characters の並び順）。
+   *
+   * data が無い導出関数（getTopicLines 等）では state.locations のキー順（createNewGame が
+   * data.characters 順で作る）を使い、どちらも無い場合のみ ID 昇順へフォールバックする。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} cast キャスト定義。
+   * @param {object} [data] ゲームデータ（あれば characters 順を正とする）。
+   * @returns {string[]} キャラクター ID の配列。
+   */
+  function maskOrder(state, cast, data) {
+    const ids = [];
+    const add = (id) => {
+      if (typeof id !== "string" || id.length === 0) return;
+      if (ids.indexOf(id) === -1) ids.push(id);
+    };
+    let ordered = false;
+    if (data && Array.isArray(data.characters) && data.characters.length > 0) {
+      for (const c of data.characters) {
+        if (isObj(c)) add(c.id);
+      }
+      ordered = ids.length > 0;
+    }
+    if (!ordered && state && isObj(state.locations)) {
+      for (const id of Object.keys(state.locations)) add(id);
+      ordered = ids.length > 0;
+    }
+    if (isObj(cast)) {
+      for (const id of Object.keys(cast)) add(id);
+    }
+    if (state && typeof state.playerId === "string") add(state.playerId);
+    if (!ordered) {
+      const fallback = [];
+      if (state && typeof state.playerId === "string") fallback.push(state.playerId);
+      if (isObj(cast)) {
+        for (const id of Object.keys(cast)) {
+          if (fallback.indexOf(id) === -1) fallback.push(id);
+        }
+      }
+      fallback.sort();
+      return fallback;
+    }
+    return ids;
+  }
+
+  /**
+   * マスク順序内でのビット値を返す（未知は 0）。
+   *
+   * @param {string[]} order マスク順序。
+   * @param {string} id キャラクター ID。
+   * @returns {number} ビット値。
+   */
+  function charBit(order, id) {
+    const index = order.indexOf(id);
+    return index === -1 ? 0 : 1 << index;
+  }
+
+  /**
+   * マスクに指定キャラのビットが立っているかを返す。
+   *
+   * @param {number} mask マスク値。
+   * @param {string[]} order マスク順序。
+   * @param {string} id キャラクター ID。
+   * @returns {boolean} 立っていれば true。
+   */
+  function maskHas(mask, order, id) {
+    if (!isInt(mask)) return false;
+    const bit = charBit(order, id);
+    return bit !== 0 && (mask & bit) !== 0;
+  }
+
+  function emptyMeta() {
+    return {
+      seenEndings: [],
+      seenVignettes: [],
+      readLineIds: [],
+      clears: 0,
+      cards: [],
+      titles: [],
+      secretsOpened: {},
+      hiddenLinesSeen: []
+    };
+  }
+
+  function uniqueTextList(value, maxLength, maxItem, pattern) {
+    if (!Array.isArray(value) || value.length > maxLength) return null;
+    const out = [];
+    const seen = {};
+    for (const item of value) {
+      if (typeof item !== "string" || item.length === 0 || item.length > maxItem) return null;
+      if (pattern && !pattern.test(item)) return null;
+      if (seen[item]) return null;
+      seen[item] = true;
+      out.push(item);
+    }
+    return out;
+  }
+
+  /**
+   * メタ保存値を検証して復元する（不正は空メタ、例外なし）。
+   *
+   * @param {(string|object|null)} raw 保存文字列またはメタ。
+   * @returns {object} 正規化済みメタ。
+   */
+  function parseMeta(raw) {
+    const fallback = emptyMeta();
+    let parsed = raw;
+    if (typeof raw === "string") {
+      if (raw.length === 0) return fallback;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        return fallback;
+      }
+    }
+    if (!isObj(parsed)) return fallback;
+    for (const key of Object.keys(parsed)) {
+      if (META_KEYS.indexOf(key) === -1) return fallback;
+    }
+    const meta = emptyMeta();
+    if (hasOwn(parsed, "seenEndings")) {
+      const list = uniqueTextList(parsed.seenEndings, META_LIST_MAX, META_TEXT_MAX);
+      if (!list) return fallback;
+      meta.seenEndings = list;
+    }
+    if (hasOwn(parsed, "seenVignettes")) {
+      const list = uniqueTextList(parsed.seenVignettes, META_LIST_MAX, META_TEXT_MAX);
+      if (!list) return fallback;
+      meta.seenVignettes = list;
+    }
+    if (hasOwn(parsed, "cards")) {
+      const list = uniqueTextList(parsed.cards, META_LIST_MAX, META_TEXT_MAX);
+      if (!list) return fallback;
+      meta.cards = list;
+    }
+    if (hasOwn(parsed, "titles")) {
+      const list = uniqueTextList(parsed.titles, META_LIST_MAX, META_TEXT_MAX);
+      if (!list) return fallback;
+      meta.titles = list;
+    }
+    if (hasOwn(parsed, "hiddenLinesSeen")) {
+      const list = uniqueTextList(parsed.hiddenLinesSeen, META_LIST_MAX, META_TEXT_MAX);
+      if (!list) return fallback;
+      meta.hiddenLinesSeen = list;
+    }
+    if (hasOwn(parsed, "readLineIds")) {
+      const list = uniqueTextList(parsed.readLineIds, RULES.READ_LINES_MAX, 8, READ_LINE_PATTERN);
+      if (!list) return fallback;
+      meta.readLineIds = list;
+    }
+    if (hasOwn(parsed, "clears")) {
+      if (!isInt(parsed.clears) || parsed.clears < 0 || parsed.clears > CLEARS_MAX) return fallback;
+      meta.clears = parsed.clears;
+    }
+    if (hasOwn(parsed, "secretsOpened")) {
+      if (!isObj(parsed.secretsOpened)) return fallback;
+      const opened = {};
+      for (const key of Object.keys(parsed.secretsOpened)) {
+        if (typeof key !== "string" || key.length === 0 || key.length > 50) return fallback;
+        const stage = parsed.secretsOpened[key];
+        if (!isInt(stage) || stage < 0 || stage > SECRET_STAGE_MAX) return fallback;
+        opened[key] = stage;
+      }
+      meta.secretsOpened = opened;
+    }
+    return meta;
+  }
+
+  function pushUniqueText(list, value, maxLength) {
+    if (typeof value !== "string" || value.length === 0 || value.length > META_TEXT_MAX) return;
+    if (list.indexOf(value) !== -1 || list.length >= maxLength) return;
+    list.push(value);
+  }
+
+  function knownIdLookup(value) {
+    if (!Array.isArray(value) && !isObj(value)) return null;
+    const lookup = {};
+    const list = Array.isArray(value) ? value : Object.keys(value);
+    for (const id of list) {
+      if (typeof id === "string" && id.length > 0) lookup["$" + id] = true;
+    }
+    return lookup;
+  }
+
+  function isKnownId(lookup, id) {
+    if (!lookup || typeof id !== "string" || id.length === 0) return false;
+    return hasOwn(lookup, "$" + id);
+  }
+
+  /**
+   * エンディング結果をメタへ統合する（入力は変更しない）。
+   *
+   * @param {object} meta 既存メタ。
+   * @param {(string|null)} endingKey エンディング ID。
+   * @param {(string|null)} cardId 後日談カード ID。
+   * @param {(string|null)} title 称号。
+   * @param {(object|undefined)} known 既知 ID 集合 {endingIds, cardIds, hiddenIds}。
+   *   指定時は既存の未知 ID を除去し、未知のエンディング・カード・称号を追加しない。
+   * @returns {object} 新しいメタ。
+   */
+  function mergeMeta(meta, endingKey, cardId, title, known) {
+    const merged = parseMeta(meta);
+    const knownObj = isObj(known) ? known : null;
+    const endingIds = knownObj ? knownIdLookup(knownObj.endingIds) : null;
+    const cardIds = knownObj ? knownIdLookup(knownObj.cardIds) : null;
+    const hiddenIds = knownObj ? knownIdLookup(knownObj.hiddenIds) : null;
+    if (endingIds) merged.seenEndings = merged.seenEndings.filter((id) => isKnownId(endingIds, id));
+    if (cardIds) merged.cards = merged.cards.filter((id) => isKnownId(cardIds, id));
+    if (hiddenIds) merged.hiddenLinesSeen = merged.hiddenLinesSeen.filter((id) => isKnownId(hiddenIds, id));
+    const endingKnown = !endingIds || !endingKey || isKnownId(endingIds, endingKey);
+    const cardKnown = !cardIds || !cardId || isKnownId(cardIds, cardId);
+    if (endingKnown) pushUniqueText(merged.seenEndings, endingKey, META_LIST_MAX);
+    if (cardKnown) pushUniqueText(merged.cards, cardId, META_LIST_MAX);
+    if (endingKnown && cardKnown) pushUniqueText(merged.titles, title, META_LIST_MAX);
+    merged.clears = Math.min(CLEARS_MAX, merged.clears + 1);
+    return merged;
+  }
+
+  /**
+   * メタを保存文字列へ変換する（常に parseMeta で受理される）。
+   *
+   * @param {object} meta メタ。
+   * @returns {string} JSON 文字列。
+   */
+  function serializeMeta(meta) {
+    return JSON.stringify(parseMeta(meta));
+  }
+
+  const DEFAULT_SETTINGS = Object.freeze({
+    volume: 80,
+    muted: false,
+    textSpeed: "normal",
+    auto: false,
+    skipRead: false,
+    fontScale: "m",
+    reducedMotion: "auto"
+  });
+
+  /**
+   * 設定保存値を検証して復元する（不正項目は既定値、例外なし）。
+   *
+   * @param {(string|object|null)} raw 保存文字列または設定。
+   * @returns {object} 正規化済み設定。
+   */
+  function parseSettings(raw) {
+    const out = {
+      volume: DEFAULT_SETTINGS.volume,
+      muted: DEFAULT_SETTINGS.muted,
+      textSpeed: DEFAULT_SETTINGS.textSpeed,
+      auto: DEFAULT_SETTINGS.auto,
+      skipRead: DEFAULT_SETTINGS.skipRead,
+      fontScale: DEFAULT_SETTINGS.fontScale,
+      reducedMotion: DEFAULT_SETTINGS.reducedMotion
+    };
+    let parsed = raw;
+    if (typeof raw === "string") {
+      if (raw.length === 0) return out;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        return out;
+      }
+    }
+    if (!isObj(parsed)) return out;
+    if (isInt(parsed.volume) && parsed.volume >= 0 && parsed.volume <= 100) out.volume = parsed.volume;
+    if (typeof parsed.muted === "boolean") out.muted = parsed.muted;
+    if (TEXT_SPEEDS.indexOf(parsed.textSpeed) !== -1) out.textSpeed = parsed.textSpeed;
+    if (typeof parsed.auto === "boolean") out.auto = parsed.auto;
+    if (typeof parsed.skipRead === "boolean") out.skipRead = parsed.skipRead;
+    if (FONT_SCALES.indexOf(parsed.fontScale) !== -1) out.fontScale = parsed.fontScale;
+    if (REDUCED_MOTIONS.indexOf(parsed.reducedMotion) !== -1) out.reducedMotion = parsed.reducedMotion;
+    return out;
+  }
+
+  /**
+   * 設定を保存文字列へ変換する。
+   *
+   * @param {object} settings 設定。
+   * @returns {string} JSON 文字列。
+   */
+  function serializeSettings(settings) {
+    return JSON.stringify(parseSettings(settings));
+  }
+
+  /**
+   * ストーリーフラグとルートフラグ（true のもの）を集合化する。
+   *
+   * @param {object} state ゲーム状態。
+   * @returns {Object<string, boolean>} フラグ集合。
+   */
+  function flagSet(state) {
+    const set = {};
+    const flags =
+      state && state.story && Array.isArray(state.story.flags) ? state.story.flags : [];
+    for (const f of flags) {
+      if (typeof f === "string") set[f] = true;
+    }
+    if (state && isObj(state.routeFlags)) {
+      for (const key of Object.keys(state.routeFlags)) {
+        if (state.routeFlags[key] === true) set[key] = true;
+      }
+    }
+    return set;
+  }
+
+  /**
+   * state から読み取り専用の導出フラグを計算する（state は書き換えない）。
+   *
+   * 導出規則（design §7 追補）:
+   * - 燃え尽き: `stats.stamina <= 0`
+   * - 孤立: 非プレイヤー全員について `player→相手` の全軸が軸 initial 以下
+   * - 部の亀裂: `world.log` の kind が `conflict` のイベントが 3 件以上、
+   *   または `player→相手` affinity の平均が 40 未満
+   *
+   * すべて決定的で、乱数・時刻は使わない。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} data ゲームデータ。
+   * @returns {Object<string, boolean>} 該当した導出フラグのみ true の集合。
+   */
+  function derivedFlags(state, data) {
+    const set = {};
+    if (!isObj(state)) return set;
+    const stats = isObj(state.stats) ? state.stats : {};
+    if (isFiniteNumber(stats.stamina) && stats.stamina <= 0) set["燃え尽き"] = true;
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    const axes = axesList(data);
+    const playerId = state.playerId;
+    let npcCount = 0;
+    let grew = false;
+    let affinitySum = 0;
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
+      npcCount += 1;
+      for (const ax of axes) {
+        if (!isObj(ax) || typeof ax.key !== "string") continue;
+        const initial = isFiniteNumber(ax.initial) ? ax.initial : 50;
+        if (getRelationship(state, playerId, c.id, ax.key) > initial) grew = true;
+      }
+      affinitySum += getRelationship(state, playerId, c.id, "affinity");
+    }
+    if (npcCount > 0 && !grew) set["孤立"] = true;
+    const log = isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    let conflicts = 0;
+    for (const entry of log) {
+      if (isObj(entry) && entry.kind === "conflict") conflicts += 1;
+    }
+    const avgAffinity = npcCount > 0 ? affinitySum / npcCount : 0;
+    if (conflicts >= 3 || (npcCount > 0 && avgAffinity < 40)) set["部の亀裂"] = true;
+    return set;
+  }
+
+  /**
+   * エンディング・レジストリを検証する（不正は Error）。
+   *
+   * @param {object} endings {registry, cards, galleryHints?, vignettes?}。
+   * @returns {object} 検証済み endings。
+   * @throws {Error} キーと id の不一致・order 重複・必須フィールド欠落・未知の cardId など。
+   */
+  function validateEndings(endings) {
+    if (!isObj(endings)) throw new Error("endings オブジェクトが必要です");
+    const registry = endings.registry;
+    if (!isObj(registry)) throw new Error("endings.registry が必要です");
+    const cards = isObj(endings.cards) ? endings.cards : {};
+    const orders = {};
+    for (const key of Object.keys(registry)) {
+      const entry = registry[key];
+      if (!isObj(entry)) throw new Error("エンディング定義が不正です: " + key);
+      if (entry.id !== key) throw new Error("エンディング ID がキーと一致しません: " + key);
+      if (!isFiniteNumber(entry.order)) throw new Error("エンディング order が不正です: " + key);
+      if (hasOwn(orders, String(entry.order))) {
+        throw new Error("エンディング order が重複しています: " + String(entry.order));
+      }
+      orders[String(entry.order)] = true;
+      if (typeof entry.title !== "string" || entry.title.length === 0) {
+        throw new Error("エンディング title が不正です: " + key);
+      }
+      if (typeof entry.cardId !== "string" || !hasOwn(cards, entry.cardId)) {
+        throw new Error("エンディング cardId が未知です: " + key);
+      }
+      if (ENDING_OUTCOMES.indexOf(entry.outcome) === -1) {
+        throw new Error("エンディング outcome が不正です: " + key);
+      }
+      if (entry.tagline !== undefined && typeof entry.tagline !== "string") {
+        throw new Error("エンディング tagline が不正です: " + key);
+      }
+      if (entry.hint !== undefined && typeof entry.hint !== "string") {
+        throw new Error("エンディング hint が不正です: " + key);
+      }
+      if (entry.requires !== undefined && !isObj(entry.requires)) {
+        throw new Error("エンディング requires が不正です: " + key);
+      }
+    }
+    return endings;
+  }
+
+  /**
+   * レジストリを order 昇順の配列で返す。
+   *
+   * @param {object} endings エンディング定義。
+   * @returns {Array<object>} order 昇順のエントリ。
+   */
+  function sortedRegistry(endings) {
+    validateEndings(endings);
+    const registry = endings.registry;
+    const list = Object.keys(registry).map((key) => registry[key]);
+    list.sort((x, y) => x.order - y.order);
+    return list;
+  }
+
+  /**
+   * プレイ結果から outcome を導出する。
+   *
+   * @param {object} state ゲーム状態。
+   * @returns {string} "champion" | "finalist" | "none"。
+   */
+  function playOutcome(state) {
+    const bracket = state && isObj(state.bracket) ? state.bracket : {};
+    if (bracket.final === "won" || hasFlag(state, "勝利")) return "champion";
+    if (bracket.final === "lost" || hasFlag(state, "敗北")) return "finalist";
+    return "none";
+  }
+
+  /**
+   * requires の1条件を評価する。
+   *
+   * flags 条件は story.flags / routeFlags に加え、derivedFlags（燃え尽き・孤立・部の亀裂）を
+   * 解決時だけ union して評価する（state は変更しない）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @param {object} entry レジストリエントリ。
+   * @param {object} meta 正規化済みメタ。
+   * @returns {boolean} 条件を満たすなら true。
+   */
+  function endingRequiresMet(ctx, state, entry, meta) {
+    const requires = entry.requires === undefined ? {} : entry.requires;
+    if (!isObj(requires)) return false;
+    const flags = flagSet(state);
+    const derived = derivedFlags(state, ctx.data);
+    for (const key of Object.keys(derived)) {
+      if (derived[key] === true) flags[key] = true;
+    }
+    const playerId = state.playerId;
+    const chars = ctx.data && Array.isArray(ctx.data.characters) ? ctx.data.characters : [];
+    for (const key of Object.keys(requires)) {
+      const value = requires[key];
+      if (key === "outcome") {
+        if (typeof value !== "string") return false;
+        if (value === "champion" || value === "finalist" || value === "none") {
+          if (playOutcome(state) !== value) return false;
+        } else if (entry.outcome !== value) {
+          return false;
+        }
+      } else if (key === "minRelationship") {
+        if (!isObj(value)) return false;
+        if (typeof value.charId !== "string" || typeof value.axis !== "string") return false;
+        if (!isFiniteNumber(value.min)) return false;
+        if (getRelationship(state, playerId, value.charId, value.axis) < value.min) return false;
+      } else if (key === "flags") {
+        if (!Array.isArray(value)) return false;
+        for (const flag of value) {
+          if (typeof flag !== "string" || flags[flag] !== true) return false;
+        }
+      } else if (key === "romance") {
+        if (isFiniteNumber(value)) {
+          let best = -1;
+          for (const c of chars) {
+            if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
+            const current = getRelationship(state, playerId, c.id, "romance");
+            if (current > best) best = current;
+          }
+          if (best < value) return false;
+        } else if (isObj(value)) {
+          if (typeof value.charId !== "string" || !isFiniteNumber(value.min)) return false;
+          if (getRelationship(state, playerId, value.charId, "romance") < value.min) return false;
+        } else {
+          return false;
+        }
+      } else if (key === "arcMin") {
+        const arcs = isObj(state.arcs) ? state.arcs : {};
+        if (isInt(value)) {
+          let best = -1;
+          for (const stage of Object.keys(arcs)) {
+            if (isInt(arcs[stage]) && arcs[stage] > best) best = arcs[stage];
+          }
+          if (best < value) return false;
+        } else if (isObj(value)) {
+          if (typeof value.charId !== "string" || !isInt(value.min)) return false;
+          const stage = isInt(arcs[value.charId]) ? arcs[value.charId] : 0;
+          if (stage < value.min) return false;
+        } else {
+          return false;
+        }
+      } else if (key === "clearsMin") {
+        if (!isInt(value) || value < 0) return false;
+        if ((isInt(meta.clears) ? meta.clears : 0) < value) return false;
+      } else if (key === "secretsOpened") {
+        if (isFiniteNumber(value)) {
+          let total = 0;
+          for (const id of Object.keys(meta.secretsOpened)) {
+            total += isInt(meta.secretsOpened[id]) ? meta.secretsOpened[id] : 0;
+          }
+          if (total < value) return false;
+        } else if (isObj(value)) {
+          for (const id of Object.keys(value)) {
+            const requiredStage = value[id];
+            const opened = isInt(meta.secretsOpened[id]) ? meta.secretsOpened[id] : 0;
+            if (!isInt(requiredStage) || opened < requiredStage) return false;
+          }
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * レジストリを order 昇順に走査し、最初に条件を満たしたエンディングを返す。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態（変更しない）。
+   * @returns {(object|null)} {key, entry, state}。該当なしは null。
+   */
+  function resolveEnding(ctx, state) {
+    requireCtx(ctx);
+    if (!isObj(state)) throw new TypeError("state が必要です");
+    const entries = sortedRegistry(ctx.endings);
+    const meta = ctxMeta(ctx);
+    for (const entry of entries) {
+      if (!endingRequiresMet(ctx, state, entry, meta)) continue;
+      const next = clone(state);
+      next.endingKey = entry.id;
+      return { key: entry.id, entry: entry, state: next };
+    }
+    return null;
+  }
+
+  /**
+   * requires が構造的に到達可能かを判定する（テスト補助）。
+   *
+   * @param {object} requires 条件。
+   * @returns {boolean} 到達可能性が否定できないなら true。
+   */
+  function requiresFeasible(requires) {
+    if (requires === undefined) return true;
+    if (!isObj(requires)) return false;
+    for (const key of Object.keys(requires)) {
+      const value = requires[key];
+      if (key === "outcome") {
+        if (typeof value !== "string" || ENDING_OUTCOMES.indexOf(value) === -1) return false;
+      } else if (key === "minRelationship") {
+        if (!isObj(value)) return false;
+        if (typeof value.charId !== "string" || typeof value.axis !== "string") return false;
+        if (!isFiniteNumber(value.min) || value.min < 0 || value.min > 100) return false;
+      } else if (key === "flags") {
+        if (!Array.isArray(value)) return false;
+        for (const flag of value) {
+          if (typeof flag !== "string" || flag.length === 0) return false;
+        }
+      } else if (key === "romance") {
+        if (isFiniteNumber(value)) {
+          if (value < 0 || value > 100) return false;
+        } else if (isObj(value)) {
+          if (typeof value.charId !== "string" || !isFiniteNumber(value.min)) return false;
+          if (value.min < 0 || value.min > 100) return false;
+        } else {
+          return false;
+        }
+      } else if (key === "arcMin") {
+        if (isInt(value)) {
+          if (value < 0 || value > RULES.ARC_STAGES) return false;
+        } else if (isObj(value)) {
+          if (typeof value.charId !== "string" || !isInt(value.min)) return false;
+          if (value.min < 0 || value.min > RULES.ARC_STAGES) return false;
+        } else {
+          return false;
+        }
+      } else if (key === "clearsMin") {
+        if (!isInt(value) || value < 0) return false;
+      } else if (key === "secretsOpened") {
+        if (isFiniteNumber(value)) {
+          if (value < 0) return false;
+        } else if (isObj(value)) {
+          for (const id of Object.keys(value)) {
+            if (!isInt(value[id]) || value[id] < 0 || value[id] > SECRET_STAGE_MAX) return false;
+          }
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * レジストリ上の条件からエンディングが到達し得るかを静的判定する。
+   *
+   * @param {string} key エンディング ID。
+   * @param {object} endings エンディング定義。
+   * @returns {boolean} 到達可能性が否定できないなら true。
+   */
+  function endingReachable(key, endings) {
+    validateEndings(endings);
+    const registry = endings.registry;
+    if (typeof key !== "string" || !hasOwn(registry, key)) return false;
+    return requiresFeasible(registry[key].requires);
+  }
+
+  /**
+   * ギャラリー表示用のエンディング一覧を返す（未回収は ??? とヒント）。
+   *
+   * @param {object} meta メタ。
+   * @param {object} endings エンディング定義。
+   * @returns {Array<{id: string, unlocked: boolean, title: string, hint: string}>} 一覧。
+   */
+  function galleryEntries(meta, endings) {
+    const entries = sortedRegistry(endings);
+    const normalized = parseMeta(meta);
+    const hints = isObj(endings.galleryHints) ? endings.galleryHints : {};
+    return entries.map((entry) => {
+      const unlocked = normalized.seenEndings.indexOf(entry.id) !== -1;
+      let hint = typeof entry.hint === "string" ? entry.hint : "";
+      if (typeof hints[entry.id] === "string" && hints[entry.id].length > 0) hint = hints[entry.id];
+      return {
+        id: entry.id,
+        unlocked: unlocked,
+        title: unlocked ? entry.title : "???",
+        hint: hint
+      };
+    });
+  }
+
+  /**
+   * 段階付きのテキスト値（配列なら段階で選ぶ）を返す。
+   *
+   * @param {*} value 文字列または段階配列。
+   * @param {number} stage 段階（0 始まり）。
+   * @returns {string} 表示文字列。
+   */
+  function stageText(value, stage) {
+    if (Array.isArray(value)) {
+      if (value.length === 0) return "";
+      const index = Math.min(Math.max(stage, 0), value.length - 1);
+      return value[index] === undefined || value[index] === null ? "" : String(value[index]);
+    }
+    if (value === undefined || value === null) return "";
+    return String(value);
+  }
+
+  /**
+   * キャラクター詳細（人物帳）を返す。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @param {string} charId キャラクター ID。
+   * @returns {(object|null)} {arcStage, goal, worry, secret, relationship, recentTopics}。
+   */
+  function getCharacterProfile(ctx, state, charId) {
+    requireCtx(ctx);
+    const cast = ctx.cast;
+    const def = isObj(cast) && typeof charId === "string" ? cast[charId] : null;
+    if (!isObj(def)) return null;
+    const meta = ctxMeta(ctx);
+    const arcs = state && isObj(state.arcs) ? state.arcs : {};
+    const arcStage = isInt(arcs[charId]) ? arcs[charId] : 0;
+    const secretStage = isInt(meta.secretsOpened[charId]) ? meta.secretsOpened[charId] : 0;
+    const secretRaw = def.secret;
+    let secret = "???";
+    if (secretStage > 0) {
+      secret = Array.isArray(secretRaw) ? stageText(secretRaw, secretStage - 1) : stageText(secretRaw, 0);
+    }
+    const relationship = {};
+    const playerId = state.playerId;
+    for (const ax of axesList(ctx.data)) {
+      if (!isObj(ax) || typeof ax.key !== "string") continue;
+      relationship[ax.key] = getRelationship(state, playerId, charId, ax.key);
+    }
+    const topicLines = getTopicLines(state, cast, ctx.content, charId, playerId, ctx.data);
+    const recentTopics = topicLines.slice(0, 3).map((line) => line.text);
+    return {
+      arcStage: arcStage,
+      goal: stageText(def.goal, arcStage),
+      worry: stageText(def.worry, arcStage),
+      secret: secret,
+      relationship: relationship,
+      recentTopics: recentTopics
+    };
+  }
+
+  /**
+   * 各 NPC の知っている出来事から日記の1行を導出する（保存しない）。
+   *
+   * 目撃した出来事は「◯◯と△△と居合わせた: 要約」、伝聞は「◯◯と△△の話を聞いた: 要約」の形にする。
+   * 要約（cast の worldEvents.summary）を持たないイベントは読み飛ばす。
+   * 表示名は cast、無ければ任意の data.characters の name から引く（生の ID は出さない）。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} cast キャスト定義。
+   * @param {object} [content] コンテンツ（topics.diary に {summary} を含む場合のみ使用）。
+   * @param {object} [data] ゲームデータ（表示名の解決に任意で使う）。
+   * @returns {Array<{charId: string, text: string}>} 日記行。
+   */
+  function getDiary(state, cast, content, data) {
+    const order = maskOrder(state, cast, data);
+    const ids = isObj(cast) ? Object.keys(cast) : [];
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const topics = content && isObj(content.topics) ? content.topics : {};
+    const templates = Array.isArray(topics.diary) ? topics.diary : [];
+    const seed = state && isFiniteNumber(state.seed) ? state.seed : 1;
+    const out = [];
+    for (const charId of ids) {
+      let text = "今日は静かだった。";
+      for (let i = log.length - 1; i >= 0; i -= 1) {
+        const entry = log[i];
+        if (!isObj(entry)) continue;
+        if (!maskHas(entry.knowMask, order, charId)) continue;
+        const summary = worldSummaryOf(cast, entry);
+        if (summary.length === 0) continue;
+        const names = pairNames(cast, entry.pairKey, data);
+        const witnessed = maskHas(entry.witnessMask, order, charId);
+        const place = typeof entry.place === "string" ? entry.place : "";
+        let fromTemplate = "";
+        if (templates.length > 0) {
+          const tpl = String(
+            templates[hash(seed, entry.tick, entry.summaryKey, charId, "diary") % templates.length]
+          );
+          if (tpl.indexOf("{summary}") !== -1) {
+            fromTemplate = fillTemplate(tpl, { name: names, place: place, summary: summary });
+          }
+        }
+        text =
+          fromTemplate.length > 0
+            ? fromTemplate
+            : witnessed
+              ? names + "と居合わせた: " + summary
+              : names + "の話を聞いた: " + summary;
+        break;
+      }
+      out.push({ charId: charId, text: text });
+    }
+    return out;
+  }
+
+  /**
+   * 直近の world log から噂一覧を導出する（プレイヤー視点）。
+   *
+   * ペア名は表示名で組み立て、要約（cast の worldEvents.summary）を持つイベントだけを返す。
+   * witnessed はプレイヤーが witnessMask に入っているか（実際に目撃したか）である。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} cast キャスト定義。
+   * @param {object} [content] コンテンツ（topics.rumor に {summary} を含む場合のみ使用）。
+   * @param {object} [data] ゲームデータ（表示名の解決に任意で使う）。
+   * @returns {Array<{pairKey: string, text: string, witnessed: boolean}>} 噂（新しい順・ペアごとに最新1件）。
+   */
+  function getRumors(state, cast, content, data) {
+    const order = maskOrder(state, cast, data);
+    const playerId = state && typeof state.playerId === "string" ? state.playerId : "player";
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const topics = content && isObj(content.topics) ? content.topics : {};
+    const templates = Array.isArray(topics.rumor) ? topics.rumor : [];
+    const seed = state && isFiniteNumber(state.seed) ? state.seed : 1;
+    const seen = {};
+    const out = [];
+    for (let i = log.length - 1; i >= 0 && out.length < 5; i -= 1) {
+      const entry = log[i];
+      if (!isObj(entry) || typeof entry.pairKey !== "string") continue;
+      if (seen[entry.pairKey]) continue;
+      const summary = worldSummaryOf(cast, entry);
+      if (summary.length === 0) continue;
+      seen[entry.pairKey] = true;
+      const witnessed = maskHas(entry.witnessMask, order, playerId);
+      const names = pairNames(cast, entry.pairKey, data);
+      const place = typeof entry.place === "string" ? entry.place : "";
+      let fromTemplate = "";
+      if (templates.length > 0) {
+        const tpl = String(
+          templates[hash(seed, entry.tick, entry.pairKey, "rumor") % templates.length]
+        );
+        if (tpl.indexOf("{summary}") !== -1) {
+          fromTemplate = fillTemplate(tpl, { name: names, place: place, summary: summary });
+        }
+      }
+      const text =
+        fromTemplate.length > 0
+          ? fromTemplate
+          : witnessed
+            ? names + "の場面を目撃した: " + summary
+            : names + "の話を聞いたらしい: " + summary;
+      out.push({ pairKey: entry.pairKey, text: text, witnessed: witnessed });
+    }
+    return out;
+  }
+
+  /**
+   * 会話へ差し込む話題行を導出する（目撃は直接、噂は伝聞）。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} cast キャスト定義。
+   * @param {object} content コンテンツ（topics.witnessed / topics.heard）。
+   * @param {string} speakerId 話者。
+   * @param {string} listenerId 聞き手（行のバリエーション決定に使う）。
+   * @param {object} [data] ゲームデータ（マスクのビット順を data.characters 順に固定する場合）。
+   * @returns {Array<{kind: ("witnessed"|"heard"), text: string}>} 話題行。
+   */
+  function getTopicLines(state, cast, content, speakerId, listenerId, data) {
+    const order = maskOrder(state, cast, data);
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const topics = content && isObj(content.topics) ? content.topics : {};
+    const witnessedTemplates = Array.isArray(topics.witnessed) ? topics.witnessed : [];
+    const heardTemplates = Array.isArray(topics.heard) ? topics.heard : [];
+    const seed = state && isFiniteNumber(state.seed) ? state.seed : 1;
+    const out = [];
+    const seen = {};
+    for (let i = log.length - 1; i >= 0 && out.length < 3; i -= 1) {
+      const entry = log[i];
+      if (!isObj(entry)) continue;
+      if (!maskHas(entry.knowMask, order, speakerId)) continue;
+      const witnessed = maskHas(entry.witnessMask, order, speakerId);
+      const kind = witnessed ? "witnessed" : "heard";
+      const templates = witnessed ? witnessedTemplates : heardTemplates;
+      const others = pairMembers(entry.pairKey).filter((id) => id !== speakerId);
+      const name =
+        (others.length > 0 ? nameOf(cast, others[0]) : nameOf(cast, speakerId)) || "誰か";
+      const place = typeof entry.place === "string" ? entry.place : "";
+      let text;
+      if (templates.length > 0) {
+        const tpl =
+          templates[
+            hash(seed, entry.tick, entry.summaryKey, speakerId, listenerId, kind) % templates.length
+          ];
+        text = fillTemplate(String(tpl), { name: name, place: place });
+      } else {
+        text = witnessed ? name + "の出来事を目撃した。" : name + "の話を聞いたらしい。";
+      }
+      if (seen[text]) continue;
+      seen[text] = true;
+      out.push({ kind: kind, text: text });
+    }
+    return out;
+  }
+
+  /**
+   * NPC の位置を現在 tick のスケジュールに同期する（cast.schedule が正本）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態（直接更新する作業用コピー）。
+   * @param {object} [cast] キャスト定義。
+   * @returns {object} state。
+   */
+  function syncLocations(data, state, cast) {
     if (!isObj(state.locations)) state.locations = {};
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     const places = data && Array.isArray(data.places) ? data.places : [];
     for (const ch of chars) {
       if (!isObj(ch) || typeof ch.id !== "string") continue;
       if (ch.id === state.playerId) continue;
-      if (!hasOwn(NPC_LOCATION_POOLS, ch.id)) {
-        if (state.locations[ch.id] === undefined) state.locations[ch.id] = places[0] || "";
+      const def = isObj(cast) ? cast[ch.id] : null;
+      const schedule =
+        isObj(def) && Array.isArray(def.schedule)
+          ? def.schedule.filter((p) => typeof p === "string" && p.length > 0)
+          : [];
+      if (schedule.length > 0) {
+        const idx = hash(state.seed, state.tick, ch.id, "loc") % schedule.length;
+        state.locations[ch.id] = schedule[idx];
         continue;
       }
-      const pool = NPC_LOCATION_POOLS[ch.id];
-      const idx = hash(state.seed, state.tick, ch.id, "loc") % pool.length;
-      state.locations[ch.id] = pool[idx];
+      if (state.locations[ch.id] === undefined) state.locations[ch.id] = places[0] || "";
     }
     return state;
   }
 
-  function firstNpcAt(state, data, playerId, place) {
+  /**
+   * プレイヤー以外のキャラクター ID（データ順）を返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {string} playerId プレイヤー ID。
+   * @returns {string[]} NPC ID。
+   */
+  function npcIdsOf(data, playerId) {
+    const ids = [];
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string") continue;
       if (c.id === playerId) continue;
-      if (isObj(state.locations) && state.locations[c.id] === place) return c.id;
+      ids.push(c.id);
     }
-    return null;
-  }
-
-  function applyEffect(data, state, fromId, toId, axis, rawDelta, records) {
-    if (typeof fromId !== "string" || typeof toId !== "string" || fromId === toId) return null;
-    if (typeof axis !== "string") return null;
-    const chars = characterMap(data);
-    if (!chars[fromId] || !chars[toId]) return null;
-    if (axisKeySet(data)[axis] !== true) return null;
-    let delta = toInt(rawDelta);
-    if (axis === "romance" && delta !== 0 && !romanceAllowedData(data, fromId, toId)) {
-      delta = 0;
-    }
-    const key = feelingsKey(fromId, toId, axis);
-    const before = getRelationship(state, fromId, toId, axis);
-    const after = clampRelationship(before + delta);
-    if (!isObj(state.feelings)) state.feelings = {};
-    state.feelings[key] = after;
-    const record = {
-      from: fromId,
-      to: toId,
-      axis: axis,
-      delta: delta,
-      before: before,
-      after: after
-    };
-    if (Array.isArray(records)) records.push(record);
-    return record;
-  }
-
-  function pushLastEffects(state, records) {
-    if (!Array.isArray(records) || records.length === 0) return;
-    const current = Array.isArray(state.lastEffects) ? state.lastEffects : [];
-    const copies = [];
-    for (const r of records) {
-      copies.push({
-        from: r.from,
-        to: r.to,
-        axis: r.axis,
-        delta: r.delta,
-        before: r.before,
-        after: r.after
-      });
-    }
-    const merged = current.concat(copies);
-    state.lastEffects =
-      merged.length > RULES.LAST_EFFECTS_MAX
-        ? merged.slice(merged.length - RULES.LAST_EFFECTS_MAX)
-        : merged;
-  }
-
-  function pushLog(state, tick, type, text) {
-    const current = Array.isArray(state.log) ? state.log : [];
-    current.push({ tick: tick, type: type, text: text });
-    state.log =
-      current.length > RULES.LOG_MAX ? current.slice(current.length - RULES.LOG_MAX) : current;
+    return ids;
   }
 
   /**
-   * ニューゲームの初期状態（version 2）を生成する。
+   * 全ペアキー（ID 昇順）を返す。
    *
-   * @param {object} data PART1_GAME_DATA 形式のゲームデータ。
-   * @param {object} [content] PART1_GAME_CONTENT 形式のコンテンツ（初期化では未使用）。
+   * @param {string[]} ids キャラクター ID。
+   * @returns {string[]} ソート済みペアキー。
+   */
+  function pairKeyList(ids) {
+    const keys = [];
+    for (let i = 0; i < ids.length; i += 1) {
+      for (let j = i + 1; j < ids.length; j += 1) keys.push(pairKey(ids[i], ids[j]));
+    }
+    keys.sort();
+    return keys;
+  }
+
+  /**
+   * ニューゲームの初期状態（version 3）を生成する。
+   *
+   * NG+ の回収情報（seenEndings 等）は state には持たず meta 側に保持される。
+   * この関数は数値・関係値・arcs・routeFlags を常に初期化する。
+   *
+   * @param {object} ctx 文脈 {data, content, cast, endings, meta?}。
    * @param {number} [seed=1] 決定性用シード。
    * @returns {object} 初期 state。
    */
-  function createNewGame(data, content, seed = 1) {
+  function createNewGame(ctx, seed = 1) {
+    const { data } = requireCtx(ctx);
     const initialSeed = isFiniteNumber(seed) ? seed : 1;
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     let player = null;
@@ -438,13 +1622,16 @@
       supportUsed: [],
       lastEffects: [],
       log: [],
-      ending: null
+      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {} },
+      arcs: {},
+      routeFlags: {},
+      endingKey: null
     };
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string") continue;
       state.locations[c.id] = startPlace;
     }
-    syncLocations(data, state);
+    syncLocations(data, state, ctx.cast);
     const axes = axesList(data);
     const ids = [];
     for (const c of chars) {
@@ -461,6 +1648,11 @@
         }
       }
     }
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
+      state.arcs[c.id] = 0;
+    }
+    for (const key of ROUTE_FLAG_KEYS) state.routeFlags[key] = false;
     return state;
   }
 
@@ -531,6 +1723,389 @@
     return "穏やか";
   }
 
+  function samePlace(state, a, b) {
+    if (!state || !isObj(state.locations)) return false;
+    const pa = state.locations[a];
+    const pb = state.locations[b];
+    return typeof pa === "string" && pa.length > 0 && pa === pb;
+  }
+
+  function pairBond(state, a, b) {
+    const ab = getRelationship(state, a, b, "affinity");
+    const ba = getRelationship(state, b, a, "affinity");
+    return (ab + ba) / 2;
+  }
+
+  function resolvePairToken(token, a, b) {
+    if (token === "a") return a;
+    if (token === "b") return b;
+    if (typeof token === "string" && token.length > 0) return token;
+    return null;
+  }
+
+  function pairOnCooldown(world, key, tick) {
+    if (!isObj(world) || !isObj(world.pairCooldown)) return false;
+    const until = world.pairCooldown[key];
+    return isInt(until) && tick < until;
+  }
+
+  /**
+   * ペアの世界イベント候補（両者の worldEvents の和集合）を絞り込む。
+   *
+   * @param {object} cast キャスト定義。
+   * @param {object} state ゲーム状態。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @param {number} bond ペアの絆（affinity 双方向平均）。
+   * @returns {Array<object>} ID 昇順の候補。
+   */
+  function collectPairWorldEvents(cast, state, a, b, bond) {
+    const flags = flagSet(state);
+    const list = [];
+    const seen = {};
+    for (const id of [a, b]) {
+      const def = isObj(cast) ? cast[id] : null;
+      if (!isObj(def) || !Array.isArray(def.worldEvents)) continue;
+      for (const ev of def.worldEvents) {
+        if (!isObj(ev) || typeof ev.id !== "string" || seen[ev.id]) continue;
+        if (isFiniteNumber(ev.minBond) && bond < ev.minBond) continue;
+        if (isFiniteNumber(ev.maxBond) && bond > ev.maxBond) continue;
+        if (Array.isArray(ev.requiresFlags)) {
+          let ok = true;
+          for (const flag of ev.requiresFlags) {
+            if (typeof flag !== "string" || flags[flag] !== true) {
+              ok = false;
+              break;
+            }
+          }
+          if (!ok) continue;
+        }
+        seen[ev.id] = true;
+        list.push(ev);
+      }
+    }
+    list.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    return list;
+  }
+
+  function nextWorldId(state) {
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    let max = 0;
+    for (const entry of log) {
+      if (isObj(entry) && isInt(entry.id) && entry.id > max) max = entry.id;
+    }
+    return max + 1;
+  }
+
+  function makeWorldEntry(state, tick, pKey, place, kind, summaryKey) {
+    return {
+      id: nextWorldId(state),
+      tick: tick,
+      pairKey: pKey,
+      place: typeof place === "string" && place.length > 0 ? place : null,
+      kind: String(kind === undefined || kind === null ? "world" : kind).slice(0, WORLD_KIND_MAX),
+      summaryKey: String(
+        summaryKey === undefined || summaryKey === null ? "world" : summaryKey
+      ).slice(0, WORLD_SUMMARY_MAX),
+      witnessMask: 0,
+      knowMask: 0
+    };
+  }
+
+  function appendWorldLog(state, entry) {
+    if (!isObj(state.world)) {
+      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+    }
+    const log = Array.isArray(state.world.log) ? state.world.log : [];
+    log.push(entry);
+    state.world.log =
+      log.length > RULES.WORLD_LOG_MAX ? log.slice(log.length - RULES.WORLD_LOG_MAX) : log;
+  }
+
+  /**
+   * 目撃マスク（参加者＋同席した第三者）を計算する。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string[]} order マスク順序。
+   * @param {(string|null)} place 場所（null なら同席判定なし）。
+   * @param {string[]} participants 参加者。
+   * @returns {number} 目撃マスク。
+   */
+  function computeWitnessMask(state, order, place, participants) {
+    let mask = 0;
+    for (const id of participants) mask |= charBit(order, id);
+    if (typeof place === "string" && place.length > 0 && isObj(state.locations)) {
+      for (const id of order) {
+        if (state.locations[id] === place) mask |= charBit(order, id);
+      }
+    }
+    return mask >>> 0;
+  }
+
+  /**
+   * 1ペア分のオフスクリーン出来事を起こす（起こしたら true）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @returns {boolean} イベントを起こしたなら true。
+   */
+  function runPairWorldEvent(ctx, state, a, b, tick, order) {
+    const key = pairKey(a, b);
+    const bond = pairBond(state, a, b);
+    const candidates = collectPairWorldEvents(ctx.cast, state, a, b, bond);
+    if (candidates.length === 0) return false;
+    const ev = candidates[hash(state.seed, tick, key, "pick") % candidates.length];
+    const effects = [];
+    if (Array.isArray(ev.effects)) {
+      for (const eff of ev.effects) {
+        if (!isObj(eff)) continue;
+        const fromId = resolvePairToken(eff.from, a, b);
+        const toId = resolvePairToken(eff.to, a, b);
+        if (!fromId || !toId) continue;
+        applyEffect(ctx.data, state, fromId, toId, eff.axis, eff.delta, effects);
+      }
+    }
+    pushLastEffects(state, effects);
+    const place = samePlace(state, a, b) ? state.locations[a] : null;
+    const kind = Array.isArray(ev.kinds) && ev.kinds.length > 0 ? ev.kinds[0] : "world";
+    const summaryKey =
+      typeof ev.summaryKey === "string" && ev.summaryKey.length > 0 ? ev.summaryKey : ev.id;
+    const entry = makeWorldEntry(state, tick, key, place, kind, summaryKey);
+    const witness = computeWitnessMask(state, order, place, [a, b]);
+    entry.witnessMask = witness;
+    entry.knowMask = witness;
+    appendWorldLog(state, entry);
+    state.world.pairCooldown[key] = tick + RULES.PAIR_COOLDOWN;
+    return true;
+  }
+
+  /**
+   * 直近の world log から噂を伝播させる（knowMask のみ広げる）。
+   *
+   * @param {object} state 作業中の状態。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @param {string[]} npcIds NPC ID。
+   * @returns {void}
+   */
+  function spreadRumors(state, tick, order, npcIds) {
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const sorted = npcIds.slice().sort();
+    for (const entry of log) {
+      if (!isObj(entry) || !isInt(entry.tick)) continue;
+      if (entry.tick > tick) continue;
+      if (tick - entry.tick > RULES.RUMOR_TTL) continue;
+      let spread = 0;
+      for (const charId of sorted) {
+        if (spread >= RULES.RUMOR_SPREAD_MAX) break;
+        const bit = charBit(order, charId);
+        if (!bit) continue;
+        if ((entry.knowMask & bit) !== 0) continue;
+        if (
+          hash(state.seed, tick, "rumor:" + entry.pairKey + ":" + charId) % 100 >=
+          RULES.RUMOR_CHANCE
+        ) {
+          continue;
+        }
+        entry.knowMask = (entry.knowMask | bit) >>> 0;
+        spread += 1;
+      }
+    }
+  }
+
+  /**
+   * ペアの非対称ドラマ（すれ違い／意気投合）を検出して記録する。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @returns {boolean} 記録したなら true。
+   */
+  function detectPairDrama(ctx, state, a, b, tick, order) {
+    const key = pairKey(a, b);
+    if (pairOnCooldown(state.world, key, tick)) return false;
+    const ab = getRelationship(state, a, b, "affinity");
+    const ba = getRelationship(state, b, a, "affinity");
+    const gap = Math.abs(ab - ba);
+    const avg = (ab + ba) / 2;
+    let kind = null;
+    let summaryKey = null;
+    if (gap >= RULES.PAIR_DRAMA_GAP) {
+      kind = "drift";
+      summaryKey = "drama_drift";
+    } else if (avg >= RULES.PAIR_DRAMA_BOND) {
+      kind = "harmony";
+      summaryKey = "drama_harmony";
+    }
+    if (!kind) return false;
+    const place = samePlace(state, a, b) ? state.locations[a] : null;
+    const entry = makeWorldEntry(state, tick, key, place, kind, summaryKey);
+    const witness = computeWitnessMask(state, order, place, [a, b]);
+    entry.witnessMask = witness;
+    entry.knowMask = witness;
+    appendWorldLog(state, entry);
+    state.world.pairCooldown[key] = tick + RULES.PAIR_COOLDOWN;
+    return true;
+  }
+
+  /**
+   * アーク進行条件（minRelationship / flagsAny / flagsAll / tickMin）を評価する。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string} charId 対象 NPC。
+   * @param {object} requires 条件。
+   * @returns {boolean} 満たすなら true。
+   */
+  function arcRequiresMet(state, charId, requires) {
+    if (requires === undefined || requires === null) return true;
+    if (!isObj(requires)) return false;
+    const flags = flagSet(state);
+    for (const key of Object.keys(requires)) {
+      const value = requires[key];
+      if (key === "minRelationship") {
+        if (!isObj(value)) return false;
+        if (typeof value.axis !== "string" || !isFiniteNumber(value.min)) return false;
+        const target = typeof value.charId === "string" ? value.charId : charId;
+        if (getRelationship(state, state.playerId, target, value.axis) < value.min) return false;
+      } else if (key === "flagsAny") {
+        if (!Array.isArray(value)) return false;
+        let hit = false;
+        for (const flag of value) {
+          if (flags[flag] === true) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) return false;
+      } else if (key === "flagsAll") {
+        if (!Array.isArray(value)) return false;
+        for (const flag of value) {
+          if (flags[flag] !== true) return false;
+        }
+      } else if (key === "tickMin") {
+        if (!isFiniteNumber(value)) return false;
+        if (state.tick < value) return false;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * NPC のアークを1段階だけ進める（条件を満たすとき）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @param {string[]} npcIds NPC ID。
+   * @returns {void}
+   */
+  function progressArcs(ctx, state, tick, order, npcIds) {
+    if (!isObj(state.arcs)) state.arcs = {};
+    if (!isObj(state.routeFlags)) state.routeFlags = {};
+    for (const charId of npcIds) {
+      const def = ctx.cast[charId];
+      if (!isObj(def) || !Array.isArray(def.arc)) continue;
+      const stage = isInt(state.arcs[charId]) ? state.arcs[charId] : 0;
+      if (stage >= RULES.ARC_STAGES || stage >= def.arc.length) continue;
+      const step = def.arc[stage];
+      if (!isObj(step)) continue;
+      if (!arcRequiresMet(state, charId, step.requires)) continue;
+      state.arcs[charId] = stage + 1;
+      if (typeof step.flag === "string" && step.flag.length > 0) {
+        state.routeFlags[step.flag] = true;
+      }
+      const place =
+        isObj(state.locations) && typeof state.locations[charId] === "string"
+          ? state.locations[charId]
+          : null;
+      let summaryKey = charId + "_arc_" + String(stage + 1);
+      if (typeof step.title === "string" && step.title.length > 0) summaryKey = step.title;
+      else if (typeof step.flag === "string" && step.flag.length > 0) summaryKey = step.flag;
+      const entry = makeWorldEntry(
+        state,
+        tick,
+        pairKey(state.playerId, charId),
+        place,
+        "arc",
+        summaryKey
+      );
+      const witness = computeWitnessMask(state, order, place, [charId]);
+      entry.witnessMask = witness;
+      entry.knowMask = witness;
+      appendWorldLog(state, entry);
+    }
+  }
+
+  /**
+   * 1 tick 分の世界更新を行う（同一 tick では冪等）。
+   *
+   * 手順: NPC 移動 → オフスクリーン出来事 → 噂の伝播 → ドラマ検出 → arc 進行 → 章の空気。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態（変更しない）。
+   * @returns {object} 新しい state。
+   */
+  function advanceWorld(ctx, state) {
+    const { data, cast } = requireCtx(ctx);
+    if (!isObj(state)) throw new TypeError("state が必要です");
+    const next = clone(state);
+    const tick = isInt(next.tick) ? next.tick : 0;
+    if (!isObj(next.world)) {
+      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+    }
+    const world = next.world;
+    if (!Array.isArray(world.log)) world.log = [];
+    if (!isObj(world.pairCooldown)) world.pairCooldown = {};
+    if (!isInt(world.lastTick)) world.lastTick = -1;
+    if (world.lastTick === tick) return next;
+
+    syncLocations(data, next, cast);
+    const order = maskOrder(next, cast, data);
+    const npcIds = npcIdsOf(data, next.playerId);
+    const keys = pairKeyList(npcIds);
+
+    const targets = [];
+    for (const key of keys) {
+      if (pairOnCooldown(world, key, tick)) continue;
+      if (hash(next.seed, tick, key, "evt") % 100 >= RULES.WORLD_EVENT_CHANCE) continue;
+      targets.push(key);
+      if (targets.length >= RULES.WORLD_PAIRS_MAX) break;
+    }
+    let eventCount = 0;
+    for (const key of targets) {
+      if (eventCount >= RULES.WORLD_EVENTS_PER_TICK) break;
+      const parts = key.split("|");
+      if (parts.length !== 2) continue;
+      if (runPairWorldEvent(ctx, next, parts[0], parts[1], tick, order)) eventCount += 1;
+    }
+
+    spreadRumors(next, tick, order, npcIds);
+
+    let dramaCount = 0;
+    for (const key of keys) {
+      if (dramaCount >= RULES.WORLD_EVENTS_PER_TICK) break;
+      const parts = key.split("|");
+      if (parts.length !== 2) continue;
+      if (detectPairDrama(ctx, next, parts[0], parts[1], tick, order)) dramaCount += 1;
+    }
+
+    progressArcs(ctx, next, tick, order, npcIds);
+
+    world.mood = Math.min(RULES.DAY_MOODS - 1, Math.floor(tick / 4));
+    world.lastTick = tick;
+    return next;
+  }
+
   function trimMapCopy(map, maxKeys) {
     if (!isObj(map)) return map;
     const keys = Object.keys(map);
@@ -570,6 +2145,7 @@
   }
 
   function validatePairKey(key, charSet) {
+    if (typeof key !== "string") return null;
     const parts = key.split("|");
     if (parts.length !== 2) return null;
     if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
@@ -605,23 +2181,78 @@
     return true;
   }
 
-  function validateEndingShape(raw) {
+  /**
+   * world セクションの形を検証する。
+   *
+   * @param {*} raw world 値。
+   * @param {Object<string, boolean>} charSet キャラクター ID 集合。
+   * @param {Object<string, boolean>} placeSet 場所集合。
+   * @param {number} maskMax マスクの最大値。
+   * @returns {boolean} 妥当なら true。
+   */
+  function validateWorldShape(raw, charSet, placeSet, maskMax) {
     if (!isObj(raw)) return false;
-    const expected = ["clear", "outcomeTitle", "relationTitle", "cardId", "beatId"];
     const keys = Object.keys(raw);
-    if (keys.length !== expected.length) return false;
-    for (const key of expected) {
+    if (keys.length !== 4) return false;
+    for (const key of ["lastTick", "log", "mood", "pairCooldown"]) {
       if (!hasOwn(raw, key)) return false;
     }
-    if (typeof raw.clear !== "boolean") return false;
-    if (typeof raw.outcomeTitle !== "string") return false;
-    if (typeof raw.relationTitle !== "string") return false;
-    if (typeof raw.cardId !== "string" || CARD_ID_SET[raw.cardId] !== true) return false;
-    if (raw.beatId !== null && typeof raw.beatId !== "string") return false;
+    if (!isInt(raw.lastTick) || raw.lastTick < -1 || raw.lastTick > TICK_LIMIT) return false;
+    if (!isInt(raw.mood) || raw.mood < 0 || raw.mood >= RULES.DAY_MOODS) return false;
+    if (!Array.isArray(raw.log) || raw.log.length > RULES.WORLD_LOG_MAX) return false;
+    const ids = {};
+    for (const entry of raw.log) {
+      if (!isObj(entry)) return false;
+      const entryKeys = Object.keys(entry);
+      if (entryKeys.length !== WORLD_ENTRY_KEYS.length) return false;
+      for (const key of WORLD_ENTRY_KEYS) {
+        if (!hasOwn(entry, key)) return false;
+      }
+      if (!isInt(entry.id) || entry.id < 1 || ids[entry.id]) return false;
+      ids[entry.id] = true;
+      if (!isInt(entry.tick) || entry.tick < 0 || entry.tick > TICK_LIMIT) return false;
+      if (!validatePairKey(entry.pairKey, charSet)) return false;
+      if (
+        entry.place !== null &&
+        (typeof entry.place !== "string" || placeSet[entry.place] !== true)
+      ) {
+        return false;
+      }
+      if (typeof entry.kind !== "string" || entry.kind.length === 0 || entry.kind.length > WORLD_KIND_MAX) {
+        return false;
+      }
+      if (
+        typeof entry.summaryKey !== "string" ||
+        entry.summaryKey.length === 0 ||
+        entry.summaryKey.length > WORLD_SUMMARY_MAX
+      ) {
+        return false;
+      }
+      if (!isInt(entry.witnessMask) || entry.witnessMask < 0 || entry.witnessMask > maskMax) {
+        return false;
+      }
+      if (!isInt(entry.knowMask) || entry.knowMask < 0 || entry.knowMask > maskMax) return false;
+      if ((entry.knowMask & entry.witnessMask) !== entry.witnessMask) return false;
+    }
+    if (!isObj(raw.pairCooldown)) return false;
+    const cooldownKeys = Object.keys(raw.pairCooldown);
+    if (cooldownKeys.length > 100) return false;
+    for (const key of cooldownKeys) {
+      if (!validatePairKey(key, charSet)) return false;
+      const value = raw.pairCooldown[key];
+      if (!isInt(value) || value < 0 || value > 1000000) return false;
+    }
     return true;
   }
 
-  function validateStateV2(data, raw) {
+  /**
+   * state v3 を厳格に検証し、成功時は deep clone を返す。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {*} raw 検証対象。
+   * @returns {(object|null)} 正規化済み state。不正は null。
+   */
+  function validateStateV3(data, raw) {
     if (!isObj(raw)) return null;
     if (raw.version !== STATE_VERSION) return null;
     const keys = Object.keys(raw);
@@ -646,14 +2277,13 @@
       if (typeof p === "string") placeSet[p] = true;
     }
     const axisSet = axisKeySet(data);
+    const maskMax = charOrder.length > 0 ? (1 << charOrder.length) - 1 : 0;
 
     if (!isFiniteNumber(raw.seed)) return null;
     if (!isInt(raw.tick) || raw.tick < 0 || raw.tick > TICK_LIMIT) return null;
     if (typeof raw.playerId !== "string" || charSet[raw.playerId] !== true) return null;
     if (dataPlayerId !== null && raw.playerId !== dataPlayerId) return null;
-    if (!isInt(raw.chapter) || raw.chapter < 0 || raw.chapter > RULES.CHAPTER_COUNT) {
-      return null;
-    }
+    if (!isInt(raw.chapter) || raw.chapter < 0 || raw.chapter > RULES.CHAPTER_COUNT) return null;
     if (typeof raw.phase !== "string" || raw.phase.length > 50) return null;
 
     if (!isObj(raw.locations)) return null;
@@ -680,9 +2310,9 @@
     for (const key of Object.keys(raw.pairFlags)) {
       if (!validatePairKey(key, charSet)) return null;
       const list = raw.pairFlags[key];
-      if (!Array.isArray(list) || list.length > 100) return null;
+      if (!Array.isArray(list) || list.length > PAIR_FLAGS_MAX) return null;
       for (const flag of list) {
-        if (typeof flag !== "string" || flag.length === 0 || flag.length > 200) return null;
+        if (typeof flag !== "string" || flag.length === 0 || flag.length > FLAG_TEXT_MAX) return null;
       }
     }
 
@@ -691,12 +2321,12 @@
     for (const key of Object.keys(raw.pairHistory)) {
       if (!validatePairKey(key, charSet)) return null;
       const entries = raw.pairHistory[key];
-      if (!Array.isArray(entries) || entries.length > 500) return null;
+      if (!Array.isArray(entries) || entries.length > PAIR_HISTORY_ENTRIES_MAX) return null;
       for (const entry of entries) {
         if (!isObj(entry)) return null;
         if (!isInt(entry.tick) || entry.tick < 0) return null;
         if (typeof entry.place !== "string" || placeSet[entry.place] !== true) return null;
-        if (typeof entry.summary !== "string" || entry.summary.length > 500) return null;
+        if (typeof entry.summary !== "string" || entry.summary.length > SUMMARY_TEXT_MAX) return null;
       }
     }
 
@@ -707,7 +2337,9 @@
       if (parts.length !== 3) return null;
       if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
       if (parts[0] === parts[1]) return null;
-      if (typeof parts[2] !== "string" || parts[2].length === 0 || parts[2].length > 200) return null;
+      if (typeof parts[2] !== "string" || parts[2].length === 0 || parts[2].length > FLAG_TEXT_MAX) {
+        return null;
+      }
       const value = raw.sceneLastUsed[key];
       if (!isInt(value) || value < 0) return null;
     }
@@ -717,12 +2349,12 @@
     for (const key of ["flags", "used", "lastFired", "finished"]) {
       if (!hasOwn(story, key)) return null;
     }
-    if (!isBoundedStringArray(story.flags, 500, 200)) return null;
-    if (!isBoundedStringArray(story.used, 500, 200)) return null;
+    if (!isBoundedStringArray(story.flags, 500, FLAG_TEXT_MAX)) return null;
+    if (!isBoundedStringArray(story.used, 500, FLAG_TEXT_MAX)) return null;
     if (!isObj(story.lastFired)) return null;
     if (Object.keys(story.lastFired).length > STORY_LAST_FIRED_MAX_KEYS) return null;
     for (const key of Object.keys(story.lastFired)) {
-      if (key.length === 0 || key.length > 200) return null;
+      if (key.length === 0 || key.length > FLAG_TEXT_MAX) return null;
       const value = story.lastFired[key];
       if (!isInt(value) || value < 0) return null;
     }
@@ -786,8 +2418,119 @@
       if (typeof entry.text !== "string" || entry.text.length > 2000) return null;
     }
 
-    if (raw.ending !== null && !validateEndingShape(raw.ending)) return null;
+    if (!validateWorldShape(raw.world, charSet, placeSet, maskMax)) return null;
 
+    if (!isObj(raw.arcs)) return null;
+    const arcKeys = Object.keys(raw.arcs);
+    if (arcKeys.length > charOrder.length) return null;
+    for (const id of arcKeys) {
+      if (charSet[id] !== true || id === raw.playerId) return null;
+      const stage = raw.arcs[id];
+      if (!isInt(stage) || stage < 0 || stage > RULES.ARC_STAGES) return null;
+    }
+
+    if (!isObj(raw.routeFlags)) return null;
+    const routeKeys = Object.keys(raw.routeFlags);
+    if (routeKeys.length > 100) return null;
+    for (const key of routeKeys) {
+      if (key.length === 0 || key.length > META_TEXT_MAX) return null;
+      if (typeof raw.routeFlags[key] !== "boolean") return null;
+    }
+
+    if (
+      raw.endingKey !== null &&
+      (typeof raw.endingKey !== "string" || raw.endingKey.length === 0 || raw.endingKey.length > META_TEXT_MAX)
+    ) {
+      return null;
+    }
+
+    let cloned;
+    try {
+      cloned = clone(raw);
+    } catch (err) {
+      return null;
+    }
+    const orderedLocations = {};
+    for (const id of charOrder) orderedLocations[id] = cloned.locations[id];
+    cloned.locations = orderedLocations;
+    if (utf8ByteLength(serializeState(cloned)) > RULES.STATE_MAX_BYTES) return null;
+    return cloned;
+  }
+
+  /**
+   * version 2 の ending オブジェクト（旧契約）を検証する。
+   *
+   * @param {*} raw ending 値。
+   * @returns {boolean} 妥当なら true。
+   */
+  function validateEndingShapeV2(raw) {
+    if (!isObj(raw)) return false;
+    const expected = ["clear", "outcomeTitle", "relationTitle", "cardId", "beatId"];
+    const keys = Object.keys(raw);
+    if (keys.length !== expected.length) return false;
+    for (const key of expected) {
+      if (!hasOwn(raw, key)) return false;
+    }
+    if (typeof raw.clear !== "boolean") return false;
+    if (typeof raw.outcomeTitle !== "string") return false;
+    if (typeof raw.relationTitle !== "string") return false;
+    if (typeof raw.cardId !== "string" || CARD_ID_SET[raw.cardId] !== true) return false;
+    if (raw.beatId !== null && typeof raw.beatId !== "string") return false;
+    return true;
+  }
+
+  /**
+   * version 2 の state を v3 の既定キーで移行する（数値・関係値は引き継ぎ、arcs/routeFlags は初期化）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} v2 検証済みの v2 state。
+   * @returns {object} v3 形式の state 候補。
+   */
+  function migrateV2State(data, v2) {
+    const migrated = {};
+    for (const key of STATE_KEYS) {
+      if (key === "version") {
+        migrated.version = STATE_VERSION;
+      } else if (key === "world") {
+        migrated.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+      } else if (key === "arcs") {
+        const arcs = {};
+        const chars = data && Array.isArray(data.characters) ? data.characters : [];
+        for (const c of chars) {
+          if (isObj(c) && typeof c.id === "string" && c.id !== v2.playerId) arcs[c.id] = 0;
+        }
+        migrated.arcs = arcs;
+      } else if (key === "routeFlags") {
+        const routeFlags = {};
+        for (const flag of ROUTE_FLAG_KEYS) routeFlags[flag] = false;
+        migrated.routeFlags = routeFlags;
+      } else if (key === "endingKey") {
+        migrated.endingKey =
+          isObj(v2.ending) && typeof v2.ending.cardId === "string" ? v2.ending.cardId : null;
+      } else if (hasOwn(v2, key)) {
+        migrated[key] = v2[key];
+      }
+    }
+    return migrated;
+  }
+
+  /**
+   * version 2 の state を厳格に検証する（旧セーブ互換の読み込み専用）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {*} raw 検証対象。
+   * @returns {(object|null)} 検証済みの v2 state。不正は null。
+   */
+  function validateStateV2(data, raw) {
+    if (!isObj(raw)) return null;
+    if (raw.version !== 2) return null;
+    const keys = Object.keys(raw);
+    if (keys.length !== STATE_KEYS_V2.length) return null;
+    for (const key of STATE_KEYS_V2) {
+      if (!hasOwn(raw, key)) return null;
+    }
+    if (raw.ending !== null && !validateEndingShapeV2(raw.ending)) return null;
+    if (!validateStateV3(data, migrateV2State(data, raw))) return null;
     try {
       return clone(raw);
     } catch (err) {
@@ -796,13 +2539,40 @@
   }
 
   /**
-   * シリアライズ済みの状態（JSON 文字列またはオブジェクト）を検証して復元する。
+   * state 本体を v3 として復元する（v2 は移行して受け入れる）。
    *
    * @param {object} data ゲームデータ。
-   * @param {string|object} raw JSON 文字列または state オブジェクト。
-   * @returns {{ok: boolean, state?: object}} 検証成功時は deep clone の state を返す。
+   * @param {*} raw 検証対象。
+   * @returns {(object|null)} v3 state。不正は null。
    */
-  function deserializeState(data, raw) {
+  function restoreState(data, raw) {
+    if (!isObj(raw)) return null;
+    if (raw.version === 2) {
+      const legacy = validateStateV2(data, raw);
+      if (!legacy) return null;
+      return validateStateV3(data, migrateV2State(data, legacy));
+    }
+    return validateStateV3(data, raw);
+  }
+
+  function normalizeSlot(value) {
+    if (value === "auto") return "auto";
+    if (value === 1 || value === 2 || value === 3) return value;
+    return null;
+  }
+
+  /**
+   * シリアライズ済みの状態（state 本体またはスロットラッパ）を検証して復元する。
+   *
+   * version 3 は strict 検証。version 2（旧セーブ）は v2 厳格検証に成功した場合のみ、
+   * world/arcs/routeFlags/endingKey を既定値で補って v3 へ移行する。不正は ok:false（例外なし）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {string|object} raw JSON 文字列またはオブジェクト。
+   * @param {(number|string)} [expectedSlot] ラッパを読む場合の要求スロット（1|2|3 は数値、"auto" のみ文字列）。
+   * @returns {{ok: boolean, state?: object, slot?: (number|string), label?: string, savedAt?: string}} 検証結果。
+   */
+  function deserializeState(data, raw, expectedSlot) {
     try {
       let parsed;
       if (typeof raw === "string") {
@@ -821,12 +2591,106 @@
       } else {
         return { ok: false };
       }
-      const state = validateStateV2(data, parsed);
+      if (!isObj(parsed)) return { ok: false };
+      const looksLikeWrapper = hasOwn(parsed, "state") || hasOwn(parsed, "slot");
+      if (looksLikeWrapper) {
+        const wrapperKeys = Object.keys(parsed);
+        if (wrapperKeys.length !== SAVE_WRAPPER_KEYS.length) return { ok: false };
+        for (const key of SAVE_WRAPPER_KEYS) {
+          if (!hasOwn(parsed, key)) return { ok: false };
+        }
+        const slot = normalizeSlot(parsed.slot);
+        if (slot === null) return { ok: false };
+        if (expectedSlot !== undefined && normalizeSlot(expectedSlot) !== slot) {
+          return { ok: false };
+        }
+        if (typeof parsed.label !== "string" || parsed.label.length > META_TEXT_MAX) {
+          return { ok: false };
+        }
+        if (typeof parsed.savedAt !== "string" || parsed.savedAt.length > 40) return { ok: false };
+        const state = restoreState(data, parsed.state);
+        if (!state) return { ok: false };
+        return {
+          ok: true,
+          state: state,
+          slot: slot,
+          label: parsed.label,
+          savedAt: parsed.savedAt
+        };
+      }
+      const state = restoreState(data, parsed);
       if (!state) return { ok: false };
       return { ok: true, state: state };
     } catch (err) {
       return { ok: false };
     }
+  }
+
+  /**
+   * 関係値を1件適用する（数値の決定はプログラム側。clamp と恋愛制約を含む）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state 作業中の状態。
+   * @param {string} fromId 起点。
+   * @param {string} toId 終点。
+   * @param {string} axis 軸。
+   * @param {number} rawDelta 差分。
+   * @param {Array<object>} [records] 適用記録の追記先。
+   * @returns {(object|null)} 適用記録。無効なら null。
+   */
+  function applyEffect(data, state, fromId, toId, axis, rawDelta, records) {
+    if (typeof fromId !== "string" || typeof toId !== "string" || fromId === toId) return null;
+    if (typeof axis !== "string") return null;
+    const chars = characterMap(data);
+    if (!chars[fromId] || !chars[toId]) return null;
+    if (axisKeySet(data)[axis] !== true) return null;
+    let delta = toInt(rawDelta);
+    if (axis === "romance" && delta !== 0 && !romanceAllowedData(data, fromId, toId)) {
+      delta = 0;
+    }
+    const key = feelingsKey(fromId, toId, axis);
+    const before = getRelationship(state, fromId, toId, axis);
+    const after = clampRelationship(before + delta);
+    if (!isObj(state.feelings)) state.feelings = {};
+    state.feelings[key] = after;
+    const record = {
+      from: fromId,
+      to: toId,
+      axis: axis,
+      delta: delta,
+      before: before,
+      after: after
+    };
+    if (Array.isArray(records)) records.push(record);
+    return record;
+  }
+
+  function pushLastEffects(state, records) {
+    if (!Array.isArray(records) || records.length === 0) return;
+    const current = Array.isArray(state.lastEffects) ? state.lastEffects : [];
+    const copies = [];
+    for (const r of records) {
+      copies.push({
+        from: r.from,
+        to: r.to,
+        axis: r.axis,
+        delta: r.delta,
+        before: r.before,
+        after: r.after
+      });
+    }
+    const merged = current.concat(copies);
+    state.lastEffects =
+      merged.length > RULES.LAST_EFFECTS_MAX
+        ? merged.slice(merged.length - RULES.LAST_EFFECTS_MAX)
+        : merged;
+  }
+
+  function pushLog(state, tick, type, text) {
+    const current = Array.isArray(state.log) ? state.log : [];
+    current.push({ tick: tick, type: type, text: text });
+    state.log =
+      current.length > RULES.LOG_MAX ? current.slice(current.length - RULES.LOG_MAX) : current;
   }
 
   function hasFlag(state, flag) {
@@ -850,6 +2714,14 @@
     return null;
   }
 
+  /**
+   * ストーリー Beat の発火条件を評価する。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} state ゲーム状態。
+   * @param {object} beat Beat 定義。
+   * @returns {boolean} 発火可能なら true。
+   */
   function evaluateStoryConditions(data, state, beat) {
     const when = beat.when === undefined || beat.when === null ? {} : beat.when;
     if (!isObj(when)) return false;
@@ -857,8 +2729,13 @@
       ? beat.participants.filter((p) => typeof p === "string")
       : [];
     const flagList = Array.isArray(state.story && state.story.flags) ? state.story.flags : [];
-    const flagSet = {};
-    for (const f of flagList) flagSet[f] = true;
+    const flagMap = {};
+    for (const f of flagList) flagMap[f] = true;
+    if (isObj(state.routeFlags)) {
+      for (const key of Object.keys(state.routeFlags)) {
+        if (state.routeFlags[key] === true) flagMap[key] = true;
+      }
+    }
     const place = state.locations ? state.locations[state.playerId] : undefined;
     const hereSet = {};
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
@@ -874,13 +2751,13 @@
       if (key === "flags_all") {
         if (!Array.isArray(value)) return false;
         for (const f of value) {
-          if (flagSet[f] !== true) return false;
+          if (flagMap[f] !== true) return false;
         }
       } else if (key === "flags_any") {
         if (!Array.isArray(value)) return false;
         let hit = false;
         for (const f of value) {
-          if (flagSet[f] === true) {
+          if (flagMap[f] === true) {
             hit = true;
             break;
           }
@@ -889,7 +2766,7 @@
       } else if (key === "forbids") {
         if (!Array.isArray(value)) return false;
         for (const f of value) {
-          if (flagSet[f] === true) return false;
+          if (flagMap[f] === true) return false;
         }
       } else if (key === "place_any_of") {
         if (!Array.isArray(value)) return false;
@@ -1004,18 +2881,19 @@
   /**
    * ストーリーを1件だけ進める（発火可能な Beat があれば発火し tick を1進める）。
    *
-   * @param {object} data ゲームデータ。
+   * @param {object} ctx 文脈。
    * @param {object} state 現在のゲーム状態（変更しない）。
-   * @param {object} [content] ゲームコンテンツ（エンディング称号の導出に使う）。
    * @returns {{state: object, event: (object|null)}} 新しい状態と発火イベント。
    */
-  function pumpStory(data, state, content) {
+  function pumpStory(ctx, state) {
+    requireCtx(ctx);
+    const { data } = ctx;
     const next = clone(state);
     if (!isObj(next.story)) {
       next.story = { flags: [], used: [], lastFired: {}, finished: false };
     }
     if (!isObj(next.locations)) next.locations = {};
-    syncLocations(data, next);
+    syncLocations(data, next, ctx.cast);
     if (next.story.finished) return { state: next, event: null };
     const beat = selectNextBeat(data, next);
     if (!beat) return { state: next, event: null };
@@ -1046,7 +2924,6 @@
     next.story.used = used;
     if (!isObj(next.story.lastFired)) next.story.lastFired = {};
     next.story.lastFired[beat.id] = fireTick;
-    if (beat.kind === "ending") next.story.finished = true;
 
     const participants = Array.isArray(beat.participants) ? beat.participants : [];
     const chars = characterMap(data);
@@ -1069,10 +2946,11 @@
 
     pushLastEffects(next, applied);
     next.tick = Math.min(TICK_LIMIT, fireTick + 1);
-    syncLocations(data, next);
+    syncLocations(data, next, ctx.cast);
     pushLog(next, fireTick, "story", title + ": " + beat.id);
     if (beat.kind === "ending") {
-      next.ending = buildEnding(data, content, next, beat.id);
+      next.story.finished = true;
+      ensureEndingKey(ctx, next);
     }
 
     const event = {
@@ -1148,7 +3026,7 @@
   }
 
   function dueMatch(state) {
-    if (!state || state.ending || state.match) return null;
+    if (!state || state.endingKey || state.match) return null;
     const bracket = isObj(state.bracket) ? state.bracket : {};
     for (const entry of MATCH_SCHEDULE) {
       if (state.tick >= entry.tick && bracket[entry.kind] === "pending") return entry.kind;
@@ -1191,7 +3069,8 @@
     };
   }
 
-  function startMatchInternal(data, content, state, kind) {
+  function startMatchInternal(ctx, state, kind) {
+    const { data, content } = ctx;
     const next = clone(state);
     const support = supportIdsFor(data, next, kind);
     next.match = {
@@ -1222,13 +3101,13 @@
   /**
    * 試合を開始する（作戦選択待ちの match start イベントを返す）。
    *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
+   * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態。
    * @param {string} kind "region" | "semi" | "final"。
    * @returns {{state: object, ok: boolean, event: (object|null), error: (string|undefined)}} 開始結果。
    */
-  function startMatch(data, content, state, kind) {
+  function startMatch(ctx, state, kind) {
+    requireCtx(ctx);
     const expected = needsMatch(state);
     if (!expected || expected !== kind) {
       return {
@@ -1238,7 +3117,7 @@
         error: "試合を開始できない状況です: " + String(kind)
       };
     }
-    const result = startMatchInternal(data, content, state, kind);
+    const result = startMatchInternal(ctx, state, kind);
     return { state: result.state, ok: true, event: result.event };
   }
 
@@ -1267,12 +3146,13 @@
   /**
    * ラウンドのタイミング精度を記録する。
    *
-   * @param {object} data ゲームデータ（現状は未使用）。
+   * @param {object} ctx 文脈（現状は検証のみ）。
    * @param {object} state ゲーム状態。
    * @param {number} precision タイミング精度（0〜100 の有限数）。
    * @returns {{state: object, ok: boolean, roundEvent: (object|null), error: (string|undefined)}} ラウンド結果。
    */
-  function submitTiming(data, state, precision) {
+  function submitTiming(ctx, state, precision) {
+    requireCtx(ctx);
     const base = clone(state);
     if (!isObj(base.match)) {
       return { state: base, ok: false, roundEvent: null, error: "試合中ではありません" };
@@ -1316,12 +3196,13 @@
   /**
    * 試合を集計して結果を状態へ反映する（power・rank・bracket・サポート・決勝フラグ）。
    *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
+   * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態（全ラウンド記録済み・変更しない）。
    * @returns {{state: object, event: (object|null), result: (object|null)}} 更新後状態・結果イベント・内訳。
    */
-  function finishMatch(data, content, state) {
+  function finishMatch(ctx, state) {
+    requireCtx(ctx);
+    const { data } = ctx;
     const base = clone(state);
     const m = base.match;
     if (!isObj(m)) {
@@ -1426,7 +3307,7 @@
     pushLastEffects(base, applied);
     base.forceStory = true;
     base.tick = Math.min(TICK_LIMIT, eventTick + 1);
-    syncLocations(data, base);
+    syncLocations(data, base, ctx.cast);
     const text =
       matchLabel(kind) +
       " 結果: power " +
@@ -1459,6 +3340,761 @@
       supports: result.supports
     };
     return { state: base, ok: true, event: event, result: result };
+  }
+
+  function decisionError(state, message) {
+    return { state: isObj(state) ? clone(state) : state, event: null, ok: false, error: message };
+  }
+
+  /**
+   * 決断を1回だけ選び、効果を適用する（時点の提示は UI 契約）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @param {string} decisionId "semi" | "yuki" | "final"。
+   * @param {string} optionId 選択肢 ID。
+   * @returns {{state: object, event: (object|null), ok: boolean, error: (string|undefined)}} 選択結果。
+   */
+  function chooseDecision(ctx, state, decisionId, optionId) {
+    requireCtx(ctx);
+    const { data, content } = ctx;
+    if (!state || state.endingKey) return decisionError(state, "ゲームは終了しています");
+    if (!hasOwn(DECISION_OPTIONS, decisionId)) {
+      return decisionError(state, "未知の決断です: " + String(decisionId));
+    }
+    if (DECISION_OPTIONS[decisionId].indexOf(optionId) === -1) {
+      return decisionError(state, "未知の選択肢です: " + String(optionId));
+    }
+    if (
+      isObj(state.decisions) &&
+      state.decisions[decisionId] !== null &&
+      state.decisions[decisionId] !== undefined
+    ) {
+      return decisionError(state, "すでに選択済みです: " + decisionId);
+    }
+    const next = clone(state);
+    if (!isObj(next.decisions)) next.decisions = { semi: null, yuki: null, final: null };
+    next.decisions[decisionId] = optionId;
+    const playerId = next.playerId;
+    const applied = [];
+    if (decisionId === "semi") {
+      if (optionId === "cheer") {
+        applyEffect(data, next, playerId, "akagi", "affinity", 3, applied);
+        applyEffect(data, next, playerId, "akagi", "trust", 2, applied);
+      } else if (optionId === "provoke") {
+        applyEffect(data, next, playerId, "akagi", "affinity", 1, applied);
+        applyEffect(data, next, playerId, "akagi", "trust", 3, applied);
+      } else {
+        applyEffect(data, next, playerId, "akagi", "trust", 1, applied);
+      }
+    } else if (decisionId === "yuki") {
+      if (optionId === "honest") {
+        applyEffect(data, next, playerId, "sena", "affinity", 4, applied);
+        applyEffect(data, next, playerId, "sena", "romance", 3, applied);
+        ensureFlag(next, "ユキに本音");
+      } else {
+        applyEffect(data, next, playerId, "sena", "affinity", -2, applied);
+      }
+    }
+    pushLastEffects(next, applied);
+    const contentDecision =
+      content && isObj(content.decisions) && isObj(content.decisions[decisionId])
+        ? content.decisions[decisionId]
+        : null;
+    const optionContent =
+      contentDecision && isObj(contentDecision.options) && isObj(contentDecision.options[optionId])
+        ? contentDecision.options[optionId]
+        : null;
+    const rawLines = optionContent && Array.isArray(optionContent.lines) ? optionContent.lines : [];
+    const lines = [];
+    for (const text of rawLines) lines.push({ speaker: "narrator", text: String(text) });
+    const event = {
+      type: "decision",
+      decisionId: decisionId,
+      optionId: optionId,
+      title: contentDecision && typeof contentDecision.title === "string" ? contentDecision.title : "",
+      lines: lines,
+      effects: applied
+    };
+    pushLog(next, next.tick, "decision", decisionId + ": " + optionId);
+    return { state: next, event: event, ok: true };
+  }
+
+  /**
+   * データ場面とゲーム専用の追加場面を連結した会話プールを返す。
+   *
+   * @param {object} ctx 文脈。
+   * @returns {Array<object>} 場面配列。
+   */
+  function allScenes(ctx) {
+    const scenes = [];
+    const data = ctx && ctx.data;
+    const content = ctx && ctx.content;
+    if (data && Array.isArray(data.scenes)) {
+      for (const scene of data.scenes) scenes.push(scene);
+    }
+    if (content && Array.isArray(content.extraScenes)) {
+      for (const scene of content.extraScenes) scenes.push(scene);
+    }
+    return scenes;
+  }
+
+  function sceneNeedsC(scene) {
+    if (scene.cRole) return true;
+    const choices = [];
+    if (Array.isArray(scene.lines)) choices.push(scene.lines);
+    if (Array.isArray(scene.linesVariants)) {
+      for (const variant of scene.linesVariants) {
+        if (Array.isArray(variant)) choices.push(variant);
+      }
+    }
+    for (const lines of choices) {
+      for (const line of lines) {
+        if (!isObj(line)) continue;
+        if (line.speaker === "c") return true;
+        const texts = [line.text === undefined || line.text === null ? "" : String(line.text)];
+        if (isObj(line.by_character)) {
+          for (const key of Object.keys(line.by_character)) {
+            texts.push(String(line.by_character[key]));
+          }
+        }
+        for (const t of texts) {
+          if (C_TOKEN_PATTERN.test(t)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function findCId(data, state, scene, aId, bId, place) {
+    const chars = characterMap(data);
+    const ids = Object.keys(chars).sort();
+    for (const id of ids) {
+      if (id === aId || id === bId || id === state.playerId) continue;
+      if (!state.locations || state.locations[id] !== place) continue;
+      if (scene.cRole && chars[id].role !== scene.cRole) continue;
+      return id;
+    }
+    return null;
+  }
+
+  function roleMatches(scene, chars, aId, bId) {
+    const a = chars[aId];
+    const b = chars[bId];
+    if (!a || !b) return false;
+    if (scene.aRole && a.role !== scene.aRole) return false;
+    if (scene.bRole && b.role !== scene.bRole) return false;
+    return true;
+  }
+
+  function collectFlags(state, pKey) {
+    const set = {};
+    const flags = Array.isArray(state.story && state.story.flags) ? state.story.flags : [];
+    for (const f of flags) set[f] = true;
+    const pairFlags = isObj(state.pairFlags) ? state.pairFlags[pKey] : null;
+    if (Array.isArray(pairFlags)) {
+      for (const f of pairFlags) set[f] = true;
+    }
+    return set;
+  }
+
+  function sceneMatches(data, state, scene, aId, bId, place, timeText, pKey) {
+    const axes = axesList(data);
+    if (axes.length === 0) return false;
+    const primaryAxis = axes[0].key;
+    const minPrimary = typeof scene.minPrimary === "number" ? scene.minPrimary : 0;
+    const maxPrimary = typeof scene.maxPrimary === "number" ? scene.maxPrimary : 100;
+    const primaryVal = Math.min(
+      getRelationship(state, aId, bId, primaryAxis),
+      getRelationship(state, bId, aId, primaryAxis)
+    );
+    if (primaryVal < minPrimary || primaryVal > maxPrimary) return false;
+    if (Array.isArray(scene.places) && scene.places.indexOf(place) === -1) return false;
+    if (Array.isArray(scene.time) && scene.time.indexOf(timeText) === -1) return false;
+
+    const flagMap = collectFlags(state, pKey);
+    const reqAll = Array.isArray(scene.requiresAll) ? scene.requiresAll : [];
+    for (const f of reqAll) {
+      if (flagMap[f] !== true) return false;
+    }
+    const reqAny = Array.isArray(scene.requiresAny) ? scene.requiresAny : [];
+    if (reqAny.length > 0) {
+      let hit = false;
+      for (const f of reqAny) {
+        if (flagMap[f] === true) {
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) return false;
+    }
+    const forbids = Array.isArray(scene.forbids) ? scene.forbids : [];
+    for (const f of forbids) {
+      if (flagMap[f] === true) return false;
+    }
+    if (scene.needsSharedEvent) {
+      const hist = isObj(state.pairHistory) ? state.pairHistory[pKey] : null;
+      if (!Array.isArray(hist) || hist.length === 0) return false;
+    }
+    const rels = Array.isArray(scene.relationships) ? scene.relationships : [];
+    for (const rel of rels) {
+      if (!isObj(rel)) return false;
+      const fromId = rel.from === "a" ? aId : rel.from === "b" ? bId : rel.from;
+      const toId = rel.to === "a" ? aId : rel.to === "b" ? bId : rel.to;
+      if (typeof fromId !== "string" || typeof toId !== "string" || typeof rel.axis !== "string") {
+        return false;
+      }
+      const current = getRelationship(state, fromId, toId, rel.axis);
+      if (typeof rel.min === "number" && current < rel.min) return false;
+      if (typeof rel.max === "number" && current > rel.max) return false;
+    }
+    if (scene.requiresRomanceAllowed && !romanceAllowedData(data, aId, bId)) return false;
+    return true;
+  }
+
+  function collectTalkCandidates(ctx, state, place, timeText, playerId) {
+    const data = ctx.data;
+    const chars = characterMap(data);
+    const charList = data && Array.isArray(data.characters) ? data.characters : [];
+    const others = [];
+    for (const c of charList) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      if (c.id === playerId) continue;
+      if (state.locations && state.locations[c.id] === place) others.push(c.id);
+    }
+    others.sort();
+    const scenes = allScenes(ctx);
+    const candidates = [];
+    for (const npcId of others) {
+      for (const scene of scenes) {
+        if (!isObj(scene) || typeof scene.id !== "string") continue;
+        let aId = null;
+        let bId = null;
+        if (roleMatches(scene, chars, playerId, npcId)) {
+          aId = playerId;
+          bId = npcId;
+        } else if (roleMatches(scene, chars, npcId, playerId)) {
+          aId = npcId;
+          bId = playerId;
+        } else {
+          continue;
+        }
+        const pKey = pairKey(aId, bId);
+        if (!sceneMatches(data, state, scene, aId, bId, place, timeText, pKey)) continue;
+        let cId = null;
+        if (sceneNeedsC(scene)) {
+          cId = findCId(data, state, scene, aId, bId, place);
+          if (!cId) continue;
+        }
+        candidates.push({
+          scene: scene,
+          a: aId,
+          b: bId,
+          pairKey: pKey,
+          cId: cId,
+          key: pKey + "|" + scene.id + "|" + aId + "," + bId
+        });
+      }
+    }
+    return candidates;
+  }
+
+  function pickTalkCandidate(state, candidates, tick) {
+    const fresh = [];
+    for (const cand of candidates) {
+      const sceneKey = cand.pairKey + "|" + cand.scene.id;
+      const last = isObj(state.sceneLastUsed) ? state.sceneLastUsed[sceneKey] : undefined;
+      if (typeof last !== "number" || tick - last >= RULES.FRESH_WINDOW) fresh.push(cand);
+    }
+    const pool = (fresh.length > 0 ? fresh : candidates).slice();
+    pool.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
+    if (pool.length === 1) return pool[0];
+    const keyList = pool.map((c) => c.key).join(";");
+    const index = hash(state.seed, tick, "talk", keyList) % pool.length;
+    return pool[index];
+  }
+
+  function replaceAllToken(text, token, value) {
+    return text.split(token).join(value);
+  }
+
+  function applySceneTokens(rawText, aChar, bChar, cChar, place, pastEvent) {
+    let text = String(rawText);
+    text = replaceAllToken(text, "{a_first}", charText(aChar, "firstPerson"));
+    text = replaceAllToken(text, "{b_first}", charText(bChar, "firstPerson"));
+    text = replaceAllToken(text, "{a_honorific}", charText(aChar, "honorific"));
+    text = replaceAllToken(text, "{b_honorific}", charText(bChar, "honorific"));
+    text = replaceAllToken(text, "{a_catch}", charCatchphrase(aChar));
+    text = replaceAllToken(text, "{b_catch}", charCatchphrase(bChar));
+    text = replaceAllToken(text, "{a}", charText(aChar, "name"));
+    text = replaceAllToken(text, "{b}", charText(bChar, "name"));
+    text = replaceAllToken(text, "{place}", String(place));
+    text = replaceAllToken(text, "{past_event}", String(pastEvent));
+    if (cChar) {
+      text = replaceAllToken(text, "{c_first}", charText(cChar, "firstPerson"));
+      text = replaceAllToken(text, "{c_honorific}", charText(cChar, "honorific"));
+      text = replaceAllToken(text, "{c_catch}", charCatchphrase(cChar));
+      text = replaceAllToken(text, "{c}", charText(cChar, "name"));
+    }
+    return text;
+  }
+
+  /**
+   * 場面の台詞を組み立てる（トークンと {topic} を解決する）。
+   *
+   * {topic} は getTopicLines から決定的に1行を選んで差し込む（無ければ空）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @param {object} scene 場面定義。
+   * @param {string} aId 話者A。
+   * @param {string} bId 話者B。
+   * @param {(string|null)} cId 第三者。
+   * @param {string} pKey ペアキー。
+   * @param {string} place 場所。
+   * @param {number} tick 現在 tick。
+   * @returns {Array<{speaker: string, text: string}>} 台詞。
+   */
+  function buildSceneLines(ctx, state, scene, aId, bId, cId, pKey, place, tick) {
+    const data = ctx.data;
+    const choices = [];
+    if (Array.isArray(scene.lines) && scene.lines.length > 0) choices.push(scene.lines);
+    if (Array.isArray(scene.linesVariants)) {
+      for (const variant of scene.linesVariants) {
+        if (Array.isArray(variant) && variant.length > 0) choices.push(variant);
+      }
+    }
+    if (choices.length === 0) return [];
+    const index = hash(state.seed, tick, "lines", scene.id, pKey) % choices.length;
+    const chosen = choices[index];
+    const chars = characterMap(data);
+    const aChar = chars[aId];
+    const bChar = chars[bId];
+    const cChar = cId ? chars[cId] : null;
+    let pastEvent = "";
+    if (scene.needsSharedEvent) {
+      const hist = isObj(state.pairHistory) ? state.pairHistory[pKey] : null;
+      if (Array.isArray(hist) && hist.length > 0) {
+        const latest = hist[hist.length - 1];
+        if (isObj(latest) && typeof latest.summary === "string") pastEvent = latest.summary;
+      }
+    }
+    let topic = "";
+    const needsTopic = JSON.stringify(chosen).indexOf("{topic}") !== -1;
+    if (needsTopic) {
+      const topicLines = getTopicLines(state, ctx.cast, ctx.content, aId, bId, ctx.data);
+      if (topicLines.length > 0) {
+        const topicIndex = hash(state.seed, tick, "topic", scene.id, aId, bId) % topicLines.length;
+        topic = topicLines[topicIndex].text;
+      }
+    }
+    const out = [];
+    for (const line of chosen) {
+      if (!isObj(line)) continue;
+      const rawSpeaker = line.speaker;
+      let speaker;
+      if (rawSpeaker === "narrator") speaker = "narrator";
+      else if (rawSpeaker === "c") speaker = cId || aId;
+      else if (rawSpeaker === "b") speaker = bId;
+      else speaker = aId;
+      let rawText = line.text === undefined || line.text === null ? "" : String(line.text);
+      if (isObj(line.by_character) && hasOwn(line.by_character, speaker)) {
+        rawText = String(line.by_character[speaker]);
+      }
+      let text = applySceneTokens(rawText, aChar, bChar, cChar, place, pastEvent);
+      if (text.indexOf("{topic}") !== -1) text = replaceAllToken(text, "{topic}", topic);
+      const item = { speaker: speaker, text: text };
+      if (line.inner === true) item.inner = true;
+      out.push(item);
+    }
+    return out;
+  }
+
+  function applySceneEffects(data, state, scene, aId, bId, applied) {
+    const axes = axesList(data);
+    if (axes.length === 0) return;
+    const primaryAxis = axes[0].key;
+    const eff = isObj(scene.effects) ? scene.effects : {};
+    const primary = toInt(eff.primary);
+    const secondary = toInt(eff.secondary);
+    applyEffect(data, state, aId, bId, primaryAxis, primary, applied);
+    applyEffect(data, state, bId, aId, primaryAxis, secondary, applied);
+    if (axes.length > 1) {
+      const secondAxis = axes[1].key;
+      applyEffect(data, state, aId, bId, secondAxis, secondary, applied);
+      applyEffect(data, state, bId, aId, secondAxis, Math.floor(primary / 2), applied);
+    }
+    const byAxis = isObj(scene.effectsByAxis) ? scene.effectsByAxis : {};
+    const enabled = axisKeySet(data);
+    for (const axisKey of Object.keys(byAxis)) {
+      if (enabled[axisKey] !== true) continue;
+      const delta = toInt(byAxis[axisKey]);
+      applyEffect(data, state, aId, bId, axisKey, delta, applied);
+      applyEffect(data, state, bId, aId, axisKey, Math.floor(delta / 2), applied);
+    }
+  }
+
+  function actionError(state, message) {
+    return { state: isObj(state) ? clone(state) : state, ok: false, error: message };
+  }
+
+  function ensureChapterGoals(state) {
+    if (!isObj(state.chapterGoals)) state.chapterGoals = { talk: 0, practice: 0, gear: 0 };
+    for (const key of ["talk", "practice", "gear"]) {
+      if (!isInt(state.chapterGoals[key])) state.chapterGoals[key] = 0;
+    }
+  }
+
+  function actionTitle(content, type) {
+    if (content && isObj(content.actions) && typeof content.actions[type] === "string") {
+      return content.actions[type];
+    }
+    return ACTION_TITLES[type] || type;
+  }
+
+  /**
+   * 日常行動を実行する（practice / rest / gear / work / talk）。tick を1進める。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 現在のゲーム状態（変更しない）。
+   * @param {{type: string, menu?: string, place?: string, precision?: number}} action 実行する行動。
+   * @returns {{state: object, ok: boolean, event?: object, error?: string}} 実行結果。
+   */
+  function performAction(ctx, state, action) {
+    requireCtx(ctx);
+    const { data, content } = ctx;
+    if (!isObj(action)) return actionError(state, "action オブジェクトが不正です");
+    if (state && state.endingKey) return actionError(state, "ゲームは終了しています");
+    if (state && state.match) return actionError(state, "試合中は行動できません");
+    if (state && isObj(state.bracket) && state.bracket.final !== "pending") {
+      return actionError(state, "決勝後のエピローグ中は行動できません");
+    }
+    const type = action.type;
+    if (["practice", "rest", "gear", "work", "talk"].indexOf(type) === -1) {
+      return actionError(state, "未知の action.type です: " + String(type));
+    }
+    const stats = isObj(state.stats) ? state.stats : {};
+    if (type === "gear" && !(stats.funds >= RULES.GEAR_COST && stats.gearLv < RULES.GEAR_MAX)) {
+      return actionError(state, "資金が不足しているか、機体Lvが上限のため整備できません");
+    }
+    if (type === "work") {
+      const precision = action.precision;
+      if (
+        typeof precision !== "number" ||
+        !Number.isFinite(precision) ||
+        precision < 0 ||
+        precision > 100
+      ) {
+        return actionError(state, "precision は 0〜100 の有限数で指定してください");
+      }
+    }
+    let placeInput = action.place;
+    if (type === "talk") {
+      if (placeInput === undefined) placeInput = action.placeId;
+      const places = data && Array.isArray(data.places) ? data.places : [];
+      if (typeof placeInput !== "string" || places.indexOf(placeInput) === -1) {
+        return actionError(state, "場所が不正です: " + String(placeInput));
+      }
+    }
+    let menu = "suguri";
+    const menuInput = action.menu !== undefined ? action.menu : action.menuId;
+    if (type === "practice") {
+      if (menuInput !== undefined) {
+        if (typeof menuInput !== "string") {
+          return actionError(state, "練習メニューが不正です");
+        }
+        menu = menuInput;
+      }
+      if (["suguri", "renkei", "chousei"].indexOf(menu) === -1) {
+        return actionError(state, "未知の練習メニューです: " + menu);
+      }
+      if (content && isObj(content.practice) && !hasOwn(content.practice, menu)) {
+        return actionError(state, "未知の練習メニューです: " + menu);
+      }
+    }
+
+    const next = clone(state);
+    if (!isObj(next.locations)) next.locations = {};
+    if (!isObj(next.stats)) next.stats = { skill: 20, stamina: 80, funds: 2000, gearLv: 0 };
+    ensureChapterGoals(next);
+    syncLocations(data, next, ctx.cast);
+    const playerId = next.playerId;
+    const tick = next.tick;
+    const place = next.locations[playerId];
+
+    if (type === "practice") {
+      const oldSkill = next.stats.skill;
+      const oldStamina = next.stats.stamina;
+      const applied = [];
+      let statChanges;
+      let text;
+      if (menu === "renkei") {
+        const partner = firstNpcAt(next, data, playerId, place);
+        if (!partner) {
+          return actionError(state, "同席している仲間がいないため連携できません");
+        }
+        const newStamina = Math.max(0, oldStamina - RULES.RENKEI_STAMINA_COST);
+        next.stats.stamina = newStamina;
+        applyEffect(data, next, playerId, partner, "affinity", RULES.RENKEI_AFFINITY, applied);
+        applyEffect(data, next, playerId, partner, "trust", RULES.RENKEI_TRUST, applied);
+        applyEffect(data, next, partner, playerId, "affinity", 1, applied);
+        applyEffect(data, next, partner, playerId, "trust", 1, applied);
+        statChanges = { stamina: newStamina - oldStamina };
+        text = "連携を合わせた。体力 " + formatDelta(statChanges.stamina) + "、絆が深まった。";
+      } else if (menu === "chousei") {
+        const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.CHOUSEI_STAMINA_GAIN);
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + RULES.CHOUSEI_SKILL_GAIN);
+        next.stats.stamina = newStamina;
+        next.stats.skill = newSkill;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "呼吸を整えた。体力 " +
+          formatDelta(statChanges.stamina) +
+          "、実力 " +
+          formatDelta(statChanges.skill) +
+          "。";
+      } else {
+        const gain =
+          oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
+        const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
+        next.stats.skill = newSkill;
+        next.stats.stamina = newStamina;
+        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+        text =
+          "素振りをこなした。実力 " +
+          formatDelta(statChanges.skill) +
+          "、体力 " +
+          formatDelta(statChanges.stamina) +
+          "。";
+      }
+      next.chapterGoals.practice += 1;
+      const menuContent =
+        content && isObj(content.practice) && isObj(content.practice[menu])
+          ? content.practice[menu]
+          : null;
+      const menuName =
+        menuContent && typeof menuContent.name === "string" ? menuContent.name : ACTION_TITLES.practice;
+      const event = {
+        type: "action",
+        actionType: "practice",
+        menu: menu,
+        title: menuName,
+        lines: [{ speaker: "narrator", text: text }],
+        effects: applied,
+        statChanges: statChanges,
+        place: place,
+        tick: tick
+      };
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next, ctx.cast);
+      pushLog(next, tick, "action", text);
+      return { state: next, ok: true, event: event };
+    }
+
+    if (type === "rest") {
+      const oldStamina = next.stats.stamina;
+      const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.REST_GAIN);
+      next.stats.stamina = newStamina;
+      const statChanges = { stamina: newStamina - oldStamina };
+      const text = "休んだ。体力 " + formatDelta(statChanges.stamina) + "。";
+      const event = {
+        type: "action",
+        actionType: "rest",
+        title: ACTION_TITLES.rest,
+        lines: [{ speaker: "narrator", text: text }],
+        effects: [],
+        statChanges: statChanges,
+        place: place,
+        tick: tick
+      };
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next, ctx.cast);
+      pushLog(next, tick, "action", text);
+      return { state: next, ok: true, event: event };
+    }
+
+    if (type === "gear") {
+      const oldFunds = next.stats.funds;
+      const oldGear = next.stats.gearLv;
+      next.stats.funds = oldFunds - RULES.GEAR_COST;
+      next.stats.gearLv = oldGear + 1;
+      next.chapterGoals.gear += 1;
+      const statChanges = {
+        funds: next.stats.funds - oldFunds,
+        gearLv: next.stats.gearLv - oldGear
+      };
+      const text = "機体を整備した。資金 -" + RULES.GEAR_COST + "、機体Lv +1。";
+      const event = {
+        type: "action",
+        actionType: "gear",
+        title: ACTION_TITLES.gear,
+        lines: [{ speaker: "narrator", text: text }],
+        effects: [],
+        statChanges: statChanges,
+        place: place,
+        tick: tick
+      };
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next, ctx.cast);
+      pushLog(next, tick, "action", text);
+      return { state: next, ok: true, event: event };
+    }
+
+    if (type === "work") {
+      const precision = action.precision;
+      const oldStamina = next.stats.stamina;
+      const gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
+      next.stats.funds = next.stats.funds + gain;
+      const newStamina = Math.max(0, oldStamina - RULES.WORK_STAMINA_COST);
+      next.stats.stamina = newStamina;
+      const statChanges = { funds: gain, stamina: newStamina - oldStamina };
+      const text =
+        "バイトをした。資金 " + formatDelta(gain) + "、体力 " + formatDelta(statChanges.stamina) + "。";
+      const event = {
+        type: "action",
+        actionType: "work",
+        title: ACTION_TITLES.work,
+        lines: [{ speaker: "narrator", text: text }],
+        effects: [],
+        statChanges: statChanges,
+        place: place,
+        tick: tick
+      };
+      next.tick = Math.min(TICK_LIMIT, tick + 1);
+      syncLocations(data, next, ctx.cast);
+      pushLog(next, tick, "action", text);
+      return { state: next, ok: true, event: event };
+    }
+
+    const requestedPlace = placeInput;
+    const previousPlace = next.locations[playerId];
+    next.locations[playerId] = requestedPlace;
+    const timeText = slotLabel(data, next);
+    const candidates = collectTalkCandidates(ctx, next, requestedPlace, timeText, playerId);
+    if (candidates.length === 0) {
+      const charList = data && Array.isArray(data.characters) ? data.characters : [];
+      let anyHere = false;
+      for (const c of charList) {
+        if (isObj(c) && c.id !== playerId && next.locations[c.id] === requestedPlace) {
+          anyHere = true;
+          break;
+        }
+      }
+      const text = anyHere
+        ? requestedPlace + "には部員がいたが、会話は生まれなかった。"
+        : requestedPlace + "には誰もいない。";
+      next.locations[playerId] = previousPlace;
+      const event = {
+        type: "action",
+        actionType: "talk",
+        noTalk: true,
+        title: ACTION_TITLES.talk,
+        lines: [{ speaker: "narrator", text: text }],
+        effects: [],
+        statChanges: {},
+        place: requestedPlace,
+        tick: tick,
+        sceneId: null
+      };
+      pushLog(next, tick, "action", text);
+      return { state: next, ok: true, event: event };
+    }
+
+    const chosen = pickTalkCandidate(next, candidates, tick);
+    const scene = chosen.scene;
+    const aId = chosen.a;
+    const bId = chosen.b;
+    const cId = chosen.cId;
+    const pKey = chosen.pairKey;
+    const lines = buildSceneLines(ctx, next, scene, aId, bId, cId, pKey, requestedPlace, tick);
+    const applied = [];
+    applySceneEffects(data, next, scene, aId, bId, applied);
+    if (
+      typeof scene.setsFlag === "string" &&
+      scene.setsFlag.length > 0 &&
+      scene.setsFlag.length <= FLAG_TEXT_MAX
+    ) {
+      if (!isObj(next.pairFlags)) next.pairFlags = {};
+      if (!Array.isArray(next.pairFlags[pKey])) next.pairFlags[pKey] = [];
+      const pairFlags = next.pairFlags[pKey];
+      if (pairFlags.indexOf(scene.setsFlag) === -1 && pairFlags.length < PAIR_FLAGS_MAX) {
+        pairFlags.push(scene.setsFlag);
+      }
+    }
+    const chars = characterMap(data);
+    const participants = [aId, bId];
+    if (cId) participants.push(cId);
+    const names = participants.map((id) => characterName(chars, id)).join("と");
+    const sceneLabel =
+      typeof scene.label === "string" && scene.label.length > 0 ? scene.label : scene.id;
+    const summary = requestedPlace + "で" + names + "が話した（" + sceneLabel + "）";
+    recordParticipantsHistory(data, next, participants, tick, requestedPlace, summary);
+    if (!isObj(next.sceneLastUsed)) next.sceneLastUsed = {};
+    next.sceneLastUsed[pKey + "|" + scene.id] = tick;
+    next.chapterGoals.talk += 1;
+    pushLastEffects(next, applied);
+    const event = {
+      type: "fieldTalk",
+      actionType: "talk",
+      title: sceneLabel,
+      lines: lines,
+      effects: applied,
+      statChanges: {},
+      place: requestedPlace,
+      tick: tick,
+      sceneId: scene.id,
+      pair: [aId, bId]
+    };
+    next.tick = Math.min(TICK_LIMIT, tick + 1);
+    syncLocations(data, next, ctx.cast);
+    pushLog(next, tick, "fieldTalk", summary);
+    return { state: next, ok: true, event: event };
+  }
+
+  function firstNpcAt(state, data, playerId, place) {
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      if (c.id === playerId) continue;
+      if (isObj(state.locations) && state.locations[c.id] === place) return c.id;
+    }
+    return null;
+  }
+
+  function decisionUnset(value) {
+    return value === null || value === undefined;
+  }
+
+  function pendingDecisionId(state) {
+    if (!isObj(state.decisions)) return null;
+    const matchKind = dueMatch(state);
+    if (matchKind === "semi" && decisionUnset(state.decisions.semi)) return "semi";
+    if (state.tick >= YUKI_DECISION_TICK && decisionUnset(state.decisions.yuki)) return "yuki";
+    if (matchKind === "final" && decisionUnset(state.decisions.final)) return "final";
+    return null;
+  }
+
+  function decisionPromptEvent(content, decisionId) {
+    const decisions = content && isObj(content.decisions) ? content.decisions : {};
+    const def = isObj(decisions[decisionId]) ? decisions[decisionId] : null;
+    const options = [];
+    if (def && isObj(def.options)) {
+      for (const id of Object.keys(def.options)) {
+        const option = def.options[id];
+        options.push({
+          id: id,
+          label: option && typeof option.label === "string" ? option.label : id
+        });
+      }
+    }
+    return {
+      type: "decision",
+      decisionId: decisionId,
+      title: def && typeof def.title === "string" ? def.title : "",
+      prompt: def && typeof def.prompt === "string" ? def.prompt : "",
+      options: options
+    };
   }
 
   function relationCard(data, state) {
@@ -1511,27 +4147,6 @@
     return "epi_none";
   }
 
-  function buildEnding(data, content, state, beatId) {
-    const clear = hasFlag(state, "勝利")
-      ? true
-      : hasFlag(state, "敗北")
-        ? false
-        : /win/i.test(String(beatId));
-    const cardId = relationCard(data, state);
-    const titles = content && isObj(content.titles) ? content.titles : {};
-    const outcomeTitle =
-      typeof titles[clear ? "win" : "lose"] === "string" ? titles[clear ? "win" : "lose"] : "";
-    const relationMap = isObj(titles.relation) ? titles.relation : {};
-    const relationTitle = typeof relationMap[cardId] === "string" ? relationMap[cardId] : "";
-    return {
-      clear: clear,
-      outcomeTitle: outcomeTitle,
-      relationTitle: relationTitle,
-      cardId: cardId,
-      beatId: beatId === undefined ? null : beatId
-    };
-  }
-
   function epilogueSummary(content, cardId) {
     const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
     const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : null;
@@ -1541,39 +4156,118 @@
     return normalized.slice(0, 60) + "…";
   }
 
-  function endingEventFromState(data, content, state) {
-    const ending = state && isObj(state.ending) ? state.ending : null;
-    if (!ending) return null;
-    const titles = content && isObj(content.titles) ? content.titles : {};
-    const fallbackOutcome =
-      typeof titles[ending.clear ? "win" : "lose"] === "string"
-        ? titles[ending.clear ? "win" : "lose"]
-        : "";
+  /**
+   * state の endingKey に対応するレジストリエントリを返す。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @returns {(object|null)} エントリ。無ければ null。
+   */
+  function endingEntryOf(ctx, state) {
+    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) return null;
+    const registry =
+      ctx && isObj(ctx.endings) && isObj(ctx.endings.registry) ? ctx.endings.registry : {};
+    return isObj(registry[state.endingKey]) ? registry[state.endingKey] : null;
+  }
+
+  function isClearOutcome(outcome, state) {
+    if (outcome === "champion" || outcome === "true") return true;
+    if (outcome === "bad_burnout" || outcome === "bad_broken") return false;
+    const bracket = isObj(state.bracket) ? state.bracket : {};
+    return bracket.final === "won" || hasFlag(state, "勝利");
+  }
+
+  /**
+   * endingKey が未設定なら解決して保存する（レジストリが空なら予備キー）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態（endingKey を更新する）。
+   * @returns {string} 設定された endingKey。
+   */
+  function ensureEndingKey(ctx, state) {
+    if (typeof state.endingKey === "string" && state.endingKey.length > 0) return state.endingKey;
+    const resolved = resolveEnding(ctx, state);
+    if (resolved) {
+      state.endingKey = resolved.key;
+      return resolved.key;
+    }
+    const registry =
+      isObj(ctx.endings) && isObj(ctx.endings.registry) ? ctx.endings.registry : {};
+    let best = null;
+    for (const key of Object.keys(registry)) {
+      const entry = registry[key];
+      if (!isObj(entry) || !isFiniteNumber(entry.order)) continue;
+      if (best === null || entry.order > best.order) best = entry;
+    }
+    if (best && typeof best.id === "string" && best.id.length > 0) {
+      state.endingKey = best.id;
+      return best.id;
+    }
+    state.endingKey = DEFAULT_FALLBACK_ENDING_KEY;
+    return state.endingKey;
+  }
+
+  /**
+   * エンディング表示イベントを endingKey から組み立てる。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @returns {(object|null)} エンディングイベント。
+   */
+  function endingEventFromState(ctx, state) {
+    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) return null;
+    const data = ctx.data;
+    const content = ctx.content;
+    const entry = endingEntryOf(ctx, state);
+    const cardId = entry ? entry.cardId : relationCard(data, state);
+    const derived = playOutcome(state);
     const outcome =
-      typeof ending.outcomeTitle === "string" && ending.outcomeTitle.length > 0
-        ? ending.outcomeTitle
-        : fallbackOutcome;
+      entry && typeof entry.outcome === "string" && entry.outcome.length > 0
+        ? entry.outcome
+        : derived === "champion"
+          ? "champion"
+          : derived === "finalist"
+            ? "finalist"
+            : "none";
+    const titles = content && isObj(content.titles) ? content.titles : {};
+    const outcomeMap =
+      content && isObj(content.ui) && isObj(content.ui.endingOutcome)
+        ? content.ui.endingOutcome
+        : {};
+    let outcomeTitle = typeof outcomeMap[outcome] === "string" ? outcomeMap[outcome] : "";
+    if (outcomeTitle.length === 0) {
+      const win = isClearOutcome(outcome, state);
+      outcomeTitle =
+        typeof titles[win ? "win" : "lose"] === "string" ? titles[win ? "win" : "lose"] : "";
+    }
     const relationMap = isObj(titles.relation) ? titles.relation : {};
-    const fallbackRelation =
-      typeof relationMap[ending.cardId] === "string" ? relationMap[ending.cardId] : "";
-    const relation =
-      typeof ending.relationTitle === "string" && ending.relationTitle.length > 0
-        ? ending.relationTitle
-        : fallbackRelation;
-    const title = relation.length > 0 ? outcome + "・" + relation : outcome;
+    const relationTitle = typeof relationMap[cardId] === "string" ? relationMap[cardId] : "";
+    const clear = isClearOutcome(outcome, state);
+    const tagline =
+      entry && typeof entry.tagline === "string" && entry.tagline.length > 0
+        ? entry.tagline
+        : epilogueSummary(content, cardId);
+    const title =
+      entry && typeof entry.title === "string" && entry.title.length > 0
+        ? entry.title
+        : relationTitle.length > 0
+          ? outcomeTitle + "・" + relationTitle
+          : outcomeTitle;
     return {
       type: "ending",
-      clear: ending.clear === true,
-      rank: outcome,
-      tagline: epilogueSummary(content, ending.cardId),
-      card: ending.cardId,
-      title: title
+      clear: clear,
+      rank: outcomeTitle,
+      tagline: tagline,
+      card: cardId,
+      title: title,
+      key: state.endingKey,
+      outcome: outcome
     };
   }
 
-  function toEndingIfNeeded(data, content, result) {
+  function toEndingIfNeeded(ctx, result) {
     if (result && result.event && result.event.kind === "ending") {
-      const event = endingEventFromState(data, content, result.state);
+      const event = endingEventFromState(ctx, result.state);
       if (event && result.event.lines !== undefined) event.lines = result.event.lines;
       return { state: result.state, event: event };
     }
@@ -1581,53 +4275,68 @@
   }
 
   /**
-   * エンディング表示用の情報を返す（終了判定は state.ending を正とする）。
+   * エンディング表示用の情報を返す（終了判定は endingKey を正とする）。
    *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
+   * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態。
-   * @param {object} [collection] コレクション（表示要約の参照用）。
-   * @returns {{ended: boolean, clear: (boolean|null), rank: string, tagline: string, card: (string|null), title: string}} 表示情報。
+   * @returns {{ended: boolean, clear: (boolean|null), rank: string, tagline: string, card: (string|null), title: string, key: (string|null), outcome: (string|null)}} 表示情報。
    */
-  function getEndingInfo(data, content, state, collection) {
-    if (!state || !isObj(state.ending)) {
-      return { ended: false, clear: null, rank: "", tagline: "", card: null, title: "" };
+  function getEndingInfo(ctx, state) {
+    requireCtx(ctx);
+    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) {
+      return {
+        ended: false,
+        clear: null,
+        rank: "",
+        tagline: "",
+        card: null,
+        title: "",
+        key: null,
+        outcome: null
+      };
     }
-    const event = endingEventFromState(data, content, state);
+    const event = endingEventFromState(ctx, state);
     return {
       ended: true,
       clear: event.clear,
       rank: event.rank,
       tagline: event.tagline,
       card: event.card,
-      title: event.title
+      title: event.title,
+      key: event.key,
+      outcome: event.outcome
     };
   }
 
   /**
-   * エンディングの後日談カードを返す（2周目は既収集カードに隠し台詞を1行追加）。
+   * エンディングの後日談カードを返す（endings.cards を優先し、無ければ content.epilogues）。
    *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
+   * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態。
-   * @param {object} [collection] コレクション。
-   * @returns {(object|null)} {id, title, text}。未終了なら null。
+   * @returns {(object|null)} {id, title, text, hidden}。未終了なら null。
    */
-  function epilogueFor(data, content, state, collection) {
-    if (!state || !isObj(state.ending)) return null;
-    const cardId = state.ending.cardId;
-    const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
-    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : {};
-    const already =
-      collection && Array.isArray(collection.cards) && collection.cards.indexOf(cardId) !== -1;
-    let text = typeof epi.text === "string" ? epi.text : "";
-    if (already && typeof epi.hidden === "string" && epi.hidden.length > 0) {
-      text = text.length > 0 ? text + "\n" + epi.hidden : epi.hidden;
+  function epilogueFor(ctx, state) {
+    requireCtx(ctx);
+    if (!state || typeof state.endingKey !== "string" || state.endingKey.length === 0) return null;
+    const entry = endingEntryOf(ctx, state);
+    const cardId = entry ? entry.cardId : relationCard(ctx.data, state);
+    const cards = ctx.endings && isObj(ctx.endings.cards) ? ctx.endings.cards : {};
+    if (isObj(cards[cardId])) {
+      const card = cards[cardId];
+      return {
+        id: cardId,
+        title: typeof card.title === "string" ? card.title : "",
+        text: typeof card.text === "string" ? card.text : "",
+        hidden: typeof card.hidden === "string" ? card.hidden : ""
+      };
     }
+    const epilogues = ctx.content && isObj(ctx.content.epilogues) ? ctx.content.epilogues : {};
+    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : {};
     return {
       id: cardId,
       title: typeof epi.title === "string" ? epi.title : "",
-      text: text
+      text: typeof epi.text === "string" ? epi.text : "",
+      hidden: typeof epi.hidden === "string" ? epi.hidden : ""
     };
   }
 
@@ -1762,706 +4471,16 @@
     return JSON.stringify(base);
   }
 
-  function decisionError(state, message) {
-    return { state: isObj(state) ? clone(state) : state, event: null, ok: false, error: message };
-  }
-
-  /**
-   * 決断を1回だけ選び、効果を適用する（時点の提示は UI 契約）。
-   *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
-   * @param {object} state ゲーム状態。
-   * @param {string} decisionId "semi" | "yuki" | "final"。
-   * @param {string} optionId 選択肢 ID。
-   * @returns {{state: object, event: (object|null), ok: boolean, error: (string|undefined)}} 選択結果。
-   */
-  function chooseDecision(data, content, state, decisionId, optionId) {
-    if (!state || state.ending) return decisionError(state, "ゲームは終了しています");
-    if (!hasOwn(DECISION_OPTIONS, decisionId)) {
-      return decisionError(state, "未知の決断です: " + String(decisionId));
-    }
-    if (DECISION_OPTIONS[decisionId].indexOf(optionId) === -1) {
-      return decisionError(state, "未知の選択肢です: " + String(optionId));
-    }
-    if (isObj(state.decisions) && state.decisions[decisionId] !== null && state.decisions[decisionId] !== undefined) {
-      return decisionError(state, "すでに選択済みです: " + decisionId);
-    }
-    const next = clone(state);
-    if (!isObj(next.decisions)) next.decisions = { semi: null, yuki: null, final: null };
-    next.decisions[decisionId] = optionId;
-    const playerId = next.playerId;
-    const applied = [];
-    if (decisionId === "semi") {
-      if (optionId === "cheer") {
-        applyEffect(data, next, playerId, "akagi", "affinity", 3, applied);
-        applyEffect(data, next, playerId, "akagi", "trust", 2, applied);
-      } else if (optionId === "provoke") {
-        applyEffect(data, next, playerId, "akagi", "affinity", 1, applied);
-        applyEffect(data, next, playerId, "akagi", "trust", 3, applied);
-      } else {
-        applyEffect(data, next, playerId, "akagi", "trust", 1, applied);
-      }
-    } else if (decisionId === "yuki") {
-      if (optionId === "honest") {
-        applyEffect(data, next, playerId, "sena", "affinity", 4, applied);
-        applyEffect(data, next, playerId, "sena", "romance", 3, applied);
-        ensureFlag(next, "ユキに本音");
-      } else {
-        applyEffect(data, next, playerId, "sena", "affinity", -2, applied);
-      }
-    }
-    pushLastEffects(next, applied);
-    const contentDecision =
-      content && isObj(content.decisions) && isObj(content.decisions[decisionId])
-        ? content.decisions[decisionId]
-        : null;
-    const optionContent =
-      contentDecision && isObj(contentDecision.options) && isObj(contentDecision.options[optionId])
-        ? contentDecision.options[optionId]
-        : null;
-    const rawLines = optionContent && Array.isArray(optionContent.lines) ? optionContent.lines : [];
-    const lines = [];
-    for (const text of rawLines) lines.push({ speaker: "narrator", text: String(text) });
-    const event = {
-      type: "decision",
-      decisionId: decisionId,
-      optionId: optionId,
-      title: contentDecision && typeof contentDecision.title === "string" ? contentDecision.title : "",
-      lines: lines,
-      effects: applied
-    };
-    pushLog(next, next.tick, "decision", decisionId + ": " + optionId);
-    return { state: next, event: event, ok: true };
-  }
-
-  function sceneNeedsC(scene) {
-    if (scene.cRole) return true;
-    const choices = [];
-    if (Array.isArray(scene.lines)) choices.push(scene.lines);
-    if (Array.isArray(scene.linesVariants)) {
-      for (const variant of scene.linesVariants) {
-        if (Array.isArray(variant)) choices.push(variant);
-      }
-    }
-    for (const lines of choices) {
-      for (const line of lines) {
-        if (!isObj(line)) continue;
-        if (line.speaker === "c") return true;
-        const texts = [line.text === undefined || line.text === null ? "" : String(line.text)];
-        if (isObj(line.by_character)) {
-          for (const key of Object.keys(line.by_character)) {
-            texts.push(String(line.by_character[key]));
-          }
-        }
-        for (const t of texts) {
-          if (C_TOKEN_PATTERN.test(t)) return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  function findCId(data, state, scene, aId, bId, place) {
-    const chars = characterMap(data);
-    const ids = Object.keys(chars).sort();
-    for (const id of ids) {
-      if (id === aId || id === bId || id === state.playerId) continue;
-      if (!state.locations || state.locations[id] !== place) continue;
-      if (scene.cRole && chars[id].role !== scene.cRole) continue;
-      return id;
-    }
-    return null;
-  }
-
-  function roleMatches(scene, chars, aId, bId) {
-    const a = chars[aId];
-    const b = chars[bId];
-    if (!a || !b) return false;
-    if (scene.aRole && a.role !== scene.aRole) return false;
-    if (scene.bRole && b.role !== scene.bRole) return false;
-    return true;
-  }
-
-  function collectFlags(state, pKey) {
-    const set = {};
-    const flags = Array.isArray(state.story && state.story.flags) ? state.story.flags : [];
-    for (const f of flags) set[f] = true;
-    const pairFlags = isObj(state.pairFlags) ? state.pairFlags[pKey] : null;
-    if (Array.isArray(pairFlags)) {
-      for (const f of pairFlags) set[f] = true;
-    }
-    return set;
-  }
-
-  function sceneMatches(data, state, scene, aId, bId, place, timeText, pKey) {
-    const axes = axesList(data);
-    if (axes.length === 0) return false;
-    const primaryAxis = axes[0].key;
-    const minPrimary = typeof scene.minPrimary === "number" ? scene.minPrimary : 0;
-    const maxPrimary = typeof scene.maxPrimary === "number" ? scene.maxPrimary : 100;
-    const primaryVal = Math.min(
-      getRelationship(state, aId, bId, primaryAxis),
-      getRelationship(state, bId, aId, primaryAxis)
-    );
-    if (primaryVal < minPrimary || primaryVal > maxPrimary) return false;
-    if (Array.isArray(scene.places) && scene.places.indexOf(place) === -1) return false;
-    if (Array.isArray(scene.time) && scene.time.indexOf(timeText) === -1) return false;
-
-    const flagSet = collectFlags(state, pKey);
-    const reqAll = Array.isArray(scene.requiresAll) ? scene.requiresAll : [];
-    for (const f of reqAll) {
-      if (flagSet[f] !== true) return false;
-    }
-    const reqAny = Array.isArray(scene.requiresAny) ? scene.requiresAny : [];
-    if (reqAny.length > 0) {
-      let hit = false;
-      for (const f of reqAny) {
-        if (flagSet[f] === true) {
-          hit = true;
-          break;
-        }
-      }
-      if (!hit) return false;
-    }
-    const forbids = Array.isArray(scene.forbids) ? scene.forbids : [];
-    for (const f of forbids) {
-      if (flagSet[f] === true) return false;
-    }
-    if (scene.needsSharedEvent) {
-      const hist = isObj(state.pairHistory) ? state.pairHistory[pKey] : null;
-      if (!Array.isArray(hist) || hist.length === 0) return false;
-    }
-    const rels = Array.isArray(scene.relationships) ? scene.relationships : [];
-    for (const rel of rels) {
-      if (!isObj(rel)) return false;
-      const fromId = rel.from === "a" ? aId : rel.from === "b" ? bId : rel.from;
-      const toId = rel.to === "a" ? aId : rel.to === "b" ? bId : rel.to;
-      if (typeof fromId !== "string" || typeof toId !== "string" || typeof rel.axis !== "string") {
-        return false;
-      }
-      const current = getRelationship(state, fromId, toId, rel.axis);
-      if (typeof rel.min === "number" && current < rel.min) return false;
-      if (typeof rel.max === "number" && current > rel.max) return false;
-    }
-    if (scene.requiresRomanceAllowed && !romanceAllowedData(data, aId, bId)) return false;
-    return true;
-  }
-
-  function collectTalkCandidates(data, state, place, timeText, playerId) {
-    const chars = characterMap(data);
-    const charList = data && Array.isArray(data.characters) ? data.characters : [];
-    const others = [];
-    for (const c of charList) {
-      if (!isObj(c) || typeof c.id !== "string") continue;
-      if (c.id === playerId) continue;
-      if (state.locations && state.locations[c.id] === place) others.push(c.id);
-    }
-    others.sort();
-    const scenes = data && Array.isArray(data.scenes) ? data.scenes : [];
-    const candidates = [];
-    for (const npcId of others) {
-      for (const scene of scenes) {
-        if (!isObj(scene) || typeof scene.id !== "string") continue;
-        let aId = null;
-        let bId = null;
-        if (roleMatches(scene, chars, playerId, npcId)) {
-          aId = playerId;
-          bId = npcId;
-        } else if (roleMatches(scene, chars, npcId, playerId)) {
-          aId = npcId;
-          bId = playerId;
-        } else {
-          continue;
-        }
-        const pKey = pairKey(aId, bId);
-        if (!sceneMatches(data, state, scene, aId, bId, place, timeText, pKey)) continue;
-        let cId = null;
-        if (sceneNeedsC(scene)) {
-          cId = findCId(data, state, scene, aId, bId, place);
-          if (!cId) continue;
-        }
-        candidates.push({
-          scene: scene,
-          a: aId,
-          b: bId,
-          pairKey: pKey,
-          cId: cId,
-          key: pKey + "|" + scene.id + "|" + aId + "," + bId
-        });
-      }
-    }
-    return candidates;
-  }
-
-  function pickTalkCandidate(state, candidates, tick) {
-    const fresh = [];
-    for (const cand of candidates) {
-      const sceneKey = cand.pairKey + "|" + cand.scene.id;
-      const last = isObj(state.sceneLastUsed) ? state.sceneLastUsed[sceneKey] : undefined;
-      if (typeof last !== "number" || tick - last >= RULES.FRESH_WINDOW) fresh.push(cand);
-    }
-    const pool = (fresh.length > 0 ? fresh : candidates).slice();
-    pool.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
-    if (pool.length === 1) return pool[0];
-    const keyList = pool.map((c) => c.key).join(";");
-    const index = hash(state.seed, tick, "talk", keyList) % pool.length;
-    return pool[index];
-  }
-
-  function replaceAllToken(text, token, value) {
-    return text.split(token).join(value);
-  }
-
-  function applySceneTokens(rawText, aChar, bChar, cChar, place, pastEvent) {
-    let text = String(rawText);
-    text = replaceAllToken(text, "{a_first}", charText(aChar, "firstPerson"));
-    text = replaceAllToken(text, "{b_first}", charText(bChar, "firstPerson"));
-    text = replaceAllToken(text, "{a_honorific}", charText(aChar, "honorific"));
-    text = replaceAllToken(text, "{b_honorific}", charText(bChar, "honorific"));
-    text = replaceAllToken(text, "{a_catch}", charCatchphrase(aChar));
-    text = replaceAllToken(text, "{b_catch}", charCatchphrase(bChar));
-    text = replaceAllToken(text, "{a}", charText(aChar, "name"));
-    text = replaceAllToken(text, "{b}", charText(bChar, "name"));
-    text = replaceAllToken(text, "{place}", String(place));
-    text = replaceAllToken(text, "{past_event}", String(pastEvent));
-    if (cChar) {
-      text = replaceAllToken(text, "{c_first}", charText(cChar, "firstPerson"));
-      text = replaceAllToken(text, "{c_honorific}", charText(cChar, "honorific"));
-      text = replaceAllToken(text, "{c_catch}", charCatchphrase(cChar));
-      text = replaceAllToken(text, "{c}", charText(cChar, "name"));
-    }
-    return text;
-  }
-
-  function buildSceneLines(data, state, scene, aId, bId, cId, pKey, place, tick) {
-    const choices = [];
-    if (Array.isArray(scene.lines) && scene.lines.length > 0) choices.push(scene.lines);
-    if (Array.isArray(scene.linesVariants)) {
-      for (const variant of scene.linesVariants) {
-        if (Array.isArray(variant) && variant.length > 0) choices.push(variant);
-      }
-    }
-    if (choices.length === 0) return [];
-    const index = hash(state.seed, tick, "lines", scene.id, pKey) % choices.length;
-    const chosen = choices[index];
-    const chars = characterMap(data);
-    const aChar = chars[aId];
-    const bChar = chars[bId];
-    const cChar = cId ? chars[cId] : null;
-    let pastEvent = "";
-    if (scene.needsSharedEvent) {
-      const hist = isObj(state.pairHistory) ? state.pairHistory[pKey] : null;
-      if (Array.isArray(hist) && hist.length > 0) {
-        const latest = hist[hist.length - 1];
-        if (isObj(latest) && typeof latest.summary === "string") pastEvent = latest.summary;
-      }
-    }
-    const out = [];
-    for (const line of chosen) {
-      if (!isObj(line)) continue;
-      const rawSpeaker = line.speaker;
-      let speaker;
-      if (rawSpeaker === "narrator") speaker = "narrator";
-      else if (rawSpeaker === "c") speaker = cId || aId;
-      else if (rawSpeaker === "b") speaker = bId;
-      else speaker = aId;
-      let rawText = line.text === undefined || line.text === null ? "" : String(line.text);
-      if (isObj(line.by_character) && hasOwn(line.by_character, speaker)) {
-        rawText = String(line.by_character[speaker]);
-      }
-      const text = applySceneTokens(rawText, aChar, bChar, cChar, place, pastEvent);
-      const item = { speaker: speaker, text: text };
-      if (line.inner === true) item.inner = true;
-      out.push(item);
-    }
-    return out;
-  }
-
-  function applySceneEffects(data, state, scene, aId, bId, applied) {
-    const axes = axesList(data);
-    if (axes.length === 0) return;
-    const primaryAxis = axes[0].key;
-    const eff = isObj(scene.effects) ? scene.effects : {};
-    const primary = toInt(eff.primary);
-    const secondary = toInt(eff.secondary);
-    applyEffect(data, state, aId, bId, primaryAxis, primary, applied);
-    applyEffect(data, state, bId, aId, primaryAxis, secondary, applied);
-    if (axes.length > 1) {
-      const secondAxis = axes[1].key;
-      applyEffect(data, state, aId, bId, secondAxis, secondary, applied);
-      applyEffect(data, state, bId, aId, secondAxis, Math.floor(primary / 2), applied);
-    }
-    const byAxis = isObj(scene.effectsByAxis) ? scene.effectsByAxis : {};
-    const enabled = axisKeySet(data);
-    for (const axisKey of Object.keys(byAxis)) {
-      if (enabled[axisKey] !== true) continue;
-      const delta = toInt(byAxis[axisKey]);
-      applyEffect(data, state, aId, bId, axisKey, delta, applied);
-      applyEffect(data, state, bId, aId, axisKey, Math.floor(delta / 2), applied);
-    }
-  }
-
-  function actionError(state, message) {
-    return { state: isObj(state) ? clone(state) : state, ok: false, error: message };
-  }
-
-  function ensureChapterGoals(state) {
-    if (!isObj(state.chapterGoals)) state.chapterGoals = { talk: 0, practice: 0, gear: 0 };
-    for (const key of ["talk", "practice", "gear"]) {
-      if (!isInt(state.chapterGoals[key])) state.chapterGoals[key] = 0;
-    }
-  }
-
-  function actionTitle(content, type) {
-    if (content && isObj(content.actions) && typeof content.actions[type] === "string") {
-      return content.actions[type];
-    }
-    return ACTION_TITLES[type] || type;
-  }
-
-  /**
-   * 日常行動を実行する（practice / rest / gear / work / talk）。tick を1進める。
-   *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
-   * @param {object} state 現在のゲーム状態（変更しない）。
-   * @param {{type: string, menu?: string, place?: string, precision?: number}} action 実行する行動。
-   * @returns {{state: object, ok: boolean, event?: object, error?: string}} 実行結果。
-   */
-  function performAction(data, content, state, action) {
-    if (!isObj(action)) return actionError(state, "action オブジェクトが不正です");
-    if (state && state.ending) return actionError(state, "ゲームは終了しています");
-    if (state && state.match) return actionError(state, "試合中は行動できません");
-    if (state && isObj(state.bracket) && state.bracket.final !== "pending") {
-      return actionError(state, "決勝後のエピローグ中は行動できません");
-    }
-    const type = action.type;
-    if (["practice", "rest", "gear", "work", "talk"].indexOf(type) === -1) {
-      return actionError(state, "未知の action.type です: " + String(type));
-    }
-    const stats = isObj(state.stats) ? state.stats : {};
-    if (type === "gear" && !(stats.funds >= RULES.GEAR_COST && stats.gearLv < RULES.GEAR_MAX)) {
-      return actionError(state, "資金が不足しているか、機体Lvが上限のため整備できません");
-    }
-    if (type === "work") {
-      const precision = action.precision;
-      if (
-        typeof precision !== "number" ||
-        !Number.isFinite(precision) ||
-        precision < 0 ||
-        precision > 100
-      ) {
-        return actionError(state, "precision は 0〜100 の有限数で指定してください");
-      }
-    }
-    let placeInput = action.place;
-    if (type === "talk") {
-      if (placeInput === undefined) placeInput = action.placeId;
-      const places = data && Array.isArray(data.places) ? data.places : [];
-      if (typeof placeInput !== "string" || places.indexOf(placeInput) === -1) {
-        return actionError(state, "場所が不正です: " + String(placeInput));
-      }
-    }
-    let menu = "suguri";
-    const menuInput = action.menu !== undefined ? action.menu : action.menuId;
-    if (type === "practice") {
-      if (menuInput !== undefined) {
-        if (typeof menuInput !== "string") {
-          return actionError(state, "練習メニューが不正です");
-        }
-        menu = menuInput;
-      }
-      if (["suguri", "renkei", "chousei"].indexOf(menu) === -1) {
-        return actionError(state, "未知の練習メニューです: " + menu);
-      }
-      if (content && isObj(content.practice) && !hasOwn(content.practice, menu)) {
-        return actionError(state, "未知の練習メニューです: " + menu);
-      }
-    }
-
-    const next = clone(state);
-    if (!isObj(next.locations)) next.locations = {};
-    if (!isObj(next.stats)) next.stats = { skill: 20, stamina: 80, funds: 2000, gearLv: 0 };
-    ensureChapterGoals(next);
-    syncLocations(data, next);
-    const playerId = next.playerId;
-    const tick = next.tick;
-    const place = next.locations[playerId];
-
-    if (type === "practice") {
-      const oldSkill = next.stats.skill;
-      const oldStamina = next.stats.stamina;
-      const applied = [];
-      let statChanges;
-      let text;
-      if (menu === "renkei") {
-        const partner = firstNpcAt(next, data, playerId, place);
-        if (!partner) {
-          return actionError(state, "同席している仲間がいないため連携できません");
-        }
-        const newStamina = Math.max(0, oldStamina - RULES.RENKEI_STAMINA_COST);
-        next.stats.stamina = newStamina;
-        applyEffect(data, next, playerId, partner, "affinity", RULES.RENKEI_AFFINITY, applied);
-        applyEffect(data, next, playerId, partner, "trust", RULES.RENKEI_TRUST, applied);
-        applyEffect(data, next, partner, playerId, "affinity", 1, applied);
-        applyEffect(data, next, partner, playerId, "trust", 1, applied);
-        statChanges = { stamina: newStamina - oldStamina };
-        text = "連携を合わせた。体力 " + formatDelta(statChanges.stamina) + "、絆が深まった。";
-      } else if (menu === "chousei") {
-        const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.CHOUSEI_STAMINA_GAIN);
-        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + RULES.CHOUSEI_SKILL_GAIN);
-        next.stats.stamina = newStamina;
-        next.stats.skill = newSkill;
-        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
-        text =
-          "呼吸を整えた。体力 " +
-          formatDelta(statChanges.stamina) +
-          "、実力 " +
-          formatDelta(statChanges.skill) +
-          "。";
-      } else {
-        const gain =
-          oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
-        const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
-        const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
-        next.stats.skill = newSkill;
-        next.stats.stamina = newStamina;
-        statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
-        text =
-          "素振りをこなした。実力 " +
-          formatDelta(statChanges.skill) +
-          "、体力 " +
-          formatDelta(statChanges.stamina) +
-          "。";
-      }
-      next.chapterGoals.practice += 1;
-      const menuContent =
-        content && isObj(content.practice) && isObj(content.practice[menu])
-          ? content.practice[menu]
-          : null;
-      const menuName =
-        menuContent && typeof menuContent.name === "string" ? menuContent.name : ACTION_TITLES.practice;
-      const event = {
-        type: "action",
-        actionType: "practice",
-        menu: menu,
-        title: menuName,
-        lines: [{ speaker: "narrator", text: text }],
-        effects: applied,
-        statChanges: statChanges,
-        place: place,
-        tick: tick
-      };
-      next.tick = Math.min(TICK_LIMIT, tick + 1);
-      syncLocations(data, next);
-      pushLog(next, tick, "action", text);
-      return { state: next, ok: true, event: event };
-    }
-
-    if (type === "rest") {
-      const oldStamina = next.stats.stamina;
-      const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.REST_GAIN);
-      next.stats.stamina = newStamina;
-      const statChanges = { stamina: newStamina - oldStamina };
-      const text = "休んだ。体力 " + formatDelta(statChanges.stamina) + "。";
-      const event = {
-        type: "action",
-        actionType: "rest",
-        title: ACTION_TITLES.rest,
-        lines: [{ speaker: "narrator", text: text }],
-        effects: [],
-        statChanges: statChanges,
-        place: place,
-        tick: tick
-      };
-      next.tick = Math.min(TICK_LIMIT, tick + 1);
-      syncLocations(data, next);
-      pushLog(next, tick, "action", text);
-      return { state: next, ok: true, event: event };
-    }
-
-    if (type === "gear") {
-      const oldFunds = next.stats.funds;
-      const oldGear = next.stats.gearLv;
-      next.stats.funds = oldFunds - RULES.GEAR_COST;
-      next.stats.gearLv = oldGear + 1;
-      next.chapterGoals.gear += 1;
-      const statChanges = {
-        funds: next.stats.funds - oldFunds,
-        gearLv: next.stats.gearLv - oldGear
-      };
-      const text = "機体を整備した。資金 -" + RULES.GEAR_COST + "、機体Lv +1。";
-      const event = {
-        type: "action",
-        actionType: "gear",
-        title: ACTION_TITLES.gear,
-        lines: [{ speaker: "narrator", text: text }],
-        effects: [],
-        statChanges: statChanges,
-        place: place,
-        tick: tick
-      };
-      next.tick = Math.min(TICK_LIMIT, tick + 1);
-      syncLocations(data, next);
-      pushLog(next, tick, "action", text);
-      return { state: next, ok: true, event: event };
-    }
-
-    if (type === "work") {
-      const precision = action.precision;
-      const oldStamina = next.stats.stamina;
-      const gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
-      next.stats.funds = next.stats.funds + gain;
-      const newStamina = Math.max(0, oldStamina - RULES.WORK_STAMINA_COST);
-      next.stats.stamina = newStamina;
-      const statChanges = { funds: gain, stamina: newStamina - oldStamina };
-      const text =
-        "バイトをした。資金 " + formatDelta(gain) + "、体力 " + formatDelta(statChanges.stamina) + "。";
-      const event = {
-        type: "action",
-        actionType: "work",
-        title: ACTION_TITLES.work,
-        lines: [{ speaker: "narrator", text: text }],
-        effects: [],
-        statChanges: statChanges,
-        place: place,
-        tick: tick
-      };
-      next.tick = Math.min(TICK_LIMIT, tick + 1);
-      syncLocations(data, next);
-      pushLog(next, tick, "action", text);
-      return { state: next, ok: true, event: event };
-    }
-
-    const requestedPlace = placeInput;
-    const previousPlace = next.locations[playerId];
-    next.locations[playerId] = requestedPlace;
-    const timeText = slotLabel(data, next);
-    const candidates = collectTalkCandidates(data, next, requestedPlace, timeText, playerId);
-    if (candidates.length === 0) {
-      const charList = data && Array.isArray(data.characters) ? data.characters : [];
-      let anyHere = false;
-      for (const c of charList) {
-        if (isObj(c) && c.id !== playerId && next.locations[c.id] === requestedPlace) {
-          anyHere = true;
-          break;
-        }
-      }
-      const text = anyHere
-        ? requestedPlace + "には部員がいたが、会話は生まれなかった。"
-        : requestedPlace + "には誰もいない。";
-      next.locations[playerId] = previousPlace;
-      const event = {
-        type: "action",
-        actionType: "talk",
-        noTalk: true,
-        title: ACTION_TITLES.talk,
-        lines: [{ speaker: "narrator", text: text }],
-        effects: [],
-        statChanges: {},
-        place: requestedPlace,
-        tick: tick,
-        sceneId: null
-      };
-      pushLog(next, tick, "action", text);
-      return { state: next, ok: true, event: event };
-    }
-
-    const chosen = pickTalkCandidate(next, candidates, tick);
-    const scene = chosen.scene;
-    const aId = chosen.a;
-    const bId = chosen.b;
-    const cId = chosen.cId;
-    const pKey = chosen.pairKey;
-    const lines = buildSceneLines(data, next, scene, aId, bId, cId, pKey, requestedPlace, tick);
-    const applied = [];
-    applySceneEffects(data, next, scene, aId, bId, applied);
-    if (
-      typeof scene.setsFlag === "string" &&
-      scene.setsFlag.length > 0 &&
-      scene.setsFlag.length <= FLAG_TEXT_MAX
-    ) {
-      if (!isObj(next.pairFlags)) next.pairFlags = {};
-      if (!Array.isArray(next.pairFlags[pKey])) next.pairFlags[pKey] = [];
-      const pairFlags = next.pairFlags[pKey];
-      if (pairFlags.indexOf(scene.setsFlag) === -1 && pairFlags.length < PAIR_FLAGS_MAX) {
-        pairFlags.push(scene.setsFlag);
-      }
-    }
-    const chars = characterMap(data);
-    const participants = [aId, bId];
-    if (cId) participants.push(cId);
-    const names = participants.map((id) => characterName(chars, id)).join("と");
-    const sceneLabel = typeof scene.label === "string" && scene.label.length > 0 ? scene.label : scene.id;
-    const summary = requestedPlace + "で" + names + "が話した（" + sceneLabel + "）";
-    recordParticipantsHistory(data, next, participants, tick, requestedPlace, summary);
-    if (!isObj(next.sceneLastUsed)) next.sceneLastUsed = {};
-    next.sceneLastUsed[pKey + "|" + scene.id] = tick;
-    next.chapterGoals.talk += 1;
-    pushLastEffects(next, applied);
-    const event = {
-      type: "fieldTalk",
-      actionType: "talk",
-      title: sceneLabel,
-      lines: lines,
-      effects: applied,
-      statChanges: {},
-      place: requestedPlace,
-      tick: tick,
-      sceneId: scene.id,
-      pair: [aId, bId]
-    };
-    next.tick = Math.min(TICK_LIMIT, tick + 1);
-    syncLocations(data, next);
-    pushLog(next, tick, "fieldTalk", summary);
-    return { state: next, ok: true, event: event };
-  }
-
-  function decisionUnset(value) {
-    return value === null || value === undefined;
-  }
-
-  function pendingDecisionId(state) {
-    if (!isObj(state.decisions)) return null;
-    const matchKind = dueMatch(state);
-    if (matchKind === "semi" && decisionUnset(state.decisions.semi)) return "semi";
-    if (state.tick >= YUKI_DECISION_TICK && decisionUnset(state.decisions.yuki)) return "yuki";
-    if (matchKind === "final" && decisionUnset(state.decisions.final)) return "final";
-    return null;
-  }
-
-  function decisionPromptEvent(content, decisionId) {
-    const decisions = content && isObj(content.decisions) ? content.decisions : {};
-    const def = isObj(decisions[decisionId]) ? decisions[decisionId] : null;
-    const options = [];
-    if (def && isObj(def.options)) {
-      for (const id of Object.keys(def.options)) {
-        const option = def.options[id];
-        options.push({
-          id: id,
-          label: option && typeof option.label === "string" ? option.label : id
-        });
-      }
-    }
-    return {
-      type: "decision",
-      decisionId: decisionId,
-      title: def && typeof def.title === "string" ? def.title : "",
-      prompt: def && typeof def.prompt === "string" ? def.prompt : "",
-      options: options
-    };
-  }
-
-  function forceFinish(data, content, state) {
+  function forceFinish(ctx, state) {
+    const { data } = ctx;
     const s = clone(state);
     s.tick = TICK_LIMIT;
-    syncLocations(data, s);
+    syncLocations(data, s, ctx.cast);
     if (!isObj(s.bracket)) {
       s.bracket = { region: "pending", semi: "pending", final: "pending" };
     }
     if (s.bracket.final === "pending") {
-      return startMatchInternal(data, content, s, "final");
+      return startMatchInternal(ctx, s, "final");
     }
     const used = isObj(s.story) && Array.isArray(s.story.used) ? s.story.used : [];
     if (s.bracket.final === "won") {
@@ -2470,50 +4489,63 @@
     } else if (used.indexOf("p1_11_defeat") === -1) {
       ensureFlag(s, FINAL_START_FLAG);
     }
-    const r = pumpStory(data, s, content);
+    const r = pumpStory(ctx, s);
     r.state.tick = TICK_LIMIT;
-    if (r.event) return toEndingIfNeeded(data, content, r);
-    const cardId = relationCard(data, r.state);
-    const titles = content && isObj(content.titles) ? content.titles : {};
-    const outcomeTitle = typeof titles.lose === "string" ? titles.lose : "";
-    const relationMap = isObj(titles.relation) ? titles.relation : {};
-    const relationTitle = typeof relationMap[cardId] === "string" ? relationMap[cardId] : "";
-    r.state.ending = {
-      clear: false,
-      outcomeTitle: outcomeTitle,
-      relationTitle: relationTitle,
-      cardId: cardId,
-      beatId: null
-    };
-    return { state: r.state, event: endingEventFromState(data, content, r.state) };
+    if (r.event) return toEndingIfNeeded(ctx, r);
+    ensureEndingKey(ctx, r.state);
+    r.state.forceStory = false;
+    return { state: r.state, event: endingEventFromState(ctx, r.state) };
+  }
+
+  function worldMaxId(state) {
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    let max = 0;
+    for (const entry of log) {
+      if (isObj(entry) && isInt(entry.id) && entry.id > max) max = entry.id;
+    }
+    return max;
   }
 
   /**
-   * 1 tick 分を解決する（試合予定→ストーリー→自由行動待ち）。
+   * 1 tick 分を解決する（world 更新→試合予定→ストーリー→自由行動待ち）。
    *
-   * @param {object} data ゲームデータ。
-   * @param {object} content ゲームコンテンツ。
+   * 先頭で advanceWorld を実行する（同一 tick では冪等）。戻り値の worldEvents は
+   * この呼び出しで新規に生まれた世界イベント（噂・ドラマ・arc）である。
+   *
+   * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態（変更しない）。
-   * @returns {{state: object, event: (object|null)}} 新しい状態とイベント（無ければ自由行動待ち）。
+   * @returns {{state: object, event: (object|null), worldEvents: Array<object>}} 新しい状態・イベント・世界イベント。
    */
-  function resolveTick(data, content, state) {
-    const s = clone(state);
-    syncLocations(data, s);
-    if (s.ending) return { state: s, event: null };
-    if (s.match) return { state: s, event: null };
+  function resolveTick(ctx, state) {
+    requireCtx(ctx);
+    const { data } = ctx;
+    const beforeId = worldMaxId(state);
+    const s = advanceWorld(ctx, state);
+    const worldEvents =
+      isObj(s.world) && Array.isArray(s.world.log)
+        ? s.world.log.filter((entry) => isObj(entry) && isInt(entry.id) && entry.id > beforeId)
+        : [];
+    const finish = (result) => ({
+      state: result.state,
+      event: result.event === undefined ? null : result.event,
+      worldEvents: worldEvents
+    });
+    syncLocations(data, s, ctx.cast);
+    if (s.endingKey) return finish({ state: s, event: null });
+    if (s.match) return finish({ state: s, event: null });
     if (isObj(s.bracket) && s.bracket.final !== "pending") {
       let cur = s;
       while (cur.tick < TICK_LIMIT) {
-        const finalStory = pumpStory(data, cur, content);
+        const finalStory = pumpStory(ctx, cur);
         if (finalStory.event) {
           finalStory.state.forceStory = false;
-          return toEndingIfNeeded(data, content, finalStory);
+          return finish(toEndingIfNeeded(ctx, finalStory));
         }
         cur = finalStory.state;
         cur.tick = Math.min(TICK_LIMIT, cur.tick + 1);
-        syncLocations(data, cur);
+        syncLocations(data, cur, ctx.cast);
       }
-      return forceFinish(data, content, cur);
+      return finish(forceFinish(ctx, cur));
     }
     const ch = chapterForTick(s.tick);
     if (ch !== s.chapter) {
@@ -2521,11 +4553,11 @@
       s.chapterGoals = { talk: 0, practice: 0, gear: 0 };
       const info = chapterInfo(s);
       const chapterContent =
-        content && isObj(content.chapters) && isObj(content.chapters[String(ch)])
-          ? content.chapters[String(ch)]
+        ctx.content && isObj(ctx.content.chapters) && isObj(ctx.content.chapters[String(ch)])
+          ? ctx.content.chapters[String(ch)]
           : null;
       const text = chapterContent && typeof chapterContent.text === "string" ? chapterContent.text : "";
-      return {
+      return finish({
         state: s,
         event: {
           type: "chapter",
@@ -2534,21 +4566,21 @@
           text: text,
           goals: info.goals
         }
-      };
+      });
     }
-    if (s.tick >= TICK_LIMIT) return forceFinish(data, content, s);
+    if (s.tick >= TICK_LIMIT) return finish(forceFinish(ctx, s));
     const decisionId = pendingDecisionId(s);
     if (decisionId) {
-      return { state: s, event: decisionPromptEvent(content, decisionId) };
+      return finish({ state: s, event: decisionPromptEvent(ctx.content, decisionId) });
     }
     const kind = dueMatch(s);
     if (kind) {
       if (kind === "final" && !hasFlag(s, FINAL_START_FLAG)) {
-        const r = pumpStory(data, s, content);
-        if (r.event) return toEndingIfNeeded(data, content, r);
-        return startMatchInternal(data, content, r.state, kind);
+        const r = pumpStory(ctx, s);
+        if (r.event) return finish(toEndingIfNeeded(ctx, r));
+        return finish(startMatchInternal(ctx, r.state, kind));
       }
-      return startMatchInternal(data, content, s, kind);
+      return finish(startMatchInternal(ctx, s, kind));
     }
     const windowEnd = s.chapter * CHAPTER_SIZE - 1;
     const chapterStart = s.tick === (s.chapter - 1) * CHAPTER_SIZE;
@@ -2559,14 +4591,14 @@
       placeBeatAvailable(data, s) ||
       s.forceStory;
     if (shouldPump) {
-      const r = pumpStory(data, s, content);
+      const r = pumpStory(ctx, s);
       if (r.event) {
         r.state.forceStory = false;
-        return toEndingIfNeeded(data, content, r);
+        return finish(toEndingIfNeeded(ctx, r));
       }
-      return { state: r.state, event: null };
+      return finish({ state: r.state, event: null });
     }
-    return { state: s, event: null };
+    return finish({ state: s, event: null });
   }
 
   /**
@@ -2612,6 +4644,19 @@
     serializeCollection: serializeCollection,
     getEndingInfo: getEndingInfo,
     epilogueFor: epilogueFor,
-    timingGaugePeriod: timingGaugePeriod
+    timingGaugePeriod: timingGaugePeriod,
+    advanceWorld: advanceWorld,
+    resolveEnding: resolveEnding,
+    getCharacterProfile: getCharacterProfile,
+    getDiary: getDiary,
+    getRumors: getRumors,
+    parseMeta: parseMeta,
+    mergeMeta: mergeMeta,
+    serializeMeta: serializeMeta,
+    parseSettings: parseSettings,
+    serializeSettings: serializeSettings,
+    galleryEntries: galleryEntries,
+    getTopicLines: getTopicLines,
+    endingReachable: endingReachable
   };
 });
