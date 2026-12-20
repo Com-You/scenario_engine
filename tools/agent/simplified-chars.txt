@@ -1,0 +1,5 @@
+﻿# Japanese-unused simplified Chinese + CN comma/semicolon.
+# Single source for Get-SimplifiedCharPattern (032). Lines starting with # are comments.
+# Do NOT add characters that are also Japanese kanji
+# (会 写 国 学 来 后 数 断 条 与 并 里 体 医 区 点 内 面).
+间门关说时东车见变让长险种谁值侧电话热动发图样务实经对这个们为从无开现进过还语边达运选单义产亲亿仅仓击带导处头报标权气汉吗兴战户扫扩据择显晓术杀杂风飞马鱼鸟龙，；

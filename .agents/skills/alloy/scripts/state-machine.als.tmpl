@@ -1,0 +1,29 @@
+-- State-machine model template (G4 scripts side).
+-- Copy and fill in: states, transition predicate, reachability runs, invariants.
+-- Naming: use cur/nxt (prime ' is forbidden in Alloy 6 CLI).
+-- Scopes: give abstract sigs an explicit scope per command (exactly N Sig).
+
+abstract sig End {}
+one sig EndA, EndB extends End {}
+
+sig State {
+  ended: lone End
+  -- flags: add domain fields here (keep reset targets explicit)
+}
+
+-- Transition. NOTE: keep frame conditions OUT of terminal transitions
+-- (frame + terminal assignment together yields UNSAT).
+pred step[cur, nxt: State] {
+  -- TODO: transition relation
+  -- TODO: frame condition for non-terminal moves only
+}
+
+pred ReachA { some s: State | s.ended = EndA }
+pred ReachB { some s: State | s.ended = EndB }
+
+-- TODO: give explicit scopes (e.g. exactly 3 State) to satisfy abstract-sig scope rule
+run ReachA for 3
+run ReachB for 3
+
+-- TODO: invariants (UNSAT expected = no counterexample)
+-- check Invariant { ... } for 3

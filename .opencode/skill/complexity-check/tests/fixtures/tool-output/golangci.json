@@ -1,0 +1,42 @@
+{
+  "Issues": [
+    {
+      "FromLinter": "gocyclo",
+      "Text": "cyclomatic complexity 18 of func `Handle` is high (> 10)",
+      "SourceLines": [],
+      "Replacement": null,
+      "Pos": {
+        "Filename": "internal/server/handler.go",
+        "Offset": 1224,
+        "Line": 42,
+        "Column": 1
+      },
+      "EndPos": {
+        "Filename": "internal/server/handler.go",
+        "Offset": 2310,
+        "Line": 96,
+        "Column": 2
+      },
+      "Severity": "warning"
+    },
+    {
+      "FromLinter": "gocognit",
+      "Text": "cognitive complexity 27 of func `Handle` is high (> 15)",
+      "SourceLines": [],
+      "Replacement": null,
+      "Pos": {
+        "Filename": "internal/server/handler.go",
+        "Offset": 1224,
+        "Line": 42,
+        "Column": 1
+      },
+      "EndPos": {
+        "Filename": "internal/server/handler.go",
+        "Offset": 2310,
+        "Line": 96,
+        "Column": 2
+      },
+      "Severity": "warning"
+    }
+  ]
+}

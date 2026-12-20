@@ -1,0 +1,760 @@
+{
+    "meta":  {
+                 "title":  "鉄屑の戦記-1部日本一編",
+                 "start":  "start",
+                 "generatedAt":  "2026-12-16 19:07:50"
+             },
+    "nodes":  {
+                  "e_bad_collapse":  {
+                                         "messages":  [
+                                                          {
+                                                              "text":  "無理な攻めで連携が崩れ、アークライトは予選で敗退しました。",
+                                                              "speaker":  "実況"
+                                                          },
+                                                          {
+                                                              "text":  "声が届かず沈んだ機体が教えた。次は仲間を信じて声をかけよ。",
+                                                              "speaker":  "ナレーション"
+                                                          },
+                                                          {
+                                                              "text":  "連携は声から生まれる。次は必ず仲間を頼って戦うんだぞ。",
+                                                              "speaker":  "ミナト"
+                                                          },
+                                                          {
+                                                              "text":  "空いた右側を見逃しました。声を出すべきでした、監督。",
+                                                              "speaker":  "ハヤト"
+                                                          }
+                                                      ],
+                                         "choices":  [
+
+                                                     ],
+                                         "next":  null,
+                                         "ending":  {
+                                                        "rank":  "「崩れた連携」",
+                                                        "shareText":  "【鉄屑の戦記】危険度75%。連携が崩れて予選敗退…次は声をかけられますか？",
+                                                        "danger":  "75%",
+                                                        "type":  "BAD"
+                                                    },
+                                         "directions":  [
+
+                                                        ],
+                                         "minigame":  null
+                                     },
+                  "e_bad_final":  {
+                                      "messages":  [
+                                                       {
+                                                           "text":  "あと一歩の差で攻撃が届かず、ハヤトは紙一重で敗れました。",
+                                                           "speaker":  "実況"
+                                                       },
+                                                       {
+                                                           "text":  "決勝で沈む機体が残した教訓は、タイミングを掴み直せだ。",
+                                                           "speaker":  "ナレーション"
+                                                       },
+                                                       {
+                                                           "text":  "斬撃まであと一歩だったね。合図の半拍が遅かった気がするよ。",
+                                                           "speaker":  "セナ"
+                                                       },
+                                                       {
+                                                           "text":  "合図は聞こえたのに身体が追いつかなかった。悔しいよ。",
+                                                           "speaker":  "ハヤト"
+                                                       }
+                                                   ],
+                                      "choices":  [
+
+                                                  ],
+                                      "next":  null,
+                                      "ending":  {
+                                                     "rank":  "「あと一歩」",
+                                                     "shareText":  "【鉄屑の戦記】危険度60%。決勝で紙一重の敗北…あのタイミング、掴み直せますか？",
+                                                     "danger":  "60%",
+                                                     "type":  "BAD"
+                                                 },
+                                      "directions":  [
+
+                                                     ],
+                                      "minigame":  null
+                                  },
+                  "e_bad_rush":  {
+                                     "messages":  [
+                                                      {
+                                                          "text":  "ハヤトの機体が突進した瞬間、相手の一撃が直撃しました。",
+                                                          "speaker":  "実況"
+                                                      },
+                                                      {
+                                                          "text":  "三秒で沈んだ機体が教えた。次はまず距離を保て、と。",
+                                                          "speaker":  "ナレーション"
+                                                      },
+                                                      {
+                                                          "text":  "距離を保てと言ったはずだ。その一言を忘れるなよ新人。",
+                                                          "speaker":  "ミナト"
+                                                      }
+                                                  ],
+                                     "choices":  [
+
+                                                 ],
+                                     "next":  null,
+                                     "ending":  {
+                                                    "rank":  "「3秒の敗北者」",
+                                                    "shareText":  "【鉄屑の戦記】危険度95%。初戦3秒で消えました…あなたは日本一になれますか？",
+                                                    "danger":  "95%",
+                                                    "type":  "BAD"
+                                                },
+                                     "directions":  [
+
+                                                    ],
+                                     "minigame":  null
+                                 },
+                  "e_bad_solo":  {
+                                     "messages":  [
+                                                      {
+                                                          "text":  "ハヤトは単独で攻め込み、仲間の援護から大きく離れました。",
+                                                          "speaker":  "実況"
+                                                      },
+                                                      {
+                                                          "text":  "孤立して敗れた機体が残した教訓は、仲間と連携せよだ。",
+                                                          "speaker":  "ナレーション"
+                                                      },
+                                                      {
+                                                          "text":  "信頼は声から始まるよ。次の挑戦では一緒に連携しようね。",
+                                                          "speaker":  "セナ"
+                                                      }
+                                                  ],
+                                     "choices":  [
+
+                                                 ],
+                                     "next":  null,
+                                     "ending":  {
+                                                    "rank":  "「孤独な暴走」",
+                                                    "shareText":  "【鉄屑の戦記】危険度90%。仲間を信じられず敗北…信頼とは何でしょう？",
+                                                    "danger":  "90%",
+                                                    "type":  "BAD"
+                                                },
+                                     "directions":  [
+
+                                                    ],
+                                     "minigame":  null
+                                 },
+                  "e_clear_champion":  {
+                                           "messages":  [
+                                                            {
+                                                                "text":  "日本一の瞬間だった。ハヤトは仲間と抱き合い、空を見上げた。",
+                                                                "speaker":  "ナレーション"
+                                                            },
+                                                            {
+                                                                "text":  "やった。弱小チームの新人が、ついに日本一を獲れたんだ。",
+                                                                "speaker":  "ハヤト"
+                                                            },
+                                                            {
+                                                                "text":  "おめでとうハヤト。みんなで掴んだ優勝だよ、本当に嬉しいね。",
+                                                                "speaker":  "セナ"
+                                                            },
+                                                            {
+                                                                "text":  "よく声をかけたなハヤト。お前を信じて戦えてよかったぞ。",
+                                                                "speaker":  "ミナト"
+                                                            }
+                                                        ],
+                                           "choices":  [
+
+                                                       ],
+                                           "next":  null,
+                                           "ending":  {
+                                                          "rank":  "「日本一の新人」",
+                                                          "shareText":  "【鉄屑の戦記】日本一を獲りました！弱小チームの新人の逆襲、見届けましたか？",
+                                                          "danger":  "0%",
+                                                          "type":  "CLEAR"
+                                                      },
+                                           "directions":  [
+                                                              {
+                                                                  "value":  "勝利のファンファーレと温かいテーマ",
+                                                                  "type":  "BGM"
+                                                              },
+                                                              {
+                                                                  "value":  "優勝カップが輝き、仲間が抱擁する場面",
+                                                                  "type":  "画面"
+                                                              }
+                                                          ],
+                                           "minigame":  null
+                                       },
+                  "n_alone":  {
+                                  "messages":  [
+                                                   {
+                                                       "text":  "一人で反復するしかない。誰にも頼らず鍛え抜くしかない。",
+                                                       "speaker":  "ハヤト"
+                                                   },
+                                                   {
+                                                       "text":  "ハヤトは夕方まで練習を重ね、汗を拭いながら静かに場を離れた。",
+                                                       "speaker":  "ナレーション"
+                                                   },
+                                                   {
+                                                       "text":  "汗が止まらないね。タオルを渡すから先に休んでよ。",
+                                                       "speaker":  "セナ"
+                                                   },
+                                                   {
+                                                       "text":  "ありがとうセナ。明日も基礎練習を続けるつもりだよ。",
+                                                       "speaker":  "ハヤト"
+                                                   }
+                                               ],
+                                  "choices":  [
+
+                                              ],
+                                  "next":  "n_match1",
+                                  "ending":  null,
+                                  "directions":  [
+
+                                                 ],
+                                  "minigame":  null
+                              },
+                  "n_bond":  {
+                                 "messages":  [
+                                                  {
+                                                      "text":  "監督、セナ。決勝の前に話しておこうと思って声をかけました。",
+                                                      "speaker":  "ハヤト"
+                                                  },
+                                                  {
+                                                      "text":  "ハヤトありがとう。心配してくれて本当に嬉しかったよ。",
+                                                      "speaker":  "セナ"
+                                                  },
+                                                  {
+                                                      "text":  "よし、チームの気持ちが一つになった。さあ決勝へ行こうぞ。",
+                                                      "speaker":  "ミナト"
+                                                  }
+                                              ],
+                                 "choices":  [
+
+                                             ],
+                                 "next":  "n_final_open",
+                                 "ending":  null,
+                                 "directions":  [
+
+                                                ],
+                                 "minigame":  null
+                             },
+                  "n_bond_silent":  {
+                                        "messages":  [
+                                                         {
+                                                             "text":  "俺は口出しせず、二人の判断を静かに見守ることに決めた。",
+                                                             "speaker":  "ハヤト"
+                                                         },
+                                                         {
+                                                             "text":  "言葉はないまま、チームは決勝へ向かう覚悟を固めていった。",
+                                                             "speaker":  "ナレーション"
+                                                         },
+                                                         {
+                                                             "text":  "見守ってくれる間に話せたよ。次からは早めに相談するね。",
+                                                             "speaker":  "セナ"
+                                                         },
+                                                         {
+                                                             "text":  "よし、作戦の変更は伝えたぞ。決勝の入り方を変えていくんだ。",
+                                                             "speaker":  "ミナト"
+                                                         }
+                                                     ],
+                                        "choices":  [
+
+                                                    ],
+                                        "next":  "n_final_open",
+                                        "ending":  null,
+                                        "directions":  [
+
+                                                       ],
+                                        "minigame":  null
+                                    },
+                  "n_climax":  {
+                                   "messages":  [
+                                                    {
+                                                        "text":  "今だ。掴んだ一瞬に、仲間の合図と共に斬り込んでいくよ。",
+                                                        "speaker":  "ハヤト"
+                                                    },
+                                                    {
+                                                        "text":  "信じられない一閃です。レンの守りがついに崩れましたね。",
+                                                        "speaker":  "実況"
+                                                    },
+                                                    {
+                                                        "text":  "甘い。正面からの斬撃はまだ通らないぞ。",
+                                                        "speaker":  "レン"
+                                                    },
+                                                    {
+                                                        "text":  "なんだその間合い。一歩先を読まれていたのか。",
+                                                        "speaker":  "レン"
+                                                    },
+                                                    {
+                                                        "text":  "……やられたな。最後まで見えなかった。認めるよ、新人。",
+                                                        "speaker":  "レン"
+                                                    }
+                                                ],
+                                   "choices":  [
+
+                                               ],
+                                   "next":  "e_clear_champion",
+                                   "ending":  null,
+                                   "directions":  [
+                                                      {
+                                                          "value":  "高揚する決着のテーマ",
+                                                          "type":  "BGM"
+                                                      },
+                                                      {
+                                                          "value":  "金属の衝突と会場のどよめき",
+                                                          "type":  "SE"
+                                                      },
+                                                      {
+                                                          "value":  "青白い閃光が画面いっぱいに広がる",
+                                                          "type":  "画面"
+                                                      }
+                                                  ],
+                                   "minigame":  null
+                               },
+                  "n_consult":  {
+                                    "messages":  [
+                                                     {
+                                                         "text":  "セナ、試合の順番で迷っている。仲間を信じたいのだが。",
+                                                         "speaker":  "ハヤト"
+                                                     },
+                                                     {
+                                                         "text":  "まずは小さく声をかけてみて。信頼の一歩はそこからだよ。",
+                                                         "speaker":  "セナ"
+                                                     },
+                                                     {
+                                                         "text":  "よし、その気持ちがあれば仲間もきっと応えてくれるはずだ。",
+                                                         "speaker":  "ミナト"
+                                                     }
+                                                 ],
+                                    "choices":  [
+
+                                                ],
+                                    "next":  "n_match1",
+                                    "ending":  null,
+                                    "directions":  [
+
+                                                   ],
+                                    "minigame":  null
+                                },
+                  "n_final_mid":  {
+                                      "messages":  [
+                                                       {
+                                                           "text":  "レンの圧がハヤトを押しています。機体の動きが重くなりました。",
+                                                           "speaker":  "実況"
+                                                       },
+                                                       {
+                                                           "text":  "最後の一瞬を見逃すな。合図はセナに任せていいんだぞ。",
+                                                           "speaker":  "ミナト"
+                                                       },
+                                                       {
+                                                           "text":  "了解しました。仲間の合図を信じて、最後の一瞬を待ちます。",
+                                                           "speaker":  "ハヤト"
+                                                       }
+                                                   ],
+                                      "choices":  [
+
+                                                  ],
+                                      "next":  "n_final_timing",
+                                      "ending":  null,
+                                      "directions":  [
+
+                                                     ],
+                                      "minigame":  null
+                                  },
+                  "n_final_open":  {
+                                       "messages":  [
+                                                        {
+                                                            "text":  "全国決勝です。鋼鉄学園のエース、レンが静かに登場しました。",
+                                                            "speaker":  "実況"
+                                                        },
+                                                        {
+                                                            "text":  "……アークライトか。面白いチームだな、見せてみろよ。",
+                                                            "speaker":  "レン"
+                                                        },
+                                                        {
+                                                            "text":  "レンが前へ出ただけで床が重く感じ、ハヤトは息を整えた。",
+                                                            "speaker":  "ナレーション"
+                                                        },
+                                                        {
+                                                            "text":  "日本一の座は譲らない。仲間と一緒に挑んでいくつもりだ。",
+                                                            "speaker":  "ハヤト"
+                                                        }
+                                                    ],
+                                       "choices":  [
+
+                                                   ],
+                                       "next":  "n_final_mid",
+                                       "ending":  null,
+                                       "directions":  [
+                                                          {
+                                                              "value":  "静かで重い決勝戦のテーマ",
+                                                              "type":  "BGM"
+                                                          }
+                                                      ],
+                                       "minigame":  null
+                                   },
+                  "n_final_timing":  {
+                                         "messages":  [
+                                                          {
+                                                              "text":  "レンの攻撃が迫る。閃きの瞬間を掴め、決して指を止めるな。",
+                                                              "speaker":  "ナレーション"
+                                                          }
+                                                      ],
+                                         "choices":  [
+
+                                                     ],
+                                         "next":  null,
+                                         "ending":  null,
+                                         "directions":  [
+                                                            {
+                                                                "value":  "レンの斬撃が迫る金属音",
+                                                                "type":  "SE"
+                                                            },
+                                                            {
+                                                                "value":  "動くゲージと閃きの瞬間を大きく表示",
+                                                                "type":  "画面"
+                                                            }
+                                                        ],
+                                         "minigame":  {
+                                                          "success":  "n_climax",
+                                                          "label":  "タイミング",
+                                                          "fail":  "e_bad_final",
+                                                          "type":  "timing",
+                                                          "goal":  3,
+                                                          "seconds":  10
+                                                      }
+                                     },
+                  "n_friend":  {
+                                   "messages":  [
+                                                    {
+                                                        "text":  "ミナト監督、作戦の変更は教えてね。私も準備をしておきたいの。",
+                                                        "speaker":  "セナ"
+                                                    },
+                                                    {
+                                                        "text":  "すまないセナ。伝え方が短くなっていたな、これからは直すよ。",
+                                                        "speaker":  "ミナト"
+                                                    },
+                                                    {
+                                                        "text":  "二人の間に、決勝前の小さなすれ違いが生まれてしまっていた。",
+                                                        "speaker":  "ナレーション"
+                                                    }
+                                                ],
+                                   "choices":  [
+                                                   {
+                                                       "target":  "n_bond",
+                                                       "label":  "声をかける"
+                                                   },
+                                                   {
+                                                       "target":  "n_bond_silent",
+                                                       "label":  "見守る"
+                                                   }
+                                               ],
+                                   "next":  null,
+                                   "ending":  null,
+                                   "directions":  [
+
+                                                  ],
+                                   "minigame":  null
+                               },
+                  "n_match1":  {
+                                   "messages":  [
+                                                    {
+                                                        "text":  "地区予選の一回戦です。新人ハヤトがアークライトで発進します。",
+                                                        "speaker":  "実況"
+                                                    },
+                                                    {
+                                                        "text":  "ハヤト焦らなくていいよ。いつもの練習を思い出してね。",
+                                                        "speaker":  "セナ"
+                                                    },
+                                                    {
+                                                        "text":  "距離感を忘れるな。仲間の声をよく聞いて戦っていくんだぞ。",
+                                                        "speaker":  "ミナト"
+                                                    }
+                                                ],
+                                   "choices":  [
+                                                   {
+                                                       "target":  "n_win1",
+                                                       "label":  "距離を保つ"
+                                                   },
+                                                   {
+                                                       "target":  "n_risk1",
+                                                       "label":  "近づいて攻める"
+                                                   }
+                                               ],
+                                   "next":  null,
+                                   "ending":  null,
+                                   "directions":  [
+                                                      {
+                                                          "value":  "試合開始のファンファーレと観客の歓声",
+                                                          "type":  "BGM"
+                                                      }
+                                                  ],
+                                   "minigame":  null
+                               },
+                  "n_practice":  {
+                                     "messages":  [
+                                                      {
+                                                          "text":  "まずは足さばきと距離感だ。焦らず基本を繰り返していけ。",
+                                                          "speaker":  "ミナト"
+                                                      },
+                                                      {
+                                                          "text":  "はい。弱点だった後退の動きを、今日こそ直してみせます。",
+                                                          "speaker":  "ハヤト"
+                                                      },
+                                                      {
+                                                          "text":  "素晴らしい集中力だね。終わったら温かいお茶を入れるよ。",
+                                                          "speaker":  "セナ"
+                                                      }
+                                                  ],
+                                     "choices":  [
+                                                     {
+                                                         "target":  "n_consult",
+                                                         "label":  "相談する"
+                                                     },
+                                                     {
+                                                         "target":  "n_alone",
+                                                         "label":  "独りで鍛える"
+                                                     }
+                                                 ],
+                                     "next":  null,
+                                     "ending":  null,
+                                     "directions":  [
+
+                                                    ],
+                                     "minigame":  null
+                                 },
+                  "n_risk1":  {
+                                  "messages":  [
+                                                   {
+                                                       "text":  "ハヤトが近づいて攻め込み、相手の反撃を受けて劣勢になりました。",
+                                                       "speaker":  "実況"
+                                                   },
+                                                   {
+                                                       "text":  "しまった。距離が近すぎて、今は避ける余地がなくなった。",
+                                                       "speaker":  "ハヤト"
+                                                   },
+                                                   {
+                                                       "text":  "ハヤト無理しないで。仲間の合図を聞いて立て直そうね。",
+                                                       "speaker":  "セナ"
+                                                   },
+                                                   {
+                                                       "text":  "了解しました。左へ退いて距離を取り直します、監督。",
+                                                       "speaker":  "ハヤト"
+                                                   }
+                                               ],
+                                  "choices":  [
+                                                  {
+                                                      "target":  "n_win1",
+                                                      "label":  "仲間を信じる"
+                                                  },
+                                                  {
+                                                      "target":  "e_bad_collapse",
+                                                      "label":  "無理に攻める"
+                                                  }
+                                              ],
+                                  "next":  null,
+                                  "ending":  null,
+                                  "directions":  [
+
+                                                 ],
+                                  "minigame":  null
+                              },
+                  "n_rush":  {
+                                 "messages":  [
+                                                  {
+                                                      "text":  "基礎なんて回り道だ。初戦から一気に決めてみせるのだ。",
+                                                      "speaker":  "ハヤト"
+                                                  },
+                                                  {
+                                                      "text":  "待てハヤト。相手との距離も見ずに突っ込むなと言ったのに。",
+                                                      "speaker":  "ミナト"
+                                                  }
+                                              ],
+                                 "choices":  [
+
+                                             ],
+                                 "next":  "e_bad_rush",
+                                 "ending":  null,
+                                 "directions":  [
+
+                                                ],
+                                 "minigame":  null
+                             },
+                  "n_semi":  {
+                                 "messages":  [
+                                                  {
+                                                      "text":  "準決勝です。熱血のアカギがハヤトの前に立ちはだかりました。",
+                                                      "speaker":  "実況"
+                                                  },
+                                                  {
+                                                      "text":  "よう新人。俺の速攻を避けられたら褒めてやるからな。",
+                                                      "speaker":  "アカギ"
+                                                  },
+                                                  {
+                                                      "text":  "避けてみせる。仲間と一緒に今日は絶対に勝ちにいくよ。",
+                                                      "speaker":  "ハヤト"
+                                                  }
+                                              ],
+                                 "choices":  [
+                                                 {
+                                                     "target":  "n_semi_mid",
+                                                     "label":  "連携を呼びかける"
+                                                 },
+                                                 {
+                                                     "target":  "n_semi_solo",
+                                                     "label":  "独断で攻める"
+                                                 }
+                                             ],
+                                 "next":  null,
+                                 "ending":  null,
+                                 "directions":  [
+                                                    {
+                                                        "value":  "熱気のある準決勝のテーマ",
+                                                        "type":  "BGM"
+                                                    },
+                                                    {
+                                                        "value":  "会場の歓声と機体の駆動音",
+                                                        "type":  "SE"
+                                                    }
+                                                ],
+                                 "minigame":  null
+                             },
+                  "n_semi_mid":  {
+                                     "messages":  [
+                                                      {
+                                                          "text":  "ハヤト合図を出せ。みんなタイミングを合わせているはずだ。",
+                                                          "speaker":  "ミナト"
+                                                      },
+                                                      {
+                                                          "text":  "今だ。セナの合図で連携して、一気に畳みかけていくよ。",
+                                                          "speaker":  "ハヤト"
+                                                      },
+                                                      {
+                                                          "text":  "なんだその連携は。俺の速攻がかみ合わなくなってきたぞ。",
+                                                          "speaker":  "アカギ"
+                                                      }
+                                                  ],
+                                     "choices":  [
+
+                                                 ],
+                                     "next":  "n_friend",
+                                     "ending":  null,
+                                     "directions":  [
+
+                                                    ],
+                                     "minigame":  null
+                                 },
+                  "n_semi_solo":  {
+                                      "messages":  [
+                                                       {
+                                                           "text":  "俺が決める。連携を待たずに、今すぐ仕掛けてやるつもりだ。",
+                                                           "speaker":  "ハヤト"
+                                                       },
+                                                       {
+                                                           "text":  "独断の攻撃で位置がずれ、仲間との連携は崩れてしまったのだ。",
+                                                           "speaker":  "ナレーション"
+                                                       },
+                                                       {
+                                                           "text":  "ハヤト待て。声をかけずに攻めるなと言ったはずだぞ。",
+                                                           "speaker":  "ミナト"
+                                                       },
+                                                       {
+                                                           "text":  "援護の位置がずれたよ。このままでは挟まれてしまうよ。",
+                                                           "speaker":  "セナ"
+                                                       }
+                                                   ],
+                                      "choices":  [
+
+                                                  ],
+                                      "next":  "e_bad_collapse",
+                                      "ending":  null,
+                                      "directions":  [
+
+                                                     ],
+                                      "minigame":  null
+                                  },
+                  "n_solo":  {
+                                 "messages":  [
+                                                  {
+                                                      "text":  "作戦なんて待てない。俺のやり方で勝ってみせるつもりだ。",
+                                                      "speaker":  "ハヤト"
+                                                  },
+                                                  {
+                                                      "text":  "ハヤト待って。みんなで決めた順番を忘れないでほしいよ。",
+                                                      "speaker":  "セナ"
+                                                  }
+                                              ],
+                                 "choices":  [
+
+                                             ],
+                                 "next":  "e_bad_solo",
+                                 "ending":  null,
+                                 "directions":  [
+
+                                                ],
+                                 "minigame":  null
+                             },
+                  "n_win1":  {
+                                 "messages":  [
+                                                  {
+                                                      "text":  "ハヤトこっちだよ。みんなで挟み込む形を作っていこうね。",
+                                                      "speaker":  "セナ"
+                                                  },
+                                                  {
+                                                      "text":  "ありがとうございます。今度は仲間の声を聞いて距離を保ちます。",
+                                                      "speaker":  "ハヤト"
+                                                  },
+                                                  {
+                                                      "text":  "挟み込む形が決まった。相手の右を塞いで押し切るぞ。",
+                                                      "speaker":  "ミナト"
+                                                  },
+                                                  {
+                                                      "text":  "アークライトが見事に連携し、一回戦を突破しました。",
+                                                      "speaker":  "実況"
+                                                  }
+                                              ],
+                                 "choices":  [
+
+                                             ],
+                                 "next":  "n_semi",
+                                 "ending":  null,
+                                 "directions":  [
+
+                                                ],
+                                 "minigame":  null
+                             },
+                  "start":  {
+                                "messages":  [
+                                                 {
+                                                     "text":  "朝の光が差す部室で、ハヤトは静かに立って緊張していた。",
+                                                     "speaker":  "ナレーション"
+                                                 },
+                                                 {
+                                                     "text":  "今日からアークライトの一員です。よろしくお願いします。",
+                                                     "speaker":  "ハヤト"
+                                                 },
+                                                 {
+                                                     "text":  "新人か。まずは基礎から覚えろ。焦らず腕は後からつくぞ。",
+                                                     "speaker":  "ミナト"
+                                                 }
+                                             ],
+                                "choices":  [
+                                                {
+                                                    "target":  "n_practice",
+                                                    "label":  "練習に励む"
+                                                },
+                                                {
+                                                    "target":  "n_rush",
+                                                    "label":  "無謀に突っ込む"
+                                                },
+                                                {
+                                                    "target":  "n_solo",
+                                                    "label":  "作戦を無視する"
+                                                }
+                                            ],
+                                "next":  null,
+                                "ending":  null,
+                                "directions":  [
+                                                   {
+                                                       "value":  "明るく軽やかな部活のテーマ",
+                                                       "type":  "BGM"
+                                                   },
+                                                   {
+                                                       "value":  "朝の部室に日差しが差し込む",
+                                                       "type":  "画面"
+                                                   }
+                                               ],
+                                "minigame":  null
+                            }
+              }
+}

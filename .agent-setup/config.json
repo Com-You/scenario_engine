@@ -1,0 +1,61 @@
+{
+    "_comment":  "共有正本。プロジェクトルートの .agent-setup/config.json に配置（git管理対象）。実値禁止。正本: docs/spec/dual-repo-config.md",
+    "agentLibrary":  {
+                         "repoUrl":  "https://github.com/Com-You/agent-setup-library",
+                         "branch":  "main",
+                         "githubTokenEnv":  "AGSETUP_AGENT_LIB_TOKEN",
+                         "pushTokenEnv":  "AGSETUP_AGENT_LIB_PUSH_TOKEN"
+                     },
+    "projectRepo":  {
+                        "repoUrl":  "https://github.com/MyOrg/my-project",
+                        "branch":  "main",
+                        "githubTokenEnv":  "AGSETUP_PROJECT_REPO_TOKEN"
+                    },
+    "distribution":  {
+                         "industry":  "コンテンツ制作",
+                         "tools":  ["opencode"],
+                         "optionalCategories":  [
+                                                    "skills-style",
+                                                    "rules-python",
+                                                    "rules-architecture",
+                                                    "rules-doc-governance",
+                                                    "skills-doc-governance",
+                                                    "doc-templates-doc-governance",
+                                                    "rules-edit-hygiene",
+                                                    "skills-eval-driven",
+                                                    "harness-run-eval",
+                                                    "skills-long-run",
+                                                    "skills-swarm",
+                                                    "harness-check-milestone-gate",
+                                                    "harness-fix-markdown-links",
+                                                    "harness-review-common",
+                                                    "harness-review-tierdefinition",
+                                                    "harness-review-security",
+                                                    "harness-review-security-common",
+                                                    "harness-review-scansecrets-wrapper",
+                                                    "harness-review-security-checks",
+                                                    "harness-review-architecture",
+                                                    "harness-review-backend",
+                                                    "harness-review-contract",
+                                                    "harness-review-hotspots",
+                                                    "harness-review-all",
+                                                    "harness-content-build-api-inventory",
+                                                    "harness-route-scanner"
+                                                ],
+                         "skillTargets":  [
+                                              ".opencode\\skill"
+                                          ],
+                         "defaultMode":  "init"
+                     },
+    "docker":  {
+                   "Port":  4096,
+                   "Image":  "harness-dev:local",
+                   "EnvFile":  "docker/.env",
+                   "NoBrowser":  false,
+                   "username":  ""
+               },
+    "verification":  {
+                         "verifyScript":  "tools/agent/verify.ps1",
+                         "verifyCommand":  "powershell -File tools/agent/verify.ps1"
+                     }
+}

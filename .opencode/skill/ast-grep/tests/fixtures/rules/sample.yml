@@ -1,0 +1,10 @@
+id: sample-rule
+language: python
+severity: warning
+message: sample rule for e2e fixtures
+rule:
+  kind: function_definition
+  has:
+    pattern: |
+      print($$$ARGS)
+    stopBy: end

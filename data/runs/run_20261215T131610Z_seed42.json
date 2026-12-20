@@ -1,0 +1,1304 @@
+{
+  "saved_at": "20261215T131610Z",
+  "settings": {
+    "characters": [
+      {
+        "id": "player",
+        "name": "蒼井ハヤト",
+        "gender": "male",
+        "personality": "新人だが負けず嫌い。素直で努力家。",
+        "speech": "まっすぐで熱い。感情が言葉に乗りやすい。",
+        "goal": "地区予選を勝ち抜いて日本一を目指す",
+        "forbidden": "相手を見下す発言はしない",
+        "is_player": true,
+        "romance_interest": "any",
+        "romance_tendency": 30,
+        "sociability": 65
+      },
+      {
+        "id": "minato",
+        "name": "橘ミナト",
+        "gender": "female",
+        "personality": "冷静な監督。観察眼が鋭く、短く的確に指摘する。",
+        "speech": "丁寧だが歯切れが良い。褒め言葉は少ない代わりに重い。",
+        "goal": "チームを全国大会へ導く。選手の成長を見守る",
+        "forbidden": "選手同士を露骨に比較しない",
+        "is_player": false,
+        "romance_interest": "none",
+        "romance_tendency": 0,
+        "sociability": 45
+      },
+      {
+        "id": "akagi",
+        "name": "赤城リョウタ",
+        "gender": "male",
+        "personality": "自信過剰に見えて、負けず嫌いな熱血型ライバル。",
+        "speech": "大きく啖呵を切るが、負けると素直に認める。",
+        "goal": "ハヤトに勝って地区のエースの座を証明する",
+        "forbidden": "言い訳をしない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 15,
+        "sociability": 80
+      },
+      {
+        "id": "sena",
+        "name": "瀬名ユキ",
+        "gender": "female",
+        "personality": "同級生マネージャー。明るく世話好きで、部室の空気を和ませる。",
+        "speech": "柔らかく、よく笑う。困っている人を見ると放っておけない。",
+        "goal": "チームの勝利を裏側から支える。全員の健康管理",
+        "forbidden": "個人の弱みを部外に漏らさない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 45,
+        "sociability": 90
+      },
+      {
+        "id": "kurogane_jr",
+        "name": "黒羽レン",
+        "gender": "male",
+        "personality": "無口な実力者。寡黙だが、仲間を見捨てない。",
+        "speech": "短い言葉が多く、感情はあまり表に出さない。",
+        "goal": "静かに実力を証明する。チームに必要とされたい",
+        "forbidden": "自分の過去を詳しく語らない",
+        "is_player": false,
+        "romance_interest": [
+          "male",
+          "female"
+        ],
+        "romance_tendency": 20,
+        "sociability": 35
+      }
+    ],
+    "axes": [
+      {
+        "key": "affinity",
+        "label": "好感度",
+        "enabled": true,
+        "initial": 50
+      },
+      {
+        "key": "trust",
+        "label": "信頼",
+        "enabled": true,
+        "initial": 45
+      },
+      {
+        "key": "romance",
+        "label": "恋愛好感",
+        "enabled": false,
+        "initial": 30
+      }
+    ],
+    "places": [
+      "部室",
+      "アリーナ控室",
+      "ゲーセン",
+      "屋上",
+      "商店街"
+    ],
+    "seed": 42
+  },
+  "state": {
+    "tick": 8,
+    "day_label": "3日目",
+    "slot_label": "午前",
+    "axes": [
+      {
+        "key": "affinity",
+        "label": "好感度",
+        "enabled": true,
+        "initial": 50
+      },
+      {
+        "key": "trust",
+        "label": "信頼",
+        "enabled": true,
+        "initial": 45
+      }
+    ],
+    "characters": [
+      {
+        "id": "player",
+        "name": "蒼井ハヤト",
+        "gender": "male",
+        "personality": "新人だが負けず嫌い。素直で努力家。",
+        "speech": "まっすぐで熱い。感情が言葉に乗りやすい。",
+        "goal": "地区予選を勝ち抜いて日本一を目指す",
+        "forbidden": "相手を見下す発言はしない",
+        "is_player": true,
+        "romance_interest": "any",
+        "romance_tendency": 30,
+        "sociability": 65,
+        "place": "アリーナ控室"
+      },
+      {
+        "id": "minato",
+        "name": "橘ミナト",
+        "gender": "female",
+        "personality": "冷静な監督。観察眼が鋭く、短く的確に指摘する。",
+        "speech": "丁寧だが歯切れが良い。褒め言葉は少ない代わりに重い。",
+        "goal": "チームを全国大会へ導く。選手の成長を見守る",
+        "forbidden": "選手同士を露骨に比較しない",
+        "is_player": false,
+        "romance_interest": "none",
+        "romance_tendency": 0,
+        "sociability": 45,
+        "place": "ゲーセン"
+      },
+      {
+        "id": "akagi",
+        "name": "赤城リョウタ",
+        "gender": "male",
+        "personality": "自信過剰に見えて、負けず嫌いな熱血型ライバル。",
+        "speech": "大きく啖呵を切るが、負けると素直に認める。",
+        "goal": "ハヤトに勝って地区のエースの座を証明する",
+        "forbidden": "言い訳をしない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 15,
+        "sociability": 80,
+        "place": "屋上"
+      },
+      {
+        "id": "sena",
+        "name": "瀬名ユキ",
+        "gender": "female",
+        "personality": "同級生マネージャー。明るく世話好きで、部室の空気を和ませる。",
+        "speech": "柔らかく、よく笑う。困っている人を見ると放っておけない。",
+        "goal": "チームの勝利を裏側から支える。全員の健康管理",
+        "forbidden": "個人の弱みを部外に漏らさない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 45,
+        "sociability": 90,
+        "place": "商店街"
+      },
+      {
+        "id": "kurogane_jr",
+        "name": "黒羽レン",
+        "gender": "male",
+        "personality": "無口な実力者。寡黙だが、仲間を見捨てない。",
+        "speech": "短い言葉が多く、感情はあまり表に出さない。",
+        "goal": "静かに実力を証明する。チームに必要とされたい",
+        "forbidden": "自分の過去を詳しく語らない",
+        "is_player": false,
+        "romance_interest": [
+          "male",
+          "female"
+        ],
+        "romance_tendency": 20,
+        "sociability": 35,
+        "place": "アリーナ控室"
+      }
+    ],
+    "places": [
+      "部室",
+      "アリーナ控室",
+      "ゲーセン",
+      "屋上",
+      "商店街"
+    ],
+    "feelings": [
+      {
+        "from": "akagi",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 60
+      },
+      {
+        "from": "akagi",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 52
+      },
+      {
+        "from": "akagi",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 60
+      },
+      {
+        "from": "akagi",
+        "to": "minato",
+        "axis": "trust",
+        "value": 37
+      },
+      {
+        "from": "akagi",
+        "to": "player",
+        "axis": "affinity",
+        "value": 47
+      },
+      {
+        "from": "akagi",
+        "to": "player",
+        "axis": "trust",
+        "value": 51
+      },
+      {
+        "from": "akagi",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 57
+      },
+      {
+        "from": "akagi",
+        "to": "sena",
+        "axis": "trust",
+        "value": 41
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 50
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 38
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 47
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "minato",
+        "axis": "trust",
+        "value": 42
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "player",
+        "axis": "affinity",
+        "value": 60
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "player",
+        "axis": "trust",
+        "value": 49
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 42
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "axis": "trust",
+        "value": 47
+      },
+      {
+        "from": "minato",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 62
+      },
+      {
+        "from": "minato",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 49
+      },
+      {
+        "from": "minato",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 44
+      },
+      {
+        "from": "minato",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 44
+      },
+      {
+        "from": "minato",
+        "to": "player",
+        "axis": "affinity",
+        "value": 57
+      },
+      {
+        "from": "minato",
+        "to": "player",
+        "axis": "trust",
+        "value": 37
+      },
+      {
+        "from": "minato",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 46
+      },
+      {
+        "from": "minato",
+        "to": "sena",
+        "axis": "trust",
+        "value": 37
+      },
+      {
+        "from": "player",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 40
+      },
+      {
+        "from": "player",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 43
+      },
+      {
+        "from": "player",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 57
+      },
+      {
+        "from": "player",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 48
+      },
+      {
+        "from": "player",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 60
+      },
+      {
+        "from": "player",
+        "to": "minato",
+        "axis": "trust",
+        "value": 38
+      },
+      {
+        "from": "player",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 51
+      },
+      {
+        "from": "player",
+        "to": "sena",
+        "axis": "trust",
+        "value": 45
+      },
+      {
+        "from": "sena",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 48
+      },
+      {
+        "from": "sena",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 35
+      },
+      {
+        "from": "sena",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 45
+      },
+      {
+        "from": "sena",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 48
+      },
+      {
+        "from": "sena",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 56
+      },
+      {
+        "from": "sena",
+        "to": "minato",
+        "axis": "trust",
+        "value": 55
+      },
+      {
+        "from": "sena",
+        "to": "player",
+        "axis": "affinity",
+        "value": 56
+      },
+      {
+        "from": "sena",
+        "to": "player",
+        "axis": "trust",
+        "value": 44
+      }
+    ],
+    "episodes": [
+      {
+        "id": 1,
+        "tick": 0,
+        "label": "1日目 午前",
+        "place": "屋上",
+        "kind": "move",
+        "participants": [
+          "player"
+        ],
+        "summary": "蒼井ハヤトは屋上で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 2,
+        "tick": 0,
+        "label": "1日目 午前",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "summary": "橘ミナトはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 3,
+        "tick": 0,
+        "label": "1日目 午前",
+        "place": "部室",
+        "kind": "talk",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは部室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 4,
+        "tick": 0,
+        "label": "1日目 午前",
+        "place": "部室",
+        "kind": "practice",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキは部室で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 5,
+        "tick": 0,
+        "label": "1日目 午前",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "kurogane_jr"
+        ],
+        "summary": "黒羽レンはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 6,
+        "tick": 1,
+        "label": "1日目 午後",
+        "place": "屋上",
+        "kind": "interaction",
+        "participants": [
+          "player",
+          "sena"
+        ],
+        "summary": "屋上で蒼井ハヤトと瀬名ユキが話した（勝利の喜び）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「やった！ 瀬名ユキ、今の連携マジで決まったな！」"
+          },
+          {
+            "speaker": "sena",
+            "text": "瀬名ユキ「アリーナで勝ったぞ……！ 練習の成果だな」"
+          },
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「この調子なら、次もいける。今日は祝うぞ」"
+          },
+          {
+            "speaker": "sena",
+            "text": "瀬名ユキ「ああ！ まずは部室でみんなで騒ごう」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "sena",
+            "axis": "affinity",
+            "delta": 4,
+            "before": 47,
+            "after": 51,
+            "gated_romance": false
+          },
+          {
+            "from": "sena",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 53,
+            "after": 56,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "sena",
+            "axis": "trust",
+            "delta": 3,
+            "before": 42,
+            "after": 45,
+            "gated_romance": false
+          },
+          {
+            "from": "sena",
+            "to": "player",
+            "axis": "trust",
+            "delta": 2,
+            "before": 42,
+            "after": 44,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "tick": 1,
+        "label": "1日目 午後",
+        "place": "アリーナ控室",
+        "kind": "practice",
+        "participants": [
+          "minato",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で橘ミナトと黒羽レンが話した（一緒に練習）",
+        "dialogue": [
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「アリーナ控室空いたぞ。20分だけコンビ練習付き合えよ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「いいぞ。今日はどこから行く？ 連携のズレ、直したいところあるんだ」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「じゃあ初動からもう一回。俺が合図するから合わせろ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「了解。……今の、だいぶ揃ってきたな」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "minato",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 2,
+            "before": 42,
+            "after": 44,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "minato",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 44,
+            "after": 47,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 3,
+            "before": 41,
+            "after": 44,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "minato",
+            "axis": "trust",
+            "delta": 1,
+            "before": 41,
+            "after": 42,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "tick": 1,
+        "label": "1日目 午後",
+        "place": "部室",
+        "kind": "talk",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは部室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 9,
+        "tick": 2,
+        "label": "1日目 夕方",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "player"
+        ],
+        "summary": "蒼井ハヤトはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 10,
+        "tick": 2,
+        "label": "1日目 夕方",
+        "place": "ゲーセン",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "summary": "橘ミナトはゲーセンで移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 11,
+        "tick": 2,
+        "label": "1日目 夕方",
+        "place": "屋上",
+        "kind": "move",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは屋上で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 12,
+        "tick": 2,
+        "label": "1日目 夕方",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 13,
+        "tick": 2,
+        "label": "1日目 夕方",
+        "place": "アリーナ控室",
+        "kind": "practice",
+        "participants": [
+          "kurogane_jr"
+        ],
+        "summary": "黒羽レンはアリーナ控室で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 14,
+        "tick": 3,
+        "label": "1日目 夜",
+        "place": "アリーナ控室",
+        "kind": "interaction",
+        "participants": [
+          "player",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で蒼井ハヤトと黒羽レンが話した（称賛）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「さっきのラスト、黒羽レンの判断マジで助かった」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「え？ あれ、そんな大したことじゃ……」"
+          },
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「いや、冷静すぎだろ。あの場面、みんな焦ってたのに」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「……ありがとう。そう言ってもらえると嬉しいよ」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 4,
+            "before": 44,
+            "after": 48,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 1,
+            "before": 50,
+            "after": 51,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 1,
+            "before": 38,
+            "after": 39,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "trust",
+            "delta": 2,
+            "before": 43,
+            "after": 45,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "tick": 3,
+        "label": "1日目 夜",
+        "place": "屋上",
+        "kind": "interaction",
+        "participants": [
+          "minato",
+          "akagi"
+        ],
+        "summary": "屋上で橘ミナトと赤城リョウタが話した（称賛）",
+        "dialogue": [
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「さっきのラスト、赤城リョウタの判断マジで助かった」"
+          },
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「え？ あれ、そんな大したことじゃ……」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「いや、冷静すぎだろ。あの場面、みんな焦ってたのに」"
+          },
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「……ありがとう。そう言ってもらえると嬉しいよ」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "minato",
+            "to": "akagi",
+            "axis": "affinity",
+            "delta": 4,
+            "before": 58,
+            "after": 62,
+            "gated_romance": false
+          },
+          {
+            "from": "akagi",
+            "to": "minato",
+            "axis": "affinity",
+            "delta": 1,
+            "before": 59,
+            "after": 60,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "akagi",
+            "axis": "trust",
+            "delta": 1,
+            "before": 48,
+            "after": 49,
+            "gated_romance": false
+          },
+          {
+            "from": "akagi",
+            "to": "minato",
+            "axis": "trust",
+            "delta": 2,
+            "before": 35,
+            "after": 37,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "tick": 3,
+        "label": "1日目 夜",
+        "place": "アリーナ控室",
+        "kind": "talk",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキはアリーナ控室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 17,
+        "tick": 4,
+        "label": "2日目 午前",
+        "place": "アリーナ控室",
+        "kind": "practice",
+        "participants": [
+          "player"
+        ],
+        "summary": "蒼井ハヤトはアリーナ控室で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 18,
+        "tick": 4,
+        "label": "2日目 午前",
+        "place": "屋上",
+        "kind": "practice",
+        "participants": [
+          "minato"
+        ],
+        "summary": "橘ミナトは屋上で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 19,
+        "tick": 4,
+        "label": "2日目 午前",
+        "place": "屋上",
+        "kind": "rest",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは屋上で休んだ",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 20,
+        "tick": 4,
+        "label": "2日目 午前",
+        "place": "部室",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキは部室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 21,
+        "tick": 4,
+        "label": "2日目 午前",
+        "place": "アリーナ控室",
+        "kind": "talk",
+        "participants": [
+          "kurogane_jr"
+        ],
+        "summary": "黒羽レンはアリーナ控室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 22,
+        "tick": 5,
+        "label": "2日目 午後",
+        "place": "アリーナ控室",
+        "kind": "practice",
+        "participants": [
+          "player",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で蒼井ハヤトと黒羽レンが話した（一緒に練習）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「アリーナ控室空いたぞ。20分だけコンビ練習付き合えよ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「いいぞ。今日はどこから行く？ 連携のズレ、直したいところあるんだ」"
+          },
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「じゃあ初動からもう一回。俺が合図するから合わせろ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「了解。……今の、だいぶ揃ってきたな」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 2,
+            "before": 48,
+            "after": 50,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 51,
+            "after": 54,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 3,
+            "before": 39,
+            "after": 42,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "trust",
+            "delta": 1,
+            "before": 45,
+            "after": 46,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 23,
+        "tick": 5,
+        "label": "2日目 午後",
+        "place": "ゲーセン",
+        "kind": "interaction",
+        "participants": [
+          "minato",
+          "sena"
+        ],
+        "summary": "ゲーセンで橘ミナトと瀬名ユキが話した（謝罪と和解）",
+        "dialogue": [
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「さっきは言いすぎた。ごめん、瀬名ユキ」"
+          },
+          {
+            "speaker": "sena",
+            "text": "瀬名ユキ「……俺もカッとなってた。謝るのはこっちも同じだよ」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「チームなのに、足引っ張り合うのは終わりにしよう」"
+          },
+          {
+            "speaker": "sena",
+            "text": "瀬名ユキ「ああ。次はちゃんと話して決めよう」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "minato",
+            "to": "sena",
+            "axis": "affinity",
+            "delta": 5,
+            "before": 41,
+            "after": 46,
+            "gated_romance": false
+          },
+          {
+            "from": "sena",
+            "to": "minato",
+            "axis": "affinity",
+            "delta": 2,
+            "before": 54,
+            "after": 56,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "sena",
+            "axis": "trust",
+            "delta": 2,
+            "before": 35,
+            "after": 37,
+            "gated_romance": false
+          },
+          {
+            "from": "sena",
+            "to": "minato",
+            "axis": "trust",
+            "delta": 2,
+            "before": 53,
+            "after": 55,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 24,
+        "tick": 5,
+        "label": "2日目 午後",
+        "place": "屋上",
+        "kind": "talk",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは屋上で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 25,
+        "tick": 6,
+        "label": "2日目 夕方",
+        "place": "アリーナ控室",
+        "kind": "interaction",
+        "participants": [
+          "player",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で蒼井ハヤトと黒羽レンが話した（勝利の喜び）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「やった！ 黒羽レン、今の連携マジで決まったな！」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「アリーナで勝ったぞ……！ 練習の成果だな」"
+          },
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「この調子なら、次もいける。今日は祝うぞ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「ああ！ まずは部室でみんなで騒ごう」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 4,
+            "before": 50,
+            "after": 54,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 54,
+            "after": 57,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 3,
+            "before": 42,
+            "after": 45,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "trust",
+            "delta": 2,
+            "before": 46,
+            "after": 48,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 26,
+        "tick": 6,
+        "label": "2日目 夕方",
+        "place": "部室",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "summary": "橘ミナトは部室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 27,
+        "tick": 6,
+        "label": "2日目 夕方",
+        "place": "屋上",
+        "kind": "rest",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは屋上で休んだ",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 28,
+        "tick": 6,
+        "label": "2日目 夕方",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 29,
+        "tick": 7,
+        "label": "2日目 夜",
+        "place": "アリーナ控室",
+        "kind": "interaction",
+        "participants": [
+          "player",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で蒼井ハヤトと黒羽レンが話した（親密な挨拶）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「お、黒羽レン。今日もアリーナ控室で待ってたぞ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「悪りぃな、遅れて。……お前また先に練習してたろ」"
+          },
+          {
+            "speaker": "player",
+            "text": "蒼井ハヤト「少しだけ。お前のいない部室、静かすぎるんだよ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「はは、じゃあ今日も一緒にやろうぜ」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 54,
+            "after": 57,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 57,
+            "after": 60,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 3,
+            "before": 45,
+            "after": 48,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "player",
+            "axis": "trust",
+            "delta": 1,
+            "before": 48,
+            "after": 49,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 30,
+        "tick": 7,
+        "label": "2日目 夜",
+        "place": "ゲーセン",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "summary": "橘ミナトはゲーセンで移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 31,
+        "tick": 7,
+        "label": "2日目 夜",
+        "place": "屋上",
+        "kind": "rest",
+        "participants": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは屋上で休んだ",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 32,
+        "tick": 7,
+        "label": "2日目 夜",
+        "place": "商店街",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "summary": "瀬名ユキは商店街で移動した",
+        "dialogue": [],
+        "effects": []
+      }
+    ]
+  }
+}

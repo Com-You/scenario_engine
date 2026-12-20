@@ -1,0 +1,18 @@
+﻿{
+    "tool":  "review-architecture",
+    "tier1":  [
+
+              ],
+    "tier2_candidates":  [
+
+                         ],
+    "exitCode":  0,
+    "meta":  {
+                 "at":  "2026-12-20 14:08:37",
+                 "tool":  "review-architecture",
+                 "inspection_status":  "passed",
+                 "inspection_notes":  [
+
+                                      ]
+             }
+}

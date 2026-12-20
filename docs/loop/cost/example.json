@@ -1,0 +1,30 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "my-goal",
+  "level": "L3",
+  "observed_at": "2026-09-07T12:00:00+09:00",
+  "iterations_used": 12,
+  "wall_time_minutes": 180,
+  "hard_limit_hit": "none",
+  "budget_declared": "概算 50k tokens",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/my-goal.md",
+  "written_by": "loop-runner",
+  "iterations": [
+    {
+      "n": 1,
+      "at": "2026-09-07T09:00:00+09:00",
+      "task": "T-001 Walking Skeleton",
+      "verify": "OK",
+      "cost_note": null
+    },
+    {
+      "n": 12,
+      "at": "2026-09-07T12:00:00+09:00",
+      "task": "T-012 完了条件確認",
+      "verify": "OK",
+      "cost_note": null
+    }
+  ]
+}

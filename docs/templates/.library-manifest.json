@@ -1,0 +1,2810 @@
+{
+    "optionalCategories":  [
+                               "skills-style",
+                               "rules-python",
+                               "rules-architecture",
+                               "rules-doc-governance",
+                               "skills-doc-governance",
+                               "doc-templates-doc-governance",
+                               "rules-edit-hygiene",
+                               "skills-eval-driven",
+                               "harness-run-eval",
+                               "skills-long-run",
+                               "skills-swarm",
+                               "harness-check-milestone-gate",
+                               "harness-fix-markdown-links",
+                               "harness-review-common",
+                               "harness-review-tierdefinition",
+                               "harness-review-security",
+                               "harness-review-security-common",
+                               "harness-review-scansecrets-wrapper",
+                               "harness-review-security-checks",
+                               "harness-review-architecture",
+                               "harness-review-backend",
+                               "harness-review-contract",
+                               "harness-review-hotspots",
+                               "harness-review-all",
+                               "harness-content-build-api-inventory",
+                               "harness-route-scanner"
+                           ],
+    "files":  [
+                  {
+                      "path":  ".agents/rules/coding-style.md",
+                      "sha256":  "cd7909a497a0ea4c85b1c2fb798673f69a78cf8973a31fedf4bd2773d7eca217",
+                      "category":  "rules-core",
+                      "src":  "library/rules/coding-style.md"
+                  },
+                  {
+                      "path":  ".agents/rules/git-workflow.md",
+                      "sha256":  "3c4724bea446f9498a7e48f197c697e08939d9de45dd8ea3110adb0d4431cb28",
+                      "category":  "rules-core",
+                      "src":  "library/rules/git-workflow.md"
+                  },
+                  {
+                      "path":  ".agents/rules/testing-policy.md",
+                      "sha256":  "606483b6f6db942abdaed1a12c943051220bc943e943e42a09b4fd19aaec3b68",
+                      "category":  "rules-core",
+                      "src":  "library/rules/testing-policy.md"
+                  },
+                  {
+                      "path":  ".agents/rules/testing-detection-power.md",
+                      "sha256":  "09e86142998b4bc4b9a196001e251144ce97dda2e5e6519a0c66b1f71baf3981",
+                      "category":  "rules-core",
+                      "src":  "library/rules/testing-detection-power.md"
+                  },
+                  {
+                      "path":  ".agents/rules/security.md",
+                      "sha256":  "69564d5a8fbbfe73661e4e9537aefd6f7cdff02142ef5fd65d6046fa36595340",
+                      "category":  "rules-core",
+                      "src":  "library/rules/security.md"
+                  },
+                  {
+                      "path":  ".agents/rules/env-pitfalls.md",
+                      "sha256":  "a2cdb0d9312b89dd334c6f86e81f34211e17cc8aff1e76d166a1b8af04b649e6",
+                      "category":  "rules-core",
+                      "src":  "library/rules/env-pitfalls.md"
+                  },
+                  {
+                      "path":  ".agents/rules/docs-ssot-placement.md",
+                      "sha256":  "252676064cc776c5b90a53db90b40cfc8d0ece60317af722179ef3c45e0dc818",
+                      "category":  "rules-core",
+                      "src":  "library/rules/docs-ssot-placement.md"
+                  },
+                  {
+                      "path":  ".agents/rules/python.md",
+                      "sha256":  "c641765934fdd806fe08c4b080981ae684c1c8b0163c7a0b3ca48079af2c3de1",
+                      "category":  "rules-python",
+                      "src":  "library/rules/python.md"
+                  },
+                  {
+                      "path":  ".agents/rules/python-venv-discipline.md",
+                      "sha256":  "542d72c185c39d4749f96d9da14a311cad40e7127232f8b7d1fab24bf46f3413",
+                      "category":  "rules-python",
+                      "src":  "library/rules/python-venv-discipline.md"
+                  },
+                  {
+                      "path":  ".agents/rules/library-api-python.md",
+                      "sha256":  "f71436a5dee21ba22e83e2ae458fb40898ed65b5eb9ec287d66b618bd01ecdfa",
+                      "category":  "rules-python",
+                      "src":  "library/rules/library-api-python.md"
+                  },
+                  {
+                      "path":  ".agents/rules/architecture-boundaries.md",
+                      "sha256":  "caa33e80bcabc81ec30ff42e62494fa3b72ff3de75aab77a31b29c0b6ee86392",
+                      "category":  "rules-architecture",
+                      "src":  "library/rules/architecture-boundaries.md"
+                  },
+                  {
+                      "path":  ".agents/rules/decision-records.md",
+                      "sha256":  "ff8e451c259f7496c1f0025c9a1eccc39c4c884e44d943ef49be7caa3fda1798",
+                      "category":  "rules-doc-governance",
+                      "src":  "library/rules/decision-records.md"
+                  },
+                  {
+                      "path":  ".agents/rules/edit-format-discipline.md",
+                      "sha256":  "f6bf85643ecae967419c2198a3d56df6bc0c0b022ff40684938456c978cec735",
+                      "category":  "rules-edit-hygiene",
+                      "src":  "library/rules/edit-format-discipline.md"
+                  },
+                  {
+                      "path":  ".agents/rules/ruff-touched-files-only.md",
+                      "sha256":  "b82328e4c2f6af94b9a20b5f76ce48072208e2bebfac4eb37900febffc452dac",
+                      "category":  "rules-edit-hygiene",
+                      "src":  "library/rules/ruff-touched-files-only.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/atdd/eval.md",
+                      "sha256":  "11e8c4b78978455bd79ee70880c21fcbfec6c6ecccf3c9895e0a804bf7ec865f",
+                      "category":  "phases",
+                      "src":  "library/phases/atdd/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/atdd/SKILL.md",
+                      "sha256":  "251865ab273377a194ad02ed5926f2347e2eb7e3a2d590b3f4972eaf41997156",
+                      "category":  "phases",
+                      "src":  "library/phases/atdd/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/debug/eval.md",
+                      "sha256":  "76779ab6025c219701f353d4f006508c837824502baf7dbd3c07d6afd2a1ee26",
+                      "category":  "phases",
+                      "src":  "library/phases/debug/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/debug/SKILL.md",
+                      "sha256":  "899d0647585adb236751063bcbf50925d3e2dd8c376bb73b24a7901165aa732d",
+                      "category":  "phases",
+                      "src":  "library/phases/debug/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/design/eval.md",
+                      "sha256":  "bbcf55ff0fb431ed5dd5bf0ea5859368c05f8ddd22efcb2785b6a09a60b0745d",
+                      "category":  "phases",
+                      "src":  "library/phases/design/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/design/SKILL.md",
+                      "sha256":  "8f51f0a3a8dae573ac720d84d57eebb008ca0b02b8e8424013a3b953e06b5c9f",
+                      "category":  "phases",
+                      "src":  "library/phases/design/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/implement/eval.md",
+                      "sha256":  "2617181a5f46d65d24577f8f45c8869412c5b60a624b589df859628f32c031f6",
+                      "category":  "phases",
+                      "src":  "library/phases/implement/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/implement/SKILL.md",
+                      "sha256":  "9ebb01f90ca5cbbaccceefd7ee641c03d02d96bebd5d975b8bbb4fc1c4daea27",
+                      "category":  "phases",
+                      "src":  "library/phases/implement/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/release/eval.md",
+                      "sha256":  "47116c7dde157d113aba7385d9c5466951d2f5baf9e546823441387afb8531b8",
+                      "category":  "phases",
+                      "src":  "library/phases/release/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/release/SKILL.md",
+                      "sha256":  "a27309f81c4aff75eb6afb034370b24ef0009efeb4deacbf59a052b9b1452cb8",
+                      "category":  "phases",
+                      "src":  "library/phases/release/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/review/eval.md",
+                      "sha256":  "42a41864d5bfffd87403e210522f0e601fb9b6dab55ae2689a92edadaefd8aa1",
+                      "category":  "phases",
+                      "src":  "library/phases/review/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/review/SKILL.md",
+                      "sha256":  "afacba67a65628da61623fbf7a5051b005edf67b4d59282b12e356da40524ca9",
+                      "category":  "phases",
+                      "src":  "library/phases/review/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/specify/eval.md",
+                      "sha256":  "d9d672d7c875888f9de702bc3e320961a5e9782a625a2b2e6675ce48d346dcf8",
+                      "category":  "phases",
+                      "src":  "library/phases/specify/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/specify/SKILL.md",
+                      "sha256":  "b1adddc16b7337519948420bec4503c9a2df600316d6db0215d5f129e163564e",
+                      "category":  "phases",
+                      "src":  "library/phases/specify/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/tasks/eval.md",
+                      "sha256":  "3c2dc28019bdb0f57945bb64cd30012913e5b80973446dca256bf05c88e52e95",
+                      "category":  "phases",
+                      "src":  "library/phases/tasks/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/tasks/SKILL.md",
+                      "sha256":  "90ac18e0e9fb7473cef2805fc175248165f842c17fc9f0a5043795bc64562426",
+                      "category":  "phases",
+                      "src":  "library/phases/tasks/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/setup/eval.md",
+                      "sha256":  "333428d644137fd5c505837b54969b34d41e738c858404bb9baa13efbeb14c79",
+                      "category":  "skills-core",
+                      "src":  "library/skills/setup/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/setup/SKILL.md",
+                      "sha256":  "d15552e94100083379586e6b217ec22c85c69d20ad3c4227a446fb17654745a4",
+                      "category":  "skills-core",
+                      "src":  "library/skills/setup/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/setup/references/confirmation-turns.md",
+                      "sha256":  "3d18ef9eff2170d341726d3454b4d3e78d3be64eb238dfa0ee87496a0a1e0e95",
+                      "category":  "skills-core",
+                      "src":  "library/skills/setup/references/confirmation-turns.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/setup/references/rules-and-authoring.md",
+                      "sha256":  "93f20275e1eb4d77a342ef60c66a33ae232a02e7b4afebf326b150de0a4e7b26",
+                      "category":  "skills-core",
+                      "src":  "library/skills/setup/references/rules-and-authoring.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-library/eval.md",
+                      "sha256":  "2c89d82f910a17e86e8b270df0e1efec5959826bf21a9b05f22bbc0fd6249f14",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-library/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-library/SKILL.md",
+                      "sha256":  "3ce3bbfcc3b1cf11073e63b25ab884cf9507a8ac8b513342f9c525dc1b94c2ab",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-library/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-library/references/batch-import.md",
+                      "sha256":  "d4203e3220a66f31c7cc9b4fd6403de52b0e811418ce9171a23803065f0db183",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-library/references/batch-import.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-library/references/domain-layout.md",
+                      "sha256":  "874f2441b44444dddeb76174997e216b86284213b2cbf71347cba9501609e91c",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-library/references/domain-layout.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-library/references/redistribute.md",
+                      "sha256":  "af8168b4e4725abbb2573976dd129e44534a4b851ae13825016c8b1688b931d0",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-library/references/redistribute.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/rule-authoring/eval.md",
+                      "sha256":  "862cfcdfba5d8e10f928ef945810b0281f8511f43d32e304de264dc0a7eea7af",
+                      "category":  "skills-core",
+                      "src":  "library/skills/rule-authoring/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/rule-authoring/SKILL.md",
+                      "sha256":  "5fed5b221ab785cd946cd71161b28ad0496c3ddb53b83e5e4e989db6cec0bda2",
+                      "category":  "skills-core",
+                      "src":  "library/skills/rule-authoring/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-usage/eval.md",
+                      "sha256":  "b8d359516270c98c0beb6f1e6786d7821c473b926eee3e3e6f7f5c22cbaa4be2",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-usage/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-usage/SKILL.md",
+                      "sha256":  "55ace42a238fe5cf78e532afbc63bc33b61acf0c340fd848f33b1855b9eb6294",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-usage/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-usage/references/context-and-docs.md",
+                      "sha256":  "322ce29a3180cc3da31c535cc0b0ea842811eaaa39f451ba17b4acfcb6430432",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-usage/references/context-and-docs.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-usage/scripts/session-brief.ps1",
+                      "sha256":  "e94ced140b607cbc174d36a7b775f9389d26c92572f88fd4b400f56129b6bd47",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-usage/scripts/session-brief.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-ops-index/eval.md",
+                      "sha256":  "80fac1bd1b95b40633b18949dd013250c7d54b1281d3960ff4b0ec52eae7dfb8",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-ops-index/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/agent-ops-index/SKILL.md",
+                      "sha256":  "1b6204c2537321d928c4b95fbc7980735e088c786cc17d57f74870f64f323679",
+                      "category":  "skills-core",
+                      "src":  "library/skills/agent-ops-index/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/knowledge/eval.md",
+                      "sha256":  "738234490f830f9e620c10c71f144124e49ab84fe13146d520c67079f36cfee7",
+                      "category":  "skills-core",
+                      "src":  "library/skills/knowledge/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/knowledge/SKILL.md",
+                      "sha256":  "5126441e2da905094bdb48fdc26b37b44903063ccc0b6a727229542652e17b91",
+                      "category":  "skills-core",
+                      "src":  "library/skills/knowledge/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/eval.md",
+                      "sha256":  "35643757ea573083b2b787826b3f6901d99c1e885b5ab299496022943698a7d2",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/SKILL.md",
+                      "sha256":  "c2cd2f5bc4c379a12b0317c4a4cb77b768fd5d076247a2900a18dccd584e6359",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/references/audit-and-human.md",
+                      "sha256":  "6cf8e61d8d8b928b76c8a24ceb1e30039ebbc68a7a2b0c7b2f4d0351bbcfd70e",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/references/audit-and-human.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/references/persona-board.md",
+                      "sha256":  "623926b85aaaf869e2da19c812e36c0e473cfdd611a9f848cd18ec0eae3bf4a2",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/references/persona-board.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/references/resume-context.md",
+                      "sha256":  "488081db2828f5aaf9bef371a6bc35f8b2e8c9a343131bf73ea9fa80c32705e9",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/references/resume-context.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/loop/scripts/build-loop-cost-viewer.ps1",
+                      "sha256":  "19aefd628f17c6a08bcd8480a6a0d3b11124061b9f78a74154b98e58af42c9bc",
+                      "category":  "skills-core",
+                      "src":  "library/skills/loop/scripts/build-loop-cost-viewer.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/library-incorporate/eval.md",
+                      "sha256":  "7e850288be2220bccf0fb23b09e4774fae1c0d7f1f2ea9ab2eaa29b3f96c9062",
+                      "category":  "skills-core",
+                      "src":  "library/skills/library-incorporate/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/library-incorporate/SKILL.md",
+                      "sha256":  "7116d1a51e1fa44ed467f3fdcbc10dd96dcb3a702b31a505efe84b02c2f1da22",
+                      "category":  "skills-core",
+                      "src":  "library/skills/library-incorporate/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/library-incorporate/references/dedup-conflict.md",
+                      "sha256":  "425b76fb9265dff0a29840379d4875063b6b5f612bbc280104274bcb2e080b8d",
+                      "category":  "skills-core",
+                      "src":  "library/skills/library-incorporate/references/dedup-conflict.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/library-incorporate/references/reflux-and-categories.md",
+                      "sha256":  "3b523359f1ccbce5645b03479c51d4a0ad0a546890a0b8a1713251e92c513f72",
+                      "category":  "skills-core",
+                      "src":  "library/skills/library-incorporate/references/reflux-and-categories.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-related-docs/eval.md",
+                      "sha256":  "7ecbd8c7a11c503b09cc8fe4f0f68bbe0079441f558b37cd2d4f76942d538642",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-related-docs/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/sync-related-docs/SKILL.md",
+                      "sha256":  "c2d2fb6968f7b0b85d06936b7b88de59b9af7144d0153d98257b9a3b36d80e2e",
+                      "category":  "skills-core",
+                      "src":  "library/skills/sync-related-docs/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/kakuyomu-post-check/eval.md",
+                      "sha256":  "a1193e013dcd0dd68bc930aac014d75d091c549f1f828f7779fd96717a51a63b",
+                      "category":  "skills-content",
+                      "src":  "library/skills/kakuyomu-post-check/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/kakuyomu-post-check/SKILL.md",
+                      "sha256":  "3c3c61083677e871cc3da5db402fcea30b5c8e94e3d871da7a89c84d66f97354",
+                      "category":  "skills-content",
+                      "src":  "library/skills/kakuyomu-post-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/originality-check/eval.md",
+                      "sha256":  "23b3b90efc29af1e5ab3710d9a0f916e92612b7d56fa35f85dba7117787b530e",
+                      "category":  "skills-content",
+                      "src":  "library/skills/originality-check/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/originality-check/SKILL.md",
+                      "sha256":  "ea34d64cb4ffa5d0678db71f90e371d458af219d1fe3af7f27654d972154cb80",
+                      "category":  "skills-content",
+                      "src":  "library/skills/originality-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/proofread/eval.md",
+                      "sha256":  "98bfa567de3f57a50c3f1de7f00e5979b79d05df7c19d15dc0ff7a4a0c85d490",
+                      "category":  "skills-content",
+                      "src":  "library/skills/proofread/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/proofread/SKILL.md",
+                      "sha256":  "2bba8e167028f8d9f4d6204c30b306e6021e7d4605ec1228d84e4d332eb8a08b",
+                      "category":  "skills-content",
+                      "src":  "library/skills/proofread/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-game/eval.md",
+                      "sha256":  "2dea0b4286b13c3a8f60e4411ff8cc436b339335778a5c3290923ed9c086e989",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-game/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-game/SKILL.md",
+                      "sha256":  "22c95c8f390551c4841c13895cfb8ec56db2b447293001340418c83fe296ce0d",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-game/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-game/references/data-format.md",
+                      "sha256":  "a488f790e7001bce34008cfc9fc6a4b55544a13d63ad7a115a08340245774935",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-game/references/data-format.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-game/references/path-adaptation.md",
+                      "sha256":  "c006fe03ae0224e1f93b43108055a17afa26cb46b7b298b782204613ab989a03",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-game/references/path-adaptation.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-game/references/writing-pipeline.md",
+                      "sha256":  "eab7fdb4769c325b86c4b7119b371ec67cc33d257882f3a22a65d46855f42e00",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-game/references/writing-pipeline.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-reviewer/eval.md",
+                      "sha256":  "bb71029416c951c28bc29c88ba7b9d1c7541692621412e19d4b45d9715a01618",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-reviewer/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-reviewer/SKILL.md",
+                      "sha256":  "3e6bbd72f189a628a26d7e654f36ce9ce445b6ff84e71cc77022088da7b02df4",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-reviewer/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-fixer/eval.md",
+                      "sha256":  "9269dbf52de9b05f063ab321fc5f5b9e8ce45c72573353e055c692a873c3426f",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-fixer/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/scenario-fixer/SKILL.md",
+                      "sha256":  "8a048a8bbbe854459dba15f29ecfe246c0f37bba1792830d9ffc57ca3a5986d1",
+                      "category":  "skills-content",
+                      "src":  "library/skills/scenario-fixer/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-agent-pipeline/eval.md",
+                      "sha256":  "428082ec666976b7bafe5070b4c5a03c5c0842caa1338c2adf4cf2a551a9ae82",
+                      "category":  "skills-content",
+                      "src":  "library/skills/multi-agent-pipeline/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-agent-pipeline/SKILL.md",
+                      "sha256":  "2ab52110457b8ad4badf873b8f95381199ba83249c2ba8836c815a0d9ee321b6",
+                      "category":  "skills-content",
+                      "src":  "library/skills/multi-agent-pipeline/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-agent-pipeline/references/phase-c.md",
+                      "sha256":  "f1e81aa6428966f3c94d2a13c1ee24457bdeca0b05de55b9a6ea2ffe189e0783",
+                      "category":  "skills-content",
+                      "src":  "library/skills/multi-agent-pipeline/references/phase-c.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/self-improve-loop/eval.md",
+                      "sha256":  "79c01bbcd40ba79e0523fcf8bae9490ebd5850fa5924b6a6e876df7d0ae3a42c",
+                      "category":  "skills-content",
+                      "src":  "library/skills/self-improve-loop/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/self-improve-loop/SKILL.md",
+                      "sha256":  "3ac5ff877ef9f5d54104a21422c3a1c81f28f3c6c6de8697a82a5037dd8ae46f",
+                      "category":  "skills-content",
+                      "src":  "library/skills/self-improve-loop/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/review-integrator/eval.md",
+                      "sha256":  "6c8a124b832ec9464938e24bec055b289db58720f70aa53f6075b9ddf55284a3",
+                      "category":  "skills-content",
+                      "src":  "library/skills/review-integrator/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/review-integrator/SKILL.md",
+                      "sha256":  "b7d455843138fae6c281e8d6fda895785127dc2a024506e6e453a6f696145ce1",
+                      "category":  "skills-content",
+                      "src":  "library/skills/review-integrator/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/review-integrator/references/story-platform-overview.md",
+                      "sha256":  "4a8029efa88dc9a9231f386362a47e995fdd730f31e286951a65e97f6aaf687c",
+                      "category":  "skills-content",
+                      "src":  "library/skills/review-integrator/references/story-platform-overview.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/tdd/eval.md",
+                      "sha256":  "e0bf4733ca53e8e72e180070700c534b4d28f9dd806b8b70523355bef727ba85",
+                      "category":  "skills-style",
+                      "src":  "library/skills/tdd/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/tdd/SKILL.md",
+                      "sha256":  "17281097a9acd9a01bfeabe752ff354ac74714ae2d151293d61bf342dd74ee45",
+                      "category":  "skills-style",
+                      "src":  "library/skills/tdd/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/cause-effect-graph/eval.md",
+                      "sha256":  "55ac902bc7ddeda6551274bfa05088d0e87140fbde45b215b7b6c1bc659c4215",
+                      "category":  "skills-style",
+                      "src":  "library/skills/cause-effect-graph/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/cause-effect-graph/SKILL.md",
+                      "sha256":  "024378870e254672321e51690d6b0033d4a0cd59e73be3718aa3ea4e033d983a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/cause-effect-graph/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/cause-effect-graph/references/constraints-and-decision-table.md",
+                      "sha256":  "92af3b8bdcd95bdad3734f7f94f625fd521b65d5ea075540222ca8d695f39349",
+                      "category":  "skills-style",
+                      "src":  "library/skills/cause-effect-graph/references/constraints-and-decision-table.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/cause-effect-graph/references/review-report.md",
+                      "sha256":  "fdafaa120f106f9fac34b1f4901f3ee7e9e74fc13c9c34b8cc74d5299742d082",
+                      "category":  "skills-style",
+                      "src":  "library/skills/cause-effect-graph/references/review-report.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/security-review/eval.md",
+                      "sha256":  "34520a1101b2dc4e1436eee5215a52abaaf27a1eaf9d634b8e37fa6de68ab00c",
+                      "category":  "skills-style",
+                      "src":  "library/skills/security-review/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/security-review/SKILL.md",
+                      "sha256":  "450b898d3a14a59de550054632ca0f925c3a25b1642bfd1003df990b5407502c",
+                      "category":  "skills-style",
+                      "src":  "library/skills/security-review/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/brainstorming/eval.md",
+                      "sha256":  "50d3c988dc64a959cc9c1f2368e3cd1e0b0de9ef8cdb06c839fd8f34dfc1f896",
+                      "category":  "skills-style",
+                      "src":  "library/skills/brainstorming/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/brainstorming/SKILL.md",
+                      "sha256":  "5e3acc59e5e75f7dc2eaf78a9e8150f552c676b8f5856615f98af51faf80857f",
+                      "category":  "skills-style",
+                      "src":  "library/skills/brainstorming/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/api-inventory/eval.md",
+                      "sha256":  "ca8c11a0ce9c949b467d2ee3d3a8b7c07cd86e202e46553a313d8c908c2e75e5",
+                      "category":  "skills-style",
+                      "src":  "library/skills/api-inventory/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/api-inventory/SKILL.md",
+                      "sha256":  "0063beedbeb90e6290d574d7c8fe03c3bd47d9ce010093ba7596bfbfd6b60a96",
+                      "category":  "skills-style",
+                      "src":  "library/skills/api-inventory/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/api-inventory/scripts/build-api-inventory.ps1",
+                      "sha256":  "e3625c9581ba9d82bc8f53b70886748ea7ddf3830d82a38eaf819b27f73b9e47",
+                      "category":  "skills-style",
+                      "src":  "library/skills/api-inventory/scripts/build-api-inventory.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/implementation-format-check/eval.md",
+                      "sha256":  "859b9187ed5170c5c2cceabe4e579fa2d5347199182b96ce64843e303e5a6b0a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/implementation-format-check/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/implementation-format-check/SKILL.md",
+                      "sha256":  "ea83c9cd108b9c780bee0c9987afebbe64b335bf92aea97faf0ed28b444e5ce7",
+                      "category":  "skills-style",
+                      "src":  "library/skills/implementation-format-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/eval.md",
+                      "sha256":  "f3f0b2374e8ea70ed4b002fcf496325e6ca7fcff2c20231f336e1fa5ce0b7363",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/SKILL.md",
+                      "sha256":  "66d0364156a37a9a92ed8e2e2f574fd15bd705c6eb9e994d4eba82413533e411",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/references/complexity-config.example.json",
+                      "sha256":  "91cf6d657699bd1b5384821c8166572f05f9b6bb08126ea827c28555889ff16f",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/references/complexity-config.example.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/references/linters.json",
+                      "sha256":  "394ae4266e8149c9489a05c0e91726075c00510f902f7dc3c43ae5470d76621e",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/references/linters.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/references/linters.md",
+                      "sha256":  "8f0701eea5237dbaeb5021ff6aa76376eeca0bdd8b58bd352e22374bc947d354",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/references/linters.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/references/refactoring-playbook.md",
+                      "sha256":  "87aeeeaeec1fa5bcdeafbe0fd3afda2541906e3715e2f8c6cf421fe2dc2e63d1",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/references/refactoring-playbook.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/measure-complexity.ps1",
+                      "sha256":  "51feb6a28b230e06c23d8ac2ff85a7ffbc15321ef42c52aa750ee2cdc943749a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/measure-complexity.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/measure-heuristic.ps1",
+                      "sha256":  "f3efd49ec198ab7c5c8f96d6be35e5a26b47388c42693cb1df68cee75a72623a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/measure-heuristic.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Adapters.psm1",
+                      "sha256":  "34009838f8b1c56d657a709b37d84dc01dadeac82c8ed1ad806a9b20546b070f",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Adapters.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Baseline.psm1",
+                      "sha256":  "1a249ac74beae9c101de7dc591c735a7ab4a8308f0ef184f6f4e7b5ab6e65e8b",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Baseline.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Common.psm1",
+                      "sha256":  "a375b5a08d8e645790905e304ce97fa7995b804a13e6afbe5fa4bd2fef6d5654",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Common.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Config.psm1",
+                      "sha256":  "adca1401ddfb836ed3d40e47915f967ddd0321495e5afb87d7cd3f5ea030003e",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Config.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Discovery.psm1",
+                      "sha256":  "5e87faab6fc45de01e0e954a0c7da1bf7b17a5a28e6c43254a015e60b5de8a13",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Discovery.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Gate.psm1",
+                      "sha256":  "9dc4ed0eb10dabde1075ce4a84605b0d70451280de0be937496ea05d8109e72b",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Gate.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Heuristic.psm1",
+                      "sha256":  "a93c1b4358b76cb81c794532c9d0d9aa60fea6734c7a6b43b5e792283664bacf",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Heuristic.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Normalize.psm1",
+                      "sha256":  "6bdea5dab6da0da7266971e351c14dae84999172b705d0a21b748073c25a90ef",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Normalize.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Report.psm1",
+                      "sha256":  "c69332b7dbac55f7f6587baf7928bc0b9f7ac236cd11514ac8f990baaf553e4e",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Report.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/scripts/lib/Runner.psm1",
+                      "sha256":  "d9edc24cea6b6ad2bcd2317ed98a3688b5322e4a54b8e415965d1edd51dc8c63",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/scripts/lib/Runner.psm1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/run-tests.ps1",
+                      "sha256":  "a971e468929ba20cb43398713b6f6e834c21ea7b885f3703cc2d6683b9f0a7bf",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/run-tests.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-adapters.ps1",
+                      "sha256":  "8ecefce557135b41884866396b994b69d652e2aab5afa7db6039fef8e4fd427b",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-adapters.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-baseline.ps1",
+                      "sha256":  "9cbc078131bd1583afe8e91e68f1d55bd215b843fca0c2f76bb8bc60ed4f0a68",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-baseline.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-common.ps1",
+                      "sha256":  "52bb0ecf745dd25df73da7fd5b28af04aad2c4d87ee2262e78590986fd4d68ad",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-common.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-config.ps1",
+                      "sha256":  "7deddb9428a1246363b9b36944350d0714bfa00a707245d93efd6316735b239a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-config.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-discovery.ps1",
+                      "sha256":  "f4e67d78380632a0bd0370037b3a2d7613b1ae4574864a549d603e1152df4e65",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-discovery.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-entry.ps1",
+                      "sha256":  "ee4a31f3ed76523dee1febf6ada9ac27f00950a2eac63425737491e300a71224",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-entry.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-gate.ps1",
+                      "sha256":  "7acde3b710ae665d75089de6fe9aea778923eea58a005f1438bcc96e0c4fd9f8",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-gate.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-harness.ps1",
+                      "sha256":  "b2cfa891f05e6dc231924f131a92bf3d9b1b0387471fa44fa6a396074ba72e96",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-harness.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-helpers.ps1",
+                      "sha256":  "5e04170b017aa28f1ec8a8a36b7f80574345dede18962dd8f923818c87ed3f18",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-helpers.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-heuristic.ps1",
+                      "sha256":  "dd7ce4dfb17fbb6aacf8957d5badc4e42b679a03c8baf965fea46e922cb4957f",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-heuristic.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-normalize.ps1",
+                      "sha256":  "b1a5b7814e7629c0bf1d12f00a00e7938a352237650e90e2d360d7b22e60da4f",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-normalize.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/test-report.ps1",
+                      "sha256":  "0b4fc37b21af1a70020ebf13f69d4f932fd8b2952aec053a7936f18ba30bc5b4",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/test-report.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/paths/日本語 空白/sample.py",
+                      "sha256":  "8e52c8bcb90deea91c90071cfe35ee34b598b8313bc0e002bb03f5081d7b02e7",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/paths/日本語 空白/sample.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/powershell/sample.ps1",
+                      "sha256":  "4dadb242c4fb81b38a640b0e3df5d6401e2e52ccdd199a2f8163283495fcfea8",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/powershell/sample.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/python/complex.py",
+                      "sha256":  "db52ee3845e474a0099bab6b97d51915b48b994d8e099f9404e3218295e108be",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/python/complex.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/python/simple.py",
+                      "sha256":  "107473fc4a9e5e614c1dd2ff6825396f05fa7c9e5f80d50870b80cb9f383f860",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/python/simple.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/tool-output/biome.json",
+                      "sha256":  "9dff9772b11e7b55592d536b0f63d44d393b875d71708b0373e046c350bdf020",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/tool-output/biome.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/tool-output/clippy.txt",
+                      "sha256":  "280f80813c467e823337423633682aaddd83de3bccb96a853805316f9b827fc9",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/tool-output/clippy.txt"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/tool-output/eslint.json",
+                      "sha256":  "7e19d819175604e82c5c7db2cb7bf6e012eaf087bf35d77e0a7d17612372ab7c",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/tool-output/eslint.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/tool-output/golangci.json",
+                      "sha256":  "0b8f067ac4d1644052d882d0e05c44fffe76ea181219750c1c5a0e1847438e24",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/tool-output/golangci.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/complexity-check/tests/fixtures/tool-output/ruff.json",
+                      "sha256":  "b26674e5d1825db6fd058716428837308bf33f9d8a7ab95646acb87a92a22852",
+                      "category":  "skills-style",
+                      "src":  "library/skills/complexity-check/tests/fixtures/tool-output/ruff.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/eval.md",
+                      "sha256":  "e76f46ca26792c842ce8ee7f269506ee5bf5f243c1dc6865ec4123893bddb32a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/SKILL.md",
+                      "sha256":  "f151cc6a42cdf9399d73c58c3b7f266f3675c1bc58a4b717040b77c90e62dd99",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/references/kinds-quickref.md",
+                      "sha256":  "35bcc3cbbb48979b9d96556288e764f38b70549aab953ab9913365f1f8319d80",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/references/kinds-quickref.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/references/rule-cookbook.md",
+                      "sha256":  "82417c34f409ebcd396eddeaf535f92469e33e84e4dbaba8ed621ab00d5381bd",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/references/rule-cookbook.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/references/usage-log.md",
+                      "sha256":  "f9bc60d108f04a57d52849a0184cd426e8a8d8a313edda932ad7512a2249f5da",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/references/usage-log.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/references/windows-shell.md",
+                      "sha256":  "20419c03ddd19808e1c5cf26a0c7734a8b735bfba8c587d1fd46c400b482da62",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/references/windows-shell.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/scripts/sg_stats.py",
+                      "sha256":  "c90a8e00f92411072e9629fca1b91380b6a991c154b9b6ce3fb78181d13ddd9c",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/scripts/sg_stats.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/scripts/sg_tool.py",
+                      "sha256":  "947e57e8e983dd8da608d972776ad2b35a660f8580954b5e36047b80c0554dc8",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/scripts/sg_tool.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/tests/test_e2e.py",
+                      "sha256":  "075d7f8a09f1a1584ffb55962fc05b19372c403d82e1294968eb14f4ec7f3bd3",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/tests/test_e2e.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/tests/test_unit.py",
+                      "sha256":  "dde2a78ef21c626601b555708d8b3082be3012aa21951b7024642a5b8070ba0b",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/tests/test_unit.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/tests/fixtures/sample.py",
+                      "sha256":  "b32fcecae22979974ef4c5d734ff0b88a4b651a6f47db3920121691bc6d9d875",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/tests/fixtures/sample.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/tests/fixtures/sgconfig.yml",
+                      "sha256":  "87f9cd42616204f92c56d2722a33238af7d29d97de41daebc168b0abfe356a4a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/tests/fixtures/sgconfig.yml"
+                  },
+                  {
+                      "path":  ".opencode/skill/ast-grep/tests/fixtures/rules/sample.yml",
+                      "sha256":  "63d830e553804275fb4a46c85d301a013bac201e8188db62f6671b8d54f9ac8c",
+                      "category":  "skills-style",
+                      "src":  "library/skills/ast-grep/tests/fixtures/rules/sample.yml"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/eval.md",
+                      "sha256":  "c7579e37464680cab986ab890af85d9763796ff1b473abc55c19e1132d1c3d41",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/SKILL.md",
+                      "sha256":  "ea218e3016a0e3b3f0f51366fed15645049b5a38196c9e2a8e9eb74955972863",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/references/cli.md",
+                      "sha256":  "f6241234c28d4ce751f884c0ff10a461596b684aa64015afa1b21080b3b0e98d",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/references/cli.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/references/cycle-usage.md",
+                      "sha256":  "3b06c5161155b131f60a5e617ccd5577957ba631d0219f714e71efff549adb73",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/references/cycle-usage.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/references/pitfalls.md",
+                      "sha256":  "06bcd3208ff8b7d4493afce8f59a8537632612103fbc04b3e28bfa4402433347",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/references/pitfalls.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/references/state-machine.md",
+                      "sha256":  "9229282c76d69a524a981ef5feff8000323fc79cd879d9f63acf04e63e156928",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/references/state-machine.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/scripts/state-machine.als.tmpl",
+                      "sha256":  "08adaf8410c29a6fbc06dea000bcabba976b69159960030e270fd061f43f0f0e",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/scripts/state-machine.als.tmpl"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/test-judge.ps1",
+                      "sha256":  "4fc6b3093b36bc00a47601cc03c9af6657ad620bbf82dd0e6ce782a9e75ff7ac",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/test-judge.ps1"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/invariant.als",
+                      "sha256":  "a401127f36c533c25d84cba0261266f755062909480407e7e91c8b350aa3ba4a",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/invariant.als"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/reachable.als",
+                      "sha256":  "4e76e8b1a10d7cfe9ad18f767a372dd2d6fbbb0f2a55ce0ffb296d99d07fa462",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/reachable.als"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/violated.als",
+                      "sha256":  "c2963382acd0f415316feb8fa09364f4c39abaff2ba5e5c9f024865a4a28bdad",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/violated.als"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/receipts/corrupt.json",
+                      "sha256":  "14c96b9cb180d2ce7a94cd45c724c26f3d8a9588d3c027831de202dd1ac46490",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/receipts/corrupt.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/receipts/empty.json",
+                      "sha256":  "25085aa01b978eb12e5d7d68066eeaa6cd3fe9aed94e8be2393299b27edbb5e2",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/receipts/empty.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/receipts/malformed.json",
+                      "sha256":  "e5a7d971a69db57c8928240c4ce2c1218e782b8ff1c94987253f603a122429e2",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/receipts/malformed.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/receipts/sat.json",
+                      "sha256":  "d71d183cfc793c260a737b7673027a34c30d51b5b73ec895a71d4bd9fe845ef1",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/receipts/sat.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/alloy/tests/fixtures/receipts/unsat.json",
+                      "sha256":  "45212da46b69b9db9926977fc323f9392d0a989210ab2200157bf334d7093f48",
+                      "category":  "skills-style",
+                      "src":  "library/skills/alloy/tests/fixtures/receipts/unsat.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/eval.md",
+                      "sha256":  "300ec8b4b086371862a1310f2990ddb25d3be2fad300d564b92ae5a79c738724",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/SKILL.md",
+                      "sha256":  "38f79bf86c274c15328da601cc2260642995ca9bd835f0fd26d7b58c7551937e",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/assets/alloy_template.als",
+                      "sha256":  "44bdf5d9cbfb236d3417fee53f6e9aaea3fbe2ce31a3af62d7305e6478695c99",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/assets/alloy_template.als"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/alloy-quickstart.md",
+                      "sha256":  "45a118896d1b2b2252025765f92fcad169cf797aafd44343a8142b817357d8f6",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/alloy-quickstart.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/claim-ledger.md",
+                      "sha256":  "802fa132a0f28fb708ef0d559e71e2665fed29711f7691425bdf346f1761fd8b",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/claim-ledger.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/editing-deliverables.md",
+                      "sha256":  "e74af4e25e48f0c1788c5d4f31b1ee9ca8f6e1eaa8563f0aa5b084e937b57796",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/editing-deliverables.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/metacognitive-checkpoints.md",
+                      "sha256":  "c4de93522b670eadecc9cba83e89b25cd8ea7c747b6d4893c3549f3d9a03aa56",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/metacognitive-checkpoints.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/report-template.md",
+                      "sha256":  "29e018cd01686a6bf85decd479f16e072152e6d899cffc61e7b73493866aae38",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/report-template.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/verification-patterns.md",
+                      "sha256":  "bcf52f9c773b96739cf6b5ccce7789553a432dcfd660209e9116e1f736b594ab",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/verification-patterns.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/references/worked-example.md",
+                      "sha256":  "edcfc6024bac570353c38257100ea0c5e952c53c75cab4b706920af4a4f65723",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/references/worked-example.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/scripts/alloy_summarize.py",
+                      "sha256":  "0428bc07d3f5aa441c378db7da8f5c8c200a0557d27748ce79faac854b9bd528",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/scripts/alloy_summarize.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/scripts/md_lint.py",
+                      "sha256":  "c712a06fb5006549758dafaaadcffbed1910b69fb04b934452a3ac9f047d1d95",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/scripts/md_lint.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/scripts/safe_replace.py",
+                      "sha256":  "40d912f322f8bc0235ffffd974f901ebf785d0e15daacddbc1702f72648905aa",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/scripts/safe_replace.py"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/tests/fixtures/design.md",
+                      "sha256":  "afbb8a6664f0903a3d3658b298d5918c0da7831dfeb3f6b9965662a669966bf7",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/tests/fixtures/design.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/tests/fixtures/evals.json",
+                      "sha256":  "26beb0d8a49fc75c0de202fd1b712a08a6ff47936d2dc7ccaecf429895480da9",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/tests/fixtures/evals.json"
+                  },
+                  {
+                      "path":  ".opencode/skill/metacognitive-revision/tests/fixtures/review.md",
+                      "sha256":  "c9ee5bd4c255ef3eb8ebe7768d3b5880914bb7d4a109ed556682b4aa760688bc",
+                      "category":  "skills-style",
+                      "src":  "library/skills/metacognitive-revision/tests/fixtures/review.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-model-ideation/eval.md",
+                      "sha256":  "8e33e8f9b0e51489a0a8b792f02b177c6b3cd4b8ff43b30e441a70834d8f6253",
+                      "category":  "skills-style",
+                      "src":  "library/skills/multi-model-ideation/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-model-ideation/SKILL.md",
+                      "sha256":  "c5d10aaae0403f7f768ec43d454d5c4fe0ae5a071618383cdc9a08124ee40375",
+                      "category":  "skills-style",
+                      "src":  "library/skills/multi-model-ideation/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/multi-model-ideation/references/procedure.md",
+                      "sha256":  "c900980a2fae4f33c1c8f85dca7a5476189b7d14bc2b15e6421725161f089957",
+                      "category":  "skills-style",
+                      "src":  "library/skills/multi-model-ideation/references/procedure.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/adr-management/eval.md",
+                      "sha256":  "5357bffce0bc2dfef02559347b5ec79cf16c69e1ea7232af91d4207659f985b3",
+                      "category":  "skills-doc-governance",
+                      "src":  "library/skills/adr-management/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/adr-management/SKILL.md",
+                      "sha256":  "37afebef083b668c41e000138c46ab0c4f206825fdffb99441f42841f16c55c2",
+                      "category":  "skills-doc-governance",
+                      "src":  "library/skills/adr-management/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/adr-management/SKILL.md",
+                      "sha256":  "be34d40f31d4a572850cc585dcf5287df93a81a2eaed0edf5f2229263c55d81f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/adr-management/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/agent-ops-index/SKILL.md",
+                      "sha256":  "3a74c1206a0796bb8346842cbfca4a2969103b094c84fe0d3d0a8980c70d6320",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/agent-ops-index/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/agent-usage/SKILL.md",
+                      "sha256":  "b7b22ce2166bfbb3fb2bb3d3f557663d85965c18ca81c66bf8ebd2780727767f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/agent-usage/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/agent-usage/references/context-and-docs.md",
+                      "sha256":  "322ce29a3180cc3da31c535cc0b0ea842811eaaa39f451ba17b4acfcb6430432",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/agent-usage/references/context-and-docs.md"
+                  },
+                  {
+                      "path":  ".agents/skills/agent-usage/scripts/session-brief.ps1",
+                      "sha256":  "e94ced140b607cbc174d36a7b775f9389d26c92572f88fd4b400f56129b6bd47",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/agent-usage/scripts/session-brief.ps1"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/SKILL.md",
+                      "sha256":  "46d5c8c35588de1b40ff7eaf5864ec3843bdc56f2947fff8ee4934808ef2293e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/references/cli.md",
+                      "sha256":  "f6241234c28d4ce751f884c0ff10a461596b684aa64015afa1b21080b3b0e98d",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/references/cli.md"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/references/cycle-usage.md",
+                      "sha256":  "3b06c5161155b131f60a5e617ccd5577957ba631d0219f714e71efff549adb73",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/references/cycle-usage.md"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/references/pitfalls.md",
+                      "sha256":  "06bcd3208ff8b7d4493afce8f59a8537632612103fbc04b3e28bfa4402433347",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/references/pitfalls.md"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/references/state-machine.md",
+                      "sha256":  "9229282c76d69a524a981ef5feff8000323fc79cd879d9f63acf04e63e156928",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/references/state-machine.md"
+                  },
+                  {
+                      "path":  ".agents/skills/alloy/scripts/state-machine.als.tmpl",
+                      "sha256":  "08adaf8410c29a6fbc06dea000bcabba976b69159960030e270fd061f43f0f0e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/alloy/scripts/state-machine.als.tmpl"
+                  },
+                  {
+                      "path":  ".agents/skills/api-inventory/SKILL.md",
+                      "sha256":  "3c4b368209601b581560fa05061703bb56620f51642677e19dc21ea34e6203c0",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/api-inventory/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/api-inventory/scripts/build-api-inventory.ps1",
+                      "sha256":  "e3625c9581ba9d82bc8f53b70886748ea7ddf3830d82a38eaf819b27f73b9e47",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/api-inventory/scripts/build-api-inventory.ps1"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/SKILL.md",
+                      "sha256":  "0c13bbcc72b3b94f1a4e7481dfb554fcf75122c57d5d79fc99186126ecd71562",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/references/kinds-quickref.md",
+                      "sha256":  "35bcc3cbbb48979b9d96556288e764f38b70549aab953ab9913365f1f8319d80",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/references/kinds-quickref.md"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/references/rule-cookbook.md",
+                      "sha256":  "82417c34f409ebcd396eddeaf535f92469e33e84e4dbaba8ed621ab00d5381bd",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/references/rule-cookbook.md"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/references/usage-log.md",
+                      "sha256":  "f9bc60d108f04a57d52849a0184cd426e8a8d8a313edda932ad7512a2249f5da",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/references/usage-log.md"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/references/windows-shell.md",
+                      "sha256":  "20419c03ddd19808e1c5cf26a0c7734a8b735bfba8c587d1fd46c400b482da62",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/references/windows-shell.md"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/scripts/sg_stats.py",
+                      "sha256":  "c90a8e00f92411072e9629fca1b91380b6a991c154b9b6ce3fb78181d13ddd9c",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/scripts/sg_stats.py"
+                  },
+                  {
+                      "path":  ".agents/skills/ast-grep/scripts/sg_tool.py",
+                      "sha256":  "947e57e8e983dd8da608d972776ad2b35a660f8580954b5e36047b80c0554dc8",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/ast-grep/scripts/sg_tool.py"
+                  },
+                  {
+                      "path":  ".agents/skills/brainstorming/SKILL.md",
+                      "sha256":  "014e6eb7f556f0eb9f5b45e3afb6888ac70ebfcf196a43dc8738c63a6ece5cdd",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/brainstorming/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/cause-effect-graph/SKILL.md",
+                      "sha256":  "6fff9fae7821ab56d036a443797c19df0c655866743da17f9e3904587f9a7efe",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/cause-effect-graph/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/cause-effect-graph/references/constraints-and-decision-table.md",
+                      "sha256":  "92af3b8bdcd95bdad3734f7f94f625fd521b65d5ea075540222ca8d695f39349",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/cause-effect-graph/references/constraints-and-decision-table.md"
+                  },
+                  {
+                      "path":  ".agents/skills/cause-effect-graph/references/review-report.md",
+                      "sha256":  "fdafaa120f106f9fac34b1f4901f3ee7e9e74fc13c9c34b8cc74d5299742d082",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/cause-effect-graph/references/review-report.md"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/SKILL.md",
+                      "sha256":  "98f6d047b261cc2a4ffad8850bab8dd7a3fddbf91fcc73605bf894ca531916c9",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/references/complexity-config.example.json",
+                      "sha256":  "91cf6d657699bd1b5384821c8166572f05f9b6bb08126ea827c28555889ff16f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/references/complexity-config.example.json"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/references/linters.json",
+                      "sha256":  "394ae4266e8149c9489a05c0e91726075c00510f902f7dc3c43ae5470d76621e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/references/linters.json"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/references/linters.md",
+                      "sha256":  "8f0701eea5237dbaeb5021ff6aa76376eeca0bdd8b58bd352e22374bc947d354",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/references/linters.md"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/references/refactoring-playbook.md",
+                      "sha256":  "87aeeeaeec1fa5bcdeafbe0fd3afda2541906e3715e2f8c6cf421fe2dc2e63d1",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/references/refactoring-playbook.md"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/measure-complexity.ps1",
+                      "sha256":  "51feb6a28b230e06c23d8ac2ff85a7ffbc15321ef42c52aa750ee2cdc943749a",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/measure-complexity.ps1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/measure-heuristic.ps1",
+                      "sha256":  "f3efd49ec198ab7c5c8f96d6be35e5a26b47388c42693cb1df68cee75a72623a",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/measure-heuristic.ps1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Adapters.psm1",
+                      "sha256":  "34009838f8b1c56d657a709b37d84dc01dadeac82c8ed1ad806a9b20546b070f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Adapters.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Baseline.psm1",
+                      "sha256":  "1a249ac74beae9c101de7dc591c735a7ab4a8308f0ef184f6f4e7b5ab6e65e8b",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Baseline.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Common.psm1",
+                      "sha256":  "a375b5a08d8e645790905e304ce97fa7995b804a13e6afbe5fa4bd2fef6d5654",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Common.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Config.psm1",
+                      "sha256":  "adca1401ddfb836ed3d40e47915f967ddd0321495e5afb87d7cd3f5ea030003e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Config.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Discovery.psm1",
+                      "sha256":  "5e87faab6fc45de01e0e954a0c7da1bf7b17a5a28e6c43254a015e60b5de8a13",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Discovery.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Gate.psm1",
+                      "sha256":  "9dc4ed0eb10dabde1075ce4a84605b0d70451280de0be937496ea05d8109e72b",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Gate.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Heuristic.psm1",
+                      "sha256":  "a93c1b4358b76cb81c794532c9d0d9aa60fea6734c7a6b43b5e792283664bacf",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Heuristic.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Normalize.psm1",
+                      "sha256":  "6bdea5dab6da0da7266971e351c14dae84999172b705d0a21b748073c25a90ef",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Normalize.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Report.psm1",
+                      "sha256":  "c69332b7dbac55f7f6587baf7928bc0b9f7ac236cd11514ac8f990baaf553e4e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Report.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/complexity-check/scripts/lib/Runner.psm1",
+                      "sha256":  "d9edc24cea6b6ad2bcd2317ed98a3688b5322e4a54b8e415965d1edd51dc8c63",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/complexity-check/scripts/lib/Runner.psm1"
+                  },
+                  {
+                      "path":  ".agents/skills/eval-driven/SKILL.md",
+                      "sha256":  "2951a626166af5b323dfcb4e56798d035f72293963a6deb34a1b3554ccabf871",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/eval-driven/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/eval-driven/references/external-frameworks.md",
+                      "sha256":  "3ff486c26178d910dbed175280b4fd487bd562f4ea2eec06755208abf732c259",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/eval-driven/references/external-frameworks.md"
+                  },
+                  {
+                      "path":  ".agents/skills/eval-driven/references/grader-design.md",
+                      "sha256":  "8099fa6401dcfef9bb6a00ca972af1da9429590399c01e8e6a35c457b275971f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/eval-driven/references/grader-design.md"
+                  },
+                  {
+                      "path":  ".agents/skills/eval-driven/references/judge-rubric.md",
+                      "sha256":  "56b0e84f74523933e9d3b0a5a93c19cb99e3699f052a5a91fb0567ab14b505a5",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/eval-driven/references/judge-rubric.md"
+                  },
+                  {
+                      "path":  ".agents/skills/implementation-format-check/SKILL.md",
+                      "sha256":  "d185a27af85bd9236acdbb2fd5ab3b0b8fb248e85ff44af3e82776cba75f3de6",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/implementation-format-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/kakuyomu-post-check/SKILL.md",
+                      "sha256":  "4179f1b5200c69ea3d6c696c6615e532650e57cf962c88f8dc1359c4d791b15f",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/kakuyomu-post-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/knowledge/SKILL.md",
+                      "sha256":  "272febc47d26f3786b477528838ca177181b2a4c23134bbf488ab003933b5a4c",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/knowledge/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/library-incorporate/SKILL.md",
+                      "sha256":  "94bcc74c69b39ea5e565db2e7ee77d56bd0834126127174b93042fe66a5685ba",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/library-incorporate/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/library-incorporate/references/dedup-conflict.md",
+                      "sha256":  "425b76fb9265dff0a29840379d4875063b6b5f612bbc280104274bcb2e080b8d",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/library-incorporate/references/dedup-conflict.md"
+                  },
+                  {
+                      "path":  ".agents/skills/library-incorporate/references/reflux-and-categories.md",
+                      "sha256":  "3b523359f1ccbce5645b03479c51d4a0ad0a546890a0b8a1713251e92c513f72",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/library-incorporate/references/reflux-and-categories.md"
+                  },
+                  {
+                      "path":  ".agents/skills/long-run/SKILL.md",
+                      "sha256":  "a027cd33793c5fbd14a5b0cb2f02ec772da5b2996dff98334ec2ddaa546bc391",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/long-run/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/long-run/references/milestone-protocol.md",
+                      "sha256":  "60952e9142a02f9cf2afac901d48512eacce51bcdae6d3e12d028dec84f87b90",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/long-run/references/milestone-protocol.md"
+                  },
+                  {
+                      "path":  ".agents/skills/loop/SKILL.md",
+                      "sha256":  "4fd819abf181377075d44f96c205485ce10715da4462867e2d8f95842094a322",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/loop/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/loop/references/audit-and-human.md",
+                      "sha256":  "6cf8e61d8d8b928b76c8a24ceb1e30039ebbc68a7a2b0c7b2f4d0351bbcfd70e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/loop/references/audit-and-human.md"
+                  },
+                  {
+                      "path":  ".agents/skills/loop/references/persona-board.md",
+                      "sha256":  "623926b85aaaf869e2da19c812e36c0e473cfdd611a9f848cd18ec0eae3bf4a2",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/loop/references/persona-board.md"
+                  },
+                  {
+                      "path":  ".agents/skills/loop/references/resume-context.md",
+                      "sha256":  "488081db2828f5aaf9bef371a6bc35f8b2e8c9a343131bf73ea9fa80c32705e9",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/loop/references/resume-context.md"
+                  },
+                  {
+                      "path":  ".agents/skills/loop/scripts/build-loop-cost-viewer.ps1",
+                      "sha256":  "19aefd628f17c6a08bcd8480a6a0d3b11124061b9f78a74154b98e58af42c9bc",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/loop/scripts/build-loop-cost-viewer.ps1"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/SKILL.md",
+                      "sha256":  "d611c8171633b2a9016699b52ffaa2aa36ae1d4b7771b1b62603dbae62489293",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/assets/alloy_template.als",
+                      "sha256":  "44bdf5d9cbfb236d3417fee53f6e9aaea3fbe2ce31a3af62d7305e6478695c99",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/assets/alloy_template.als"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/alloy-quickstart.md",
+                      "sha256":  "45a118896d1b2b2252025765f92fcad169cf797aafd44343a8142b817357d8f6",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/alloy-quickstart.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/claim-ledger.md",
+                      "sha256":  "802fa132a0f28fb708ef0d559e71e2665fed29711f7691425bdf346f1761fd8b",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/claim-ledger.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/editing-deliverables.md",
+                      "sha256":  "e74af4e25e48f0c1788c5d4f31b1ee9ca8f6e1eaa8563f0aa5b084e937b57796",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/editing-deliverables.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/metacognitive-checkpoints.md",
+                      "sha256":  "c4de93522b670eadecc9cba83e89b25cd8ea7c747b6d4893c3549f3d9a03aa56",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/metacognitive-checkpoints.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/report-template.md",
+                      "sha256":  "29e018cd01686a6bf85decd479f16e072152e6d899cffc61e7b73493866aae38",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/report-template.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/verification-patterns.md",
+                      "sha256":  "bcf52f9c773b96739cf6b5ccce7789553a432dcfd660209e9116e1f736b594ab",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/verification-patterns.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/references/worked-example.md",
+                      "sha256":  "edcfc6024bac570353c38257100ea0c5e952c53c75cab4b706920af4a4f65723",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/references/worked-example.md"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/scripts/alloy_summarize.py",
+                      "sha256":  "0428bc07d3f5aa441c378db7da8f5c8c200a0557d27748ce79faac854b9bd528",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/scripts/alloy_summarize.py"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/scripts/md_lint.py",
+                      "sha256":  "c712a06fb5006549758dafaaadcffbed1910b69fb04b934452a3ac9f047d1d95",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/scripts/md_lint.py"
+                  },
+                  {
+                      "path":  ".agents/skills/metacognitive-revision/scripts/safe_replace.py",
+                      "sha256":  "40d912f322f8bc0235ffffd974f901ebf785d0e15daacddbc1702f72648905aa",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/metacognitive-revision/scripts/safe_replace.py"
+                  },
+                  {
+                      "path":  ".agents/skills/multi-agent-pipeline/SKILL.md",
+                      "sha256":  "8b4e897d953814bf441ccdaf41657c2f850412dd36a98072ab407380fc30cb85",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/multi-agent-pipeline/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/multi-agent-pipeline/references/phase-c.md",
+                      "sha256":  "f1e81aa6428966f3c94d2a13c1ee24457bdeca0b05de55b9a6ea2ffe189e0783",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/multi-agent-pipeline/references/phase-c.md"
+                  },
+                  {
+                      "path":  ".agents/skills/multi-model-ideation/SKILL.md",
+                      "sha256":  "23133689ee916a08e7c9ccd083352723aa55f6442c84cf565d674d46b7b33aa8",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/multi-model-ideation/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/multi-model-ideation/references/procedure.md",
+                      "sha256":  "c900980a2fae4f33c1c8f85dca7a5476189b7d14bc2b15e6421725161f089957",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/multi-model-ideation/references/procedure.md"
+                  },
+                  {
+                      "path":  ".agents/skills/opencode-guard/SKILL.md",
+                      "sha256":  "d76ef0dacf94b1c5a5cf7e2fa6651fb69d22ad00586d2f7197a5533e96202bc3",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/opencode-guard/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/originality-check/SKILL.md",
+                      "sha256":  "8acaf7a573e22b6798a4bad310d8143204f61ebb923d82e3a2e7768a04f9629e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/originality-check/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/proofread/SKILL.md",
+                      "sha256":  "f260af0ed2dea1791cffeab4a0d9b5b62b2f6ff4ca231876fba768d7bc65c54b",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/proofread/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/review-integrator/SKILL.md",
+                      "sha256":  "daac8bb7402e6d3230638c9c45486d41d7b3aa00c321037a0bb6eebd8bca3941",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/review-integrator/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/review-integrator/references/story-platform-overview.md",
+                      "sha256":  "4a8029efa88dc9a9231f386362a47e995fdd730f31e286951a65e97f6aaf687c",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/review-integrator/references/story-platform-overview.md"
+                  },
+                  {
+                      "path":  ".agents/skills/rule-authoring/SKILL.md",
+                      "sha256":  "2bc07be9bd738cea388de6cd52fab465f88b1bd421652b435824c2977b9591e0",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/rule-authoring/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-fixer/SKILL.md",
+                      "sha256":  "57bf1d9cc6faf36499faa4ca3120f79c57fe8f0a7404ff1547e92308c18f303a",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-fixer/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-game/SKILL.md",
+                      "sha256":  "8dd4f3973a65f8d47e6b63fe7a128a0682d83e7e6b8d56a82de13b0af4009336",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-game/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-game/references/data-format.md",
+                      "sha256":  "a488f790e7001bce34008cfc9fc6a4b55544a13d63ad7a115a08340245774935",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-game/references/data-format.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-game/references/path-adaptation.md",
+                      "sha256":  "c006fe03ae0224e1f93b43108055a17afa26cb46b7b298b782204613ab989a03",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-game/references/path-adaptation.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-game/references/writing-pipeline.md",
+                      "sha256":  "eab7fdb4769c325b86c4b7119b371ec67cc33d257882f3a22a65d46855f42e00",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-game/references/writing-pipeline.md"
+                  },
+                  {
+                      "path":  ".agents/skills/scenario-reviewer/SKILL.md",
+                      "sha256":  "e58472b778bb2454b376035dda34221b32e336fdaa8eb0b0f2fec0358661b821",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/scenario-reviewer/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/security-review/SKILL.md",
+                      "sha256":  "bcd60fad59943c3614a034b89fbd4b31d0ae1b79593cfecad130309edc4eda66",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/security-review/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/self-improve-loop/SKILL.md",
+                      "sha256":  "8805804f5734bdc5af790cd7c6951c7c839fddbabdf5304d95ae74199ba23350",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/self-improve-loop/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/setup/SKILL.md",
+                      "sha256":  "bab091efd12752d888b1cd2ec37edd175744b5983b8047b4590d567c0978d7d3",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/setup/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/setup/references/confirmation-turns.md",
+                      "sha256":  "3d18ef9eff2170d341726d3454b4d3e78d3be64eb238dfa0ee87496a0a1e0e95",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/setup/references/confirmation-turns.md"
+                  },
+                  {
+                      "path":  ".agents/skills/setup/references/rules-and-authoring.md",
+                      "sha256":  "93f20275e1eb4d77a342ef60c66a33ae232a02e7b4afebf326b150de0a4e7b26",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/setup/references/rules-and-authoring.md"
+                  },
+                  {
+                      "path":  ".agents/skills/swarm/SKILL.md",
+                      "sha256":  "f96877487d2eecb1113752fd205261284d96863284cf1af4fbd45459f3e593d1",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/swarm/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/swarm/references/multimodel-dispatch.md",
+                      "sha256":  "bde22573ed0d79d756ef9613fc277265b4be83da7980b36ab3433b1f6db67d88",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/swarm/references/multimodel-dispatch.md"
+                  },
+                  {
+                      "path":  ".agents/skills/swarm/references/swarm-payout.md",
+                      "sha256":  "92058147cc6967ab4eb0aa067a034c3a7fc3f410dcd8870188516aa19d244bfb",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/swarm/references/swarm-payout.md"
+                  },
+                  {
+                      "path":  ".agents/skills/swarm/references/swarm-setup.md",
+                      "sha256":  "304e7d5f9c435b181e0e0e71341fe461f0d6016e680cc8c288421b03750cfd55",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/swarm/references/swarm-setup.md"
+                  },
+                  {
+                      "path":  ".agents/skills/sync-library/SKILL.md",
+                      "sha256":  "d1e54ca4e699b04f2dcc30998e257a41d217871281aa25db91904e83f157ab52",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/sync-library/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/sync-library/references/batch-import.md",
+                      "sha256":  "d4203e3220a66f31c7cc9b4fd6403de52b0e811418ce9171a23803065f0db183",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/sync-library/references/batch-import.md"
+                  },
+                  {
+                      "path":  ".agents/skills/sync-library/references/domain-layout.md",
+                      "sha256":  "874f2441b44444dddeb76174997e216b86284213b2cbf71347cba9501609e91c",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/sync-library/references/domain-layout.md"
+                  },
+                  {
+                      "path":  ".agents/skills/sync-library/references/redistribute.md",
+                      "sha256":  "af8168b4e4725abbb2573976dd129e44534a4b851ae13825016c8b1688b931d0",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/sync-library/references/redistribute.md"
+                  },
+                  {
+                      "path":  ".agents/skills/sync-related-docs/SKILL.md",
+                      "sha256":  "34fc8a478ad4be3477dc2fb565edbd5cbf1d29f81032fc6769af416984834d1e",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/sync-related-docs/SKILL.md"
+                  },
+                  {
+                      "path":  ".agents/skills/tdd/SKILL.md",
+                      "sha256":  "8b9320dd56c6594705ea04ec8bb773fc5de4818fe486cc04b89f777383d84404",
+                      "category":  "skills-bridge",
+                      "src":  "library/skills-bridge/tdd/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/opencode-guard/eval.md",
+                      "sha256":  "33a2b3eb2821b94ff6653fe044bd47b1be99808e46cb8a5475e2df97b5406f93",
+                      "category":  "skills-opencode",
+                      "src":  "library/skills/opencode-guard/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/opencode-guard/SKILL.md",
+                      "sha256":  "a273c840487da264db21de1520298979bf6623b27ba3a3848bd2a34a395a3754",
+                      "category":  "skills-opencode",
+                      "src":  "library/skills/opencode-guard/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/swarm/eval.md",
+                      "sha256":  "088c30f568b5877c4a4800a3f6adb8208f3e7539c7fcc99dbd6e3cd9a82f9966",
+                      "category":  "skills-swarm",
+                      "src":  "library/skills/swarm/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/swarm/SKILL.md",
+                      "sha256":  "9ad4dcc66e9314e723b896b06baa444a8ef246b405f6f403c59dbd36f72e0cca",
+                      "category":  "skills-swarm",
+                      "src":  "library/skills/swarm/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/swarm/references/multimodel-dispatch.md",
+                      "sha256":  "bde22573ed0d79d756ef9613fc277265b4be83da7980b36ab3433b1f6db67d88",
+                      "category":  "skills-swarm",
+                      "src":  "library/skills/swarm/references/multimodel-dispatch.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/swarm/references/swarm-payout.md",
+                      "sha256":  "92058147cc6967ab4eb0aa067a034c3a7fc3f410dcd8870188516aa19d244bfb",
+                      "category":  "skills-swarm",
+                      "src":  "library/skills/swarm/references/swarm-payout.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/swarm/references/swarm-setup.md",
+                      "sha256":  "304e7d5f9c435b181e0e0e71341fe461f0d6016e680cc8c288421b03750cfd55",
+                      "category":  "skills-swarm",
+                      "src":  "library/skills/swarm/references/swarm-setup.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/long-run/eval.md",
+                      "sha256":  "2e8ad4f4a01c879b1d64804bcf03530147fd108b9854404e92f2da723f481626",
+                      "category":  "skills-long-run",
+                      "src":  "library/skills/long-run/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/long-run/SKILL.md",
+                      "sha256":  "0dc98e22f979d9ecb91ede917c3cdc720bd8f0fe622d7fc947a3f2beb389faed",
+                      "category":  "skills-long-run",
+                      "src":  "library/skills/long-run/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/long-run/references/milestone-protocol.md",
+                      "sha256":  "60952e9142a02f9cf2afac901d48512eacce51bcdae6d3e12d028dec84f87b90",
+                      "category":  "skills-long-run",
+                      "src":  "library/skills/long-run/references/milestone-protocol.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/eval-driven/eval.md",
+                      "sha256":  "587bcb9c958039d98b13b856c1207dad9af03a803df9b01d37e65825568f38e0",
+                      "category":  "skills-eval-driven",
+                      "src":  "library/skills/eval-driven/eval.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/eval-driven/SKILL.md",
+                      "sha256":  "8d555d6323e3e0f2483074cd5c3d51a823699e87d8805c418d9cdf171c0cfa8f",
+                      "category":  "skills-eval-driven",
+                      "src":  "library/skills/eval-driven/SKILL.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/eval-driven/references/external-frameworks.md",
+                      "sha256":  "3ff486c26178d910dbed175280b4fd487bd562f4ea2eec06755208abf732c259",
+                      "category":  "skills-eval-driven",
+                      "src":  "library/skills/eval-driven/references/external-frameworks.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/eval-driven/references/grader-design.md",
+                      "sha256":  "8099fa6401dcfef9bb6a00ca972af1da9429590399c01e8e6a35c457b275971f",
+                      "category":  "skills-eval-driven",
+                      "src":  "library/skills/eval-driven/references/grader-design.md"
+                  },
+                  {
+                      "path":  ".opencode/skill/eval-driven/references/judge-rubric.md",
+                      "sha256":  "56b0e84f74523933e9d3b0a5a93c19cb99e3699f052a5a91fb0567ab14b505a5",
+                      "category":  "skills-eval-driven",
+                      "src":  "library/skills/eval-driven/references/judge-rubric.md"
+                  },
+                  {
+                      "path":  "docs/templates/spec-template.md",
+                      "sha256":  "9fef3e779f376290ffea6cfc63f9ee87282e4dab46f3a56281b872eda9184299",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/spec-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/design-template.md",
+                      "sha256":  "78ac4033cdbb37b1878a76530f4679ff6070a935ba6f02d5f9a1dac089cdb622",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/design-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/task-template.md",
+                      "sha256":  "fa8bffe6347365bd2d8fa72b87cc44ba60d3c5275c69a4287e5e02297e846e2a",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/task-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/design-implement-handoff.md",
+                      "sha256":  "d4d12aabcfa59ac3dc8038cf6da8fc06e5385403d52d6a5ab6d6133364b9f87d",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/design-implement-handoff.md"
+                  },
+                  {
+                      "path":  "docs/templates/cause-effect-graph-template.md",
+                      "sha256":  "2e3d934d76249dca5d064bb97be851e079740ec14c0d725e7a206b367e5e2bc2",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/cause-effect-graph-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/decision-table-template.md",
+                      "sha256":  "a18ae0f53d97ff97195669213873aafb2f59e41ecdfeacdc5670c70dac04eed9",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/decision-table-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/acceptance-criteria-template.md",
+                      "sha256":  "5366c08533e6bda0ee30760b20dd52cdf48563b5e791b5c3e2414f60d7f3dd5a",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/acceptance-criteria-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/architecture-rules-template.json",
+                      "sha256":  "71a8457316f8dc2dec21b1b8e2626382af805d75c162b595df65d0064cf59cd0",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/architecture-rules-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/glossary-template.md",
+                      "sha256":  "e5ff65f7b43a70e2d415794f3aa54d7e7d8546c725effcf46a038d3730ab71b3",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/glossary-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/adr-template.md",
+                      "sha256":  "2e9cff50b021d04d576616f1de80d139c7ee5d9573e25925840db1e95481f065",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/adr-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/note-template.md",
+                      "sha256":  "727541a4d30370f13d705f7d0d17ea559f1b769bc30eef5cf2cdcfa59b9edf40",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/note-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/bugfix-report-template.md",
+                      "sha256":  "f9543229bd94cc4aca4589844eb9b55140a7617406d80361725d7db2da13dce8",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/bugfix-report-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/import-knowledge-manifest-template.md",
+                      "sha256":  "d3e6f20d52e35ded0b0bdfc607a78c4b73c6f1c56ff2ecc6539dedb899a4263c",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/import-knowledge-manifest-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/lessons-delta-template.md",
+                      "sha256":  "478c3e42c956eac94dfa325ce74968b72cd0625fca84fdb6c7f9c9d5c96ec07a",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/lessons-delta-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/loop-spec-template.md",
+                      "sha256":  "45c132ae8562cbcea3d722335682387b9ec0dcaa7626d39c59c036b29aac9290",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/loop-spec-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/program-spec-template.md",
+                      "sha256":  "d29033fdde0efedd302b318059352fe2426585d41ec590637130c0ce73fab47e",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/program-spec-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/deploy-template.md",
+                      "sha256":  "fc9718b0b3b75bab1fd4a4fa9312e7256f4947320a048a13faed15aa30a85a1b",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/deploy-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/persona-board-template.md",
+                      "sha256":  "cbec10fa81c84bf93e4f1c6cd029ed2805023624a7e77a7ce9a9eefd1502506e",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/persona-board-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/retro-template.md",
+                      "sha256":  "11c968fba01bb289e9a288c77aa18f9558cfcfdd2c27fd1634a59943ce71c5d6",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/retro-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/library-feedback-template.md",
+                      "sha256":  "4aa588d536d9d17f4973c1e78146b1b3495bd036b701c25c52c3898d9cf291bc",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/library-feedback-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/skill-eval-template.md",
+                      "sha256":  "0a136168e1d7d9aa302979626023543a096c03d147081bab533c0fa46935058c",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/skill-eval-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/agent-setup-config-template.json",
+                      "sha256":  "5b47db919bbb778611c371b1d3d4f18fed16fa64965336c31f49e88157438840",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/agent-setup-config-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/story-config-template.json",
+                      "sha256":  "568229cb1105149621ce26aa0d17d47a28919ef73196dfac1107eb9549c9d827",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/story-config-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/review-exclude-template.json",
+                      "sha256":  "fdb53df8aa9c72970e9fd7681947b04fa6e5e9ab4755734d3c52bce016b171ec",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/review-exclude-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/docs-readme-skeleton-template.md",
+                      "sha256":  "f650feb65cb119ed6d82f828f78d554fb222dfc955cd86eb9574ae4ede41e065",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/docs-readme-skeleton-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/conflict-priority-table-template.md",
+                      "sha256":  "1be3b09ed2d8bfdb80013996be342eb3e4d10190b12903bf940d2067911efa21",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/conflict-priority-table-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/task-lifecycle-readme-template.md",
+                      "sha256":  "45d33bc9eb9351f1eef45c3d3a258cc470902375ecc9709dae2fe4cf024b4b43",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/task-lifecycle-readme-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/doc-update-matrix-template.md",
+                      "sha256":  "b312dc635a410c17f57a9d0ee682155b2abc9eaece327ae1484bc18bfb02a30f",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/doc-update-matrix-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/verify-policies-template.json",
+                      "sha256":  "8a7c7ec3bc440eda84b85cf3fbee3bc0b610467ba9247aa74eec075f5ba6d68f",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/verify-policies-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/mutation-config-template.json",
+                      "sha256":  "3bd8f5d1500e4ffc2a4daadea2f5b2cdf73a30c4dbe2cd25b279bb70312b27eb",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/mutation-config-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/mutation-config-cosmic-template.json",
+                      "sha256":  "92381eb1c5174566a07f1855356ea1773012047f67b01597af524cdeccb90d2f",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/mutation-config-cosmic-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/test-guard-template.json",
+                      "sha256":  "2cf5d11687f3ac32fafe3c7ef16747b7445732f5c98067357cdb6a960e220cfc",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/test-guard-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/eval-spec-template.md",
+                      "sha256":  "d71795a048762e53e5ea8352c01e8860aaa89a3f4f427f6d91d0e1b6897e7b3e",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/eval-spec-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/eval-dataset-sample.jsonl",
+                      "sha256":  "159e57417d7c19047327d38ad954e372e44ae476994b54b056ff099f859bd678",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/eval-dataset-sample.jsonl"
+                  },
+                  {
+                      "path":  "docs/templates/eval-judge-rubric-template.json",
+                      "sha256":  "6d1f9e97094270ad72184b948c585fc81be590298145414d2dad701e6519f8e7",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/eval-judge-rubric-template.json"
+                  },
+                  {
+                      "path":  "docs/templates/eval-judge-openai-sample.py",
+                      "sha256":  "51adab6f6ea8a00bcba5f367525c5f15c69246c29cd6636dcab39e844971655e",
+                      "category":  "doc-templates",
+                      "src":  "library/doc-templates/eval-judge-openai-sample.py"
+                  },
+                  {
+                      "path":  "docs/templates/ai-adr-template.md",
+                      "sha256":  "852cbf06972926becf142e5c94a3bd34c3d2b64eb5a259ee395d4b4a05bc17fd",
+                      "category":  "doc-templates-doc-governance",
+                      "src":  "library/doc-templates/ai-adr-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/ajr-template.md",
+                      "sha256":  "12688dfc954e76b9fa0431dc85b489522ccc9363037d5258a84c46f71b851d92",
+                      "category":  "doc-templates-doc-governance",
+                      "src":  "library/doc-templates/ajr-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/session-log-template.md",
+                      "sha256":  "9cc9813efb9d1a28a8141e3b0e5da5f1afa2789dafc894fcd7b2b86119a49640",
+                      "category":  "doc-templates-doc-governance",
+                      "src":  "library/doc-templates/session-log-template.md"
+                  },
+                  {
+                      "path":  "docs/templates/undecided-item-template.md",
+                      "sha256":  "b02e6498122902d3015a45e90e34425896e116f543b689f180ed9c1773c0e4e0",
+                      "category":  "doc-templates-doc-governance",
+                      "src":  "library/doc-templates/undecided-item-template.md"
+                  },
+                  {
+                      "path":  "docs/spec/tier-definition.yaml",
+                      "sha256":  "4455887bc1049fc553760644d407d3eed316b102db97e11465616fec89e00633",
+                      "category":  "tier-definition",
+                      "src":  "docs/spec/tier-definition.yaml"
+                  },
+                  {
+                      "path":  "tools/agent/verify.ps1",
+                      "sha256":  "1b0ab10ec9a1f6b574c540236f88b7a15d57a17ffa42cb79327aa129043470e7",
+                      "category":  "harness-verify",
+                      "src":  "library/harness/verify.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/lib/PluginPolicy.psm1",
+                      "sha256":  "52ff99e91e98df13fbf57e62623c656c50e1a01146a546eb937d21b7bbda23c6",
+                      "category":  "harness-lib-pluginpolicy",
+                      "src":  "library/harness/lib/PluginPolicy.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/lib/KiloSandboxGates.psm1",
+                      "sha256":  "66a00d78e4a433f18c9221421ee79082d704745c4e8e2521e3bf919f92fb3ffc",
+                      "category":  "harness-lib-kilosandboxgates",
+                      "src":  "library/harness/lib/KiloSandboxGates.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/acceptance.ps1",
+                      "sha256":  "24544788e0cfc60fd51622fdf821b34cb26ae37d607d109f614d675b58a7138f",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/acceptance.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/dotnet.ps1",
+                      "sha256":  "db8aa7fd460abc881827bba0bbc96d109a121b75e93b76e805d278bd86ceac3c",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/dotnet.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/eval.ps1",
+                      "sha256":  "f7b2c81f4bdc5872fb5ab78f80f871cdeb6c2739bfb70bd4ee0d8ec5dc8dac79",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/eval.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/go.ps1",
+                      "sha256":  "db7e294a1a68cc312ba09070bb2e239ee68630da484d9677d4ce378bf2d3b5f1",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/go.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/java.ps1",
+                      "sha256":  "63231dc73020be410ba75266ea49a6fe7583b569d395838d6a9168f285605795",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/java.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/mutation.ps1",
+                      "sha256":  "a0ebfb269266e536471dcb421d222de7e28e7cc5a5644c290213842f6be7a578",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/mutation.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/node.ps1",
+                      "sha256":  "67de30e12bbee335740606bcc5db527492b6c2a3811159001673655b9d041a4b",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/node.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/python.ps1",
+                      "sha256":  "d64d75667b9ed693730d13906e0c59ef9a92cb29e40c96bb8be62c95750306f8",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/python.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/README.md",
+                      "sha256":  "e2463a1f6aeb61861fe452aa199e7675fdbbcc6957472160abe1a63e14e148d0",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/README.md"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/rust.ps1",
+                      "sha256":  "336596c19c62313e58a213b0311f0b0a21ced8d656a893387e803535b37b20d1",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/rust.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/test-guard.ps1",
+                      "sha256":  "bf2c2c0d90d0ae48d39f674b504772d815d27b929d24a55a6457432103caef75",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/test-guard.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/unity.ps1",
+                      "sha256":  "d62976afbe3e41ecc23f386a5372a125fe1718940e7c067eb9c1aeb126df15b3",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/unity.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/web-game.ps1",
+                      "sha256":  "580797d9e6f83d23e335a729e9efb45407706ca00eb86c8d6b1df0596f19280e",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/web-game.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/verify-plugins/web-ui.ps1",
+                      "sha256":  "318a0b6a1d7623c89d941e28ac4cd5c9e8551f43cbf13cb44248fab6cc14c10d",
+                      "category":  "harness-verify-plugins",
+                      "src":  "library/harness/verify-plugins/web-ui.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/run-eval.py",
+                      "sha256":  "7d94c52f9ca0bf3dfee49165cfb76b6a1ee0c9af8c6fb7c0be73ffcc81ab5d23",
+                      "category":  "harness-run-eval",
+                      "src":  "library/harness/run-eval.py"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/apply_deterministic_fixes.py",
+                      "sha256":  "f4567263bf360e742899df9872d0b4ce105cbd6c22d42ed1003e748dade754c6",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/apply_deterministic_fixes.py"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/classify_broken_links.py",
+                      "sha256":  "63f317c1da601c2bb2df5078b89d7a47b6b1cd0f1c1b2f8f41294f1d7ddb2ede",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/classify_broken_links.py"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/config.example.json",
+                      "sha256":  "aaf5a00cb6371f041cdb9869d76d55efb61d9ce7153034275e46f386f00fd879",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/config.example.json"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/link_utils.py",
+                      "sha256":  "6e48d41cfbf8b5e34fe3bf5199389983589b0c6e933f4709d27b5204f22e0568",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/link_utils.py"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/README.md",
+                      "sha256":  "4e87ccb706eadf3dd2937b96ec41f2b0a200afc12a658d6e66b2e49de9f74e9b",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/README.md"
+                  },
+                  {
+                      "path":  "tools/agent/fix-markdown-links/scan_broken_links.py",
+                      "sha256":  "ffe45980abc9eafec2f83a90e4f8074a9eeb68bb34586054b03514960898ce75",
+                      "category":  "harness-fix-markdown-links",
+                      "src":  "library/harness/fix-markdown-links/scan_broken_links.py"
+                  },
+                  {
+                      "path":  "tools/agent/context-audit.ps1",
+                      "sha256":  "833461d0633f710ce50516af61dc684e1a547dd1774cd7ecd3814f8d1165f980",
+                      "category":  "harness-context-audit",
+                      "src":  "library/harness/context-audit.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-doc-freshness.ps1",
+                      "sha256":  "cc6ba520c90a72ad4f0fdee64c65235047f9b3039b0ed5b551a85a48c75c8472",
+                      "category":  "harness-check-doc-freshness",
+                      "src":  "library/harness/check-doc-freshness.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-doc-cleanup.ps1",
+                      "sha256":  "a3ce0509cce627599a74e86d718ed2c9985ab5722e024872bbf2b5be85468dcb",
+                      "category":  "harness-check-doc-cleanup",
+                      "src":  "library/harness/check-doc-cleanup.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/scan-secrets.ps1",
+                      "sha256":  "37030e746bbf9a0ec117811f42000953469065c709bf986d7b5ff1b231c8fa40",
+                      "category":  "harness-scan-secrets",
+                      "src":  "library/harness/scan-secrets.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/session-brief.ps1",
+                      "sha256":  "e94ced140b607cbc174d36a7b775f9389d26c92572f88fd4b400f56129b6bd47",
+                      "category":  "harness-session-brief",
+                      "src":  "library/skills/agent-usage/scripts/session-brief.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-inner-loop.ps1",
+                      "sha256":  "eff2ab3b3746ca5153714d83dfeed3f9b9bd5b62b6d1ad28ae0670fbe4cef451",
+                      "category":  "harness-check-inner-loop",
+                      "src":  "library/harness/check-inner-loop.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-milestone-gate.ps1",
+                      "sha256":  "efa591fb2ff7fd3bdc0e3f1ad875f9d28b47de9b71e9560b9dc875fd8272f067",
+                      "category":  "harness-check-milestone-gate",
+                      "src":  "library/harness/check-milestone-gate.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/Complete-Draft.ps1",
+                      "sha256":  "f87156b020c90ad59caba6cabfb40d9a41a0e855b53e68045b572a4eb372e458",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/Complete-Draft.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/ConvertTo-ScenarioJson.ps1",
+                      "sha256":  "f61838d7eaa2e99339a66f369ae74c837bc5823142d1301bf9e4ffca3b76ce53",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/ConvertTo-ScenarioJson.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/ScenarioLib.psm1",
+                      "sha256":  "a3344b0662c2819a5075c8ba09829e01fb24157a66ac5c2acb21ccf93336328b",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/ScenarioLib.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/Test-NovelQuality.ps1",
+                      "sha256":  "f308b9107aee75011dba74b4ae48fa71d45e80a256da88e8effd017fb6646657",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/Test-NovelQuality.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/Test-ScenarioQuality.ps1",
+                      "sha256":  "9277942817994d6d33f9f0c2ea2910b83b581801a5850f984ebd493c22e89083",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/Test-ScenarioQuality.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/scan-secrets-config.json",
+                      "sha256":  "924bef28b38235afba9b9245320927051ea50244cad9d60770c078b225bda856",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/scan-secrets-config.json"
+                  },
+                  {
+                      "path":  "tools/agent/plagiarism-scan/plagiarism_scan.py",
+                      "sha256":  "ebb68ee8290145a416af3d744c5047a83902df22402db249640ea2937a1e2075",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/plagiarism-scan/plagiarism_scan.py"
+                  },
+                  {
+                      "path":  "tools/agent/plagiarism-scan/README.md",
+                      "sha256":  "98a8d0eba07fa5e9e867c857d2a6c17188e2ddb00ea790d957edd22424ea78e4",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/plagiarism-scan/README.md"
+                  },
+                  {
+                      "path":  "tools/agent/plagiarism-scan/run_ddg_scan.bat",
+                      "sha256":  "73ba6105ee85159eaa7cc3e3f0c199f3e5299d7a22f86e22ceb8dcd368fe2daa",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/plagiarism-scan/run_ddg_scan.bat"
+                  },
+                  {
+                      "path":  "tools/agent/plagiarism-scan/scan_target.txt",
+                      "sha256":  "8b6624f89e7da59215cfd364b66ce89a1bae2c6a9a9afbadb284795ec266b224",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/plagiarism-scan/scan_target.txt"
+                  },
+                  {
+                      "path":  "tools/agent/plagiarism-scan/SETUP.md",
+                      "sha256":  "35b2d0afea5c2d79c08053efa1bf9596b5ff984805811983ec85975c3c26ea58",
+                      "category":  "harness-content",
+                      "src":  "library/harness/content/plagiarism-scan/SETUP.md"
+                  },
+                  {
+                      "path":  "AGENTS.md",
+                      "sha256":  "b15e52b9e5efd21016becb56cf8ec0531c0cfe4230586b1d68c0207aef76c3d7",
+                      "category":  "agents-template",
+                      "src":  "library/adapters/AGENTS-template.md"
+                  },
+                  {
+                      "path":  ".opencode/opencode.json.sample",
+                      "sha256":  "2661e11b0c7576e34954334d9fc9da2071834959d2f2d4aba914b0ae8174102c",
+                      "category":  "opencode-config-sample",
+                      "src":  "library/adapters/opencode.json.sample"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/glossary.md",
+                      "sha256":  "e157bd6d5f59b253f56f494b2ffc18faba058026fb355e930379ee3f4b7c5f1d",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/glossary.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/lessons.md",
+                      "sha256":  "a692fb75b2b16bd14b892b6b0c5c6f687c2f692ec439364164783fbdabafabb2",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/lessons.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/multi-ending-design.md",
+                      "sha256":  "c932d0fab21a7e028430b0fb4c2d10866977fbdf8ec267f64d8ba6a102174353",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/multi-ending-design.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/キャラクター設計.md",
+                      "sha256":  "dbe88e92570c2e5a8c9a08bbe1c36d76edf56c4f336beae65234f096f38bb5b2",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/キャラクター設計.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/シナリオゲーム制作ルール.md",
+                      "sha256":  "7c8b8c5452f8be0f24af411312cd4a53c4c4ee4633895cc047fb4803d9a1f901",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/シナリオゲーム制作ルール.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/シナリオゲーム制作ワークフロー.md",
+                      "sha256":  "9dba45d757cb390f0d38f3c78b16fa2d2377f89e3ad2c797d8be043d1a0440a9",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/シナリオゲーム制作ワークフロー.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/小説制作ルール.md",
+                      "sha256":  "93e42c7167c9df0685071152f6ff23821eeb313b7cb704276a2bdff808b2b34d",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/小説制作ルール.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/小説執筆ワークフロー.md",
+                      "sha256":  "1c1951bc3fbe02af1ff5760e608518edbddba16086ae8f336a82929a36f15f1c",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/小説執筆ワークフロー.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/bible.md",
+                      "sha256":  "29ff01eb4d73d68aa18b066202da283ac30aaa6e0fe46000bf6e0c5134dfc925",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/bible.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/flow.md",
+                      "sha256":  "5c8ff046e366d3e1fa3cd02eef79205b393bc15415b783fa16d15276448f7742",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/flow.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/state.md",
+                      "sha256":  "c787a5195e3bbcdacb09ff2ba755e31936d65d5416ffdfc83165b62be7ff9d1e",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/state.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/完成報告.md",
+                      "sha256":  "64d2be91dadf0ae4e5504d979c2b77d0bece97ef7bc3d287a4361ba89d8fabff",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/完成報告.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/演出指示.md",
+                      "sha256":  "0348d4affd6044785b5f48566f88740d1ca3fdc20d30de6997cac11e490f07e5",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/シナリオプロジェクト雛形/演出指示.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/小説プロジェクト雛形/bible.md",
+                      "sha256":  "0575da040778ec5f44bbf279eb65202df4fd4007e389515a7ee4c08b36124352",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/小説プロジェクト雛形/bible.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/小説プロジェクト雛形/plot.md",
+                      "sha256":  "d2815e879c8e7200cf176fbee88aa3e425696777b55360c8527b1d52a79823bb",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/小説プロジェクト雛形/plot.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/小説プロジェクト雛形/state.md",
+                      "sha256":  "0d8616600b4d8bd8ba713564f7230810895a4c65ff41518dc84cc200b80668eb",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/小説プロジェクト雛形/state.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/小説プロジェクト雛形/完成報告.md",
+                      "sha256":  "305180c18c9f83f6e0515cd83cb10b9f13cfa58f5da53ed86f132c936979c233",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/小説プロジェクト雛形/完成報告.md"
+                  },
+                  {
+                      "path":  "docs/domain/コンテンツ制作/雛形/小説プロジェクト雛形/知識台帳.md",
+                      "sha256":  "9b87f30f809c58de515c643d2d46c56a4fbcf4adbbf6fe4e60839507c8292a74",
+                      "category":  "domain",
+                      "src":  "library/domain/コンテンツ制作/雛形/小説プロジェクト雛形/知識台帳.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/cache-contract.md",
+                      "sha256":  "8e33eaba71fa11a4bffe3c7a5538501de09c89becf9b533d97b3444fc770ae7f",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/cache-contract.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/cache-freshness.md",
+                      "sha256":  "71b5bda4d7b3a3886deea24eb49286c3ddc07cb47a41778bacd4d2f748624bcd",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/cache-freshness.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/changed-files-gate-judgment.md",
+                      "sha256":  "c6601e3497945b19cb8b97ec5fdb6a8d3207656a18df4611ac6089087069ed0a",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/changed-files-gate-judgment.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/deny-guard.md",
+                      "sha256":  "fe1d33687ee22f825a1e9f56d9f28872aa25de7f4ca0ec292246a36b7cdca7ab",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/deny-guard.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/doc-contract.md",
+                      "sha256":  "41c69fcefe5423919a369241c015cf21aaffd95502c33eae9d17e106202b4f86",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/doc-contract.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/glossary.md",
+                      "sha256":  "fea625ae6b9a46975b91d9b96f52e53992b1a602f77bdc17e606f668b5f7a21c",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/glossary.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/lessons.md",
+                      "sha256":  "e3a947769f9a9483c7a67b9f29d59af9161a81bc3ee5b3882fda038a4a25112a",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/lessons.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/local-llm-operations.md",
+                      "sha256":  "b277d4db994421d6eed286512dc9d2a6d37e82997e50cc304d049620e7f34ccd",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/local-llm-operations.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/mcp-inspect-secrets.md",
+                      "sha256":  "8d3b0aa99ed91cff7c5d6fdfa52bfdc49eb8b63a33b231394cf568470691469e",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/mcp-inspect-secrets.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/mcp-patterns.md",
+                      "sha256":  "62908322431c16cf682798d4c0d20f44a43d4ad414898dd6ea20e4a47d20d795",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/mcp-patterns.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/mcp-registry.md",
+                      "sha256":  "c8413d03366fe43333c0707569358d4cf42c81b503d47d41de00e57496b13d71",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/mcp-registry.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/patterns.md",
+                      "sha256":  "74bc214685f4b16bdbf8328682f0f4f4b474ae28a8debe86da5d6d558913bd36",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/patterns.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/pipeline-slimming.md",
+                      "sha256":  "3ad998d99b2b07c1ccdb3c3bce75e00e876572f2564f8c07cb916f1d5999b1a6",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/pipeline-slimming.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/security-patterns.md",
+                      "sha256":  "598406477f957fb941bf24d99776d093a45f8a419cc8e8e9ace5beeea8148e85",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/security-patterns.md"
+                  },
+                  {
+                      "path":  "docs/domain/共通/tool-aggregation.md",
+                      "sha256":  "c43bda4a80c23bf495d5b29d494742144d7c70f19a2cbe7ebf5935acaf2b563b",
+                      "category":  "domain",
+                      "src":  "library/domain/共通/tool-aggregation.md"
+                  },
+                  {
+                      "path":  "tools/agent/review/ReviewCommon.psm1",
+                      "sha256":  "e3c34f779df47e41f8be421538e80c0d3d7d64f9bdfdb06a9e33dab784545bdc",
+                      "category":  "harness-review-common",
+                      "src":  "library/harness/review/ReviewCommon.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/review/TierDefinition.psm1",
+                      "sha256":  "5339475913e09fbfc73ed1b2bfeea1e41b9ed91df9a9775102ff3d9c2c059cd1",
+                      "category":  "harness-review-tierdefinition",
+                      "src":  "library/harness/review/TierDefinition.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/review-security.ps1",
+                      "sha256":  "b5cb9ad516ad218208198176972202ec9010f2f814a489ffadf30a19477031a4",
+                      "category":  "harness-review-security",
+                      "src":  "library/harness/review/review-security.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/ReviewSecurityCommon.psm1",
+                      "sha256":  "58045c0e10dfc924380420433bde56e292b5aebdd92757dc3c31b59eeb7bcd3a",
+                      "category":  "harness-review-security-common",
+                      "src":  "library/harness/review/ReviewSecurityCommon.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/review/ScanSecretsWrapper.ps1",
+                      "sha256":  "c4cc98417980a14d33a97d4ef8b8b7789e2a16adffd1fa358f1ca550a23e767c",
+                      "category":  "harness-review-scansecrets-wrapper",
+                      "src":  "library/harness/review/ScanSecretsWrapper.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A01-AuthMissing.ps1",
+                      "sha256":  "67399490bf5e0b989d0b559ba13a336e04ef683a9b2e71fa2f486c1be26210dd",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A01-AuthMissing.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A02-WeakHash.ps1",
+                      "sha256":  "f22d4a450a2c4cec3c1492c145558e940c2cc16fc309d29ad3df5d54cb159496",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A02-WeakHash.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A03-SqlInjection.ps1",
+                      "sha256":  "1669253e5d1286ade5a39ea545c34cd012bad8d0b205a5eaa39646a89ca6fda5",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A03-SqlInjection.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A05-DebugCors.ps1",
+                      "sha256":  "4e5441272e625f8b7079636e26556095356d8b53075fcff7b5f17217494731f7",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A05-DebugCors.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A06-DependencyAudit.ps1",
+                      "sha256":  "979b1565f4b24c7711a3c5640549306d3a1ae6066d274915555bfdca9c07b64b",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A06-DependencyAudit.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/A09-SensitiveLog.ps1",
+                      "sha256":  "77213a1cf3e97d0ee56448743164e774c03282ccaf0bd107f3c4e04903173aa5",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/A09-SensitiveLog.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/checks/README.md",
+                      "sha256":  "6ce9175c70e5b18efe1f4da543affb20dedf050eacd2f7b6fb99da803f64367f",
+                      "category":  "harness-review-security-checks",
+                      "src":  "library/harness/review/checks/README.md"
+                  },
+                  {
+                      "path":  "tools/agent/review-architecture.ps1",
+                      "sha256":  "198457bee78c3e6442db2b75efb0b843cdd8ae26e37894ce2b1c9ee2c06aac88",
+                      "category":  "harness-review-architecture",
+                      "src":  "library/harness/review/review-architecture.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review-backend.ps1",
+                      "sha256":  "aff4dada7433e01da7797f0d3d0ea9cb149ebd194168a5d207d9b1b83f7c1d3d",
+                      "category":  "harness-review-backend",
+                      "src":  "library/harness/review/review-backend.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review-contract.ps1",
+                      "sha256":  "67f3f1f53eb559fed187bc848282656830f0dfca2c857aa37ad1dc67a3244239",
+                      "category":  "harness-review-contract",
+                      "src":  "library/harness/review/review-contract.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review-hotspots.ps1",
+                      "sha256":  "fc9fbcdbeeadbf10ad41ff511654723649e62b2259f754888e9dc91f0e4746a9",
+                      "category":  "harness-review-hotspots",
+                      "src":  "library/harness/review/review-hotspots.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review-all.ps1",
+                      "sha256":  "5aaa4f07079bd9d5b621805a9e064daed8671469db3c399cd013561f66de9518",
+                      "category":  "harness-review-all",
+                      "src":  "library/harness/review/review-all.ps1"
+                  },
+                  {
+                      "path":  ".githooks/pre-commit",
+                      "sha256":  "de643c8aa2cdf7e5bac4220c1008c4d84ea27a04510868a4ca145dff051ca378",
+                      "category":  "harness-hooks-precommit",
+                      "src":  "library/harness/hooks/pre-commit-sample"
+                  },
+                  {
+                      "path":  "tools/agent/check-command.ps1",
+                      "sha256":  "70788a2976336de0bbceb3f56f9d87100c9c27bcb462cce065340d3bae4a0159",
+                      "category":  "harness-hooks-check-command",
+                      "src":  "library/harness/hooks/check-command.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/command-policy.json",
+                      "sha256":  "b6b6157a6c2e5327f7458f40adfe5c670160df3e962546ebaf4b781d3a563000",
+                      "category":  "harness-hooks-command-policy",
+                      "src":  "library/harness/hooks/common-command-policy.json"
+                  },
+                  {
+                      "path":  "tools/agent/vet-tool.ps1",
+                      "sha256":  "b397ab9a22716b775bfb7849ead2142dcdb4c7ea8ba599e9b1d2c8cd38a2dfdf",
+                      "category":  "harness-vet-tool",
+                      "src":  "library/harness/vet-tool.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-proofread.ps1",
+                      "sha256":  "73bd620e52b23447a3e4eea09464d2b3bfe847d88e6407c001cfc7a03a9bd5c9",
+                      "category":  "harness-content-check-proofread",
+                      "src":  "library/harness/content/check-proofread.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/ProofreadPatterns.psm1",
+                      "sha256":  "58f23b9d0a428eb31b203601c0625942496bf10be0341e86780156c9be1e251c",
+                      "category":  "harness-content-proofread-patterns",
+                      "src":  "library/harness/content/ProofreadPatterns.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/simplified-chars.txt",
+                      "sha256":  "898d276afb49c3505a11122fd1e78cd1bcc7e87a4d62a5fccd40fdff761d0302",
+                      "category":  "harness-content-simplified-chars",
+                      "src":  "library/harness/content/simplified-chars.txt"
+                  },
+                  {
+                      "path":  "tools/agent/build-api-inventory.ps1",
+                      "sha256":  "e3625c9581ba9d82bc8f53b70886748ea7ddf3830d82a38eaf819b27f73b9e47",
+                      "category":  "harness-content-build-api-inventory",
+                      "src":  "library/skills/api-inventory/scripts/build-api-inventory.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/update-lessons.ps1",
+                      "sha256":  "4b9a2f91a37f1592fb243e02474386c7fdb1f79d9f00f5469fe242651574af74",
+                      "category":  "harness-content-update-lessons",
+                      "src":  "library/harness/content/Update-Lessons.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/review/RouteScanner.psm1",
+                      "sha256":  "1847a3bae15b461bd477e81c28163d1e493ec4a474332679e62ad99be82c7efe",
+                      "category":  "harness-route-scanner",
+                      "src":  "library/harness/lib/RouteScanner.psm1"
+                  },
+                  {
+                      "path":  "tools/agent/story/start-review.ps1",
+                      "sha256":  "1417a65b276d58ef5fec8284a0059e2d403622f221a848fa9947a6cccbe49580",
+                      "category":  "harness-story",
+                      "src":  "library/harness/story/start-review.ps1"
+                  },
+                  {
+                      "path":  "docs/loop/cost/schema.md",
+                      "sha256":  "61069f623f27d2fba6dd3dac976eec438cff390c0c3f749659cc052942f92f8d",
+                      "category":  "loop-cost-schema",
+                      "src":  "docs/loop/cost/schema.md"
+                  },
+                  {
+                      "path":  "docs/loop/cost/example.json",
+                      "sha256":  "f26e659a73a059bd85cc863a3a8ec2b1c21bccc4d9a6f69f09879dd9737105e5",
+                      "category":  "loop-cost-example",
+                      "src":  "docs/loop/cost/example.json"
+                  },
+                  {
+                      "path":  "docs/loop/cost/viewer.template.html",
+                      "sha256":  "2b96182358ec1c7c1b42131138bef136d4d50407261e0fd534076d485c1ff6a4",
+                      "category":  "loop-cost-viewer-template",
+                      "src":  "docs/loop/cost/viewer.template.html"
+                  },
+                  {
+                      "path":  "tools/agent/build-loop-cost-viewer.ps1",
+                      "sha256":  "19aefd628f17c6a08bcd8480a6a0d3b11124061b9f78a74154b98e58af42c9bc",
+                      "category":  "harness-build-loop-cost-viewer",
+                      "src":  "library/skills/loop/scripts/build-loop-cost-viewer.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/distribute-from-remote.ps1",
+                      "sha256":  "fbc9dc55e217bfcafad48e60516ebf90026947e4d21488c994e3955ec44446ce",
+                      "category":  "harness-distribute-remote",
+                      "src":  "library/harness/distribute-from-remote.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/read-agent-setup-config.ps1",
+                      "sha256":  "bbe81b84ccb01b35873a32c62849316a73c85b41bf7330f269cd69213162f827",
+                      "category":  "harness-read-agent-setup-config",
+                      "src":  "library/harness/read-agent-setup-config.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/push-import-branch.ps1",
+                      "sha256":  "d2aefe2ef1045cb668aa73003561c98354fcfe57b3f2dd6fb6729be84026f7c6",
+                      "category":  "harness-push-reflux",
+                      "src":  "library/harness/push-import-branch.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/check-import-batch.ps1",
+                      "sha256":  "60ef4678388920c1e930137d835d980b6bb25f283c3536c53dc368361c0d1918",
+                      "category":  "harness-check-import-batch",
+                      "src":  "library/harness/check-import-batch.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/gate-keys.json",
+                      "sha256":  "6528f828595fe3f11d753c8f991f51ff7d31bc35b2bc95ebd7a97c12e2bba688",
+                      "category":  "harness-gate-keys",
+                      "src":  "library/harness/gate-keys.json"
+                  },
+                  {
+                      "path":  "tools/agent/check-reflux-auth.ps1",
+                      "sha256":  "97e65843384f43466be50a3bf6ac1e3997513c57d4e4fd00b1b67efbf603cb43",
+                      "category":  "harness-check-reflux-auth",
+                      "src":  "library/harness/check-reflux-auth.ps1"
+                  },
+                  {
+                      "path":  "tools/agent/apply-distribution.ps1",
+                      "sha256":  "3b8edb0b5c89a56a7333634280f0914874954ea89ce54e2ae77caab757150f1c",
+                      "category":  "harness-apply-update",
+                      "src":  "library/harness/apply-distribution.ps1"
+                  }
+              ],
+    "installedAt":  "2026-12-15 21:29",
+    "tools":  [
+
+              ],
+    "industry":  "コンテンツ制作",
+    "structureVersion":  100
+}

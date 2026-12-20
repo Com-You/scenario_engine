@@ -1,0 +1,21 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "pool-integration",
+  "level": "L4",
+  "observed_at": "2026-12-19T21:25:06+09:00",
+  "iterations_used": 5,
+  "wall_time_minutes": null,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/pool-integration.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "次増分の選定（提案2名→レビュー2名）", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "spec story-layer ではなく pool-integration の起草と審査 R1-R2", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "design 起草と審査 R1-R2", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "実装 101-103 と独立テスト 104", "verify": "OK", "cost_note": null },
+    { "n": 5, "at": null, "task": "最終ゲート（4ペルソナ承認）", "verify": "OK", "cost_note": null }
+  ]
+}

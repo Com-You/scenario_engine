@@ -1,0 +1,32 @@
+{
+  "diagnostics": [
+    {
+      "category": "lint/complexity/noExcessiveCognitiveComplexity",
+      "description": "Excessive cognitive complexity (14 > 10). Consider refactoring this function.",
+      "message": "Excessive cognitive complexity (14 > 10). Consider refactoring this function.",
+      "severity": "warning",
+      "source": null,
+      "location": {
+        "path": {
+          "file": "src/app.ts"
+        },
+        "span": [
+          312,
+          880
+        ],
+        "spanLineStart": 18,
+        "spanColStart": 1,
+        "spanLineEnd": 52,
+        "spanColEnd": 2,
+        "start": {
+          "line": 18,
+          "column": 1
+        },
+        "end": {
+          "line": 52,
+          "column": 2
+        }
+      }
+    }
+  ]
+}

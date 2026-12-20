@@ -1,0 +1,222 @@
+#!/bin/sh
+# 秘密情報スキャンをコミット前に強制する pre-commit 雛形(既定配布: structure.json)
+#
+# 前提: tools/agent/scan-secrets.ps1 (always)
+# 配置: init-project.ps1 が .githooks/pre-commit として自動配布する。
+#       有効化は `git config core.hooksPath .githooks` の1コマンドで完了する。
+#       手動導入する場合は .git/hooks/pre-commit へコピーする。
+#
+# 既定: scan-secrets + ast-grep スキル回帰テスト(配布時のみ)
+# harness-review パック導入時: 下の review-all -Fast 行をコメント解除するか、
+#   同フォルダの pre-commit-with-review を .githooks/pre-commit にコピーする。
+#   コメント解除版は verify を含む -Fast、pre-commit-with-review は -Fast -NoVerify（軽量。フル検証は CI/pre-push）。
+#   pre-commit-with-review は structure.json 未登録（自動配布対象外・手動差し替え専用。ADR-018）。
+#
+# 実行時間目安: scan-secrets <1秒 / ast-grep unit <1秒 / review-all -Fast 2-5秒 / verify は重い場合あり
+
+
+# scan-secrets をステージ差分の追加行のみに限定する (012-hook-scan-fixture, 方針(a))
+# 方針(a)を選ぶ根拠: 1)コミットされる真の秘密は必ず差分の追加行に現れるため検出を弱めない
+#   2)既存fixture行・文脈行は追加行でないため、無関係な変更での誤検知が消える
+#   3)方針(b)のパスallowlistと違い、allowlist内に真の漏洩を隠す余地と一覧保守が不要
+# scan-secrets.ps1 本体は変更しない。追加行を元のパス/拡張子のまま一時git repoへ再構成し
+# 同スキャナのステージ済み走査で検査する (スキャナ単一情報源を維持)。
+# 差分取得・解析・一時repo準備の失敗時は従来の全体走査へ倒す (安全側フォールバック)。
+run_scanner() {
+  scan_script_arg="$1"
+  shift
+  if command -v pwsh >/dev/null 2>&1; then
+    pwsh -NoProfile -File "$scan_script_arg" "$@"
+  elif command -v powershell >/dev/null 2>&1; then
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$scan_script_arg" "$@"
+  else
+    echo "pre-commit: pwsh/powershell not found" >&2
+    exit 1
+  fi
+}
+
+run_secret_scan_diff_only() {
+  scan_script_arg="$1"
+  # git commit は linked worktree の hook に GIT_DIR/GIT_INDEX_FILE (絶対パス) を継承させる。
+  # そのままでは git init / git -C tmp add が親repoの共有configやindexを操作してしまうため、
+  # この経路のgitコマンドとスキャナ子プロセスには継承環境を解除する (cwdからの通常発見に委ねる)。
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX
+  staged_names=$(git -c core.quotepath=false diff --cached --name-only 2>/dev/null) || {
+    run_scanner "$scan_script_arg" || exit 1
+    return 0
+  }
+  if [ -z "$staged_names" ]; then
+    run_scanner "$scan_script_arg" || exit 1
+    return 0
+  fi
+  scan_tmp_dir=$(mktemp -d 2>/dev/null) || scan_tmp_dir=""
+  if [ -z "$scan_tmp_dir" ]; then
+    run_scanner "$scan_script_arg" || exit 1
+    return 0
+  fi
+  if command -v cygpath >/dev/null 2>&1; then
+    scan_tmp_pwsh=$(cygpath -w "$scan_tmp_dir" 2>/dev/null) || scan_tmp_pwsh="$scan_tmp_dir"
+  else
+    scan_tmp_pwsh="$scan_tmp_dir"
+  fi
+  scan_diff_file=$(mktemp 2>/dev/null) || scan_diff_file=""
+  scan_ok=1
+  [ -n "$scan_diff_file" ] || scan_ok=0
+  if [ "$scan_ok" -eq 1 ]; then
+    git -c core.quotepath=false diff --cached -U0 --no-color > "$scan_diff_file" 2>/dev/null || scan_ok=0
+  fi
+  if [ "$scan_ok" -eq 1 ]; then
+    git init -q "$scan_tmp_dir" >/dev/null 2>&1 || scan_ok=0
+  fi
+  scan_cur=""
+  scan_pending=""
+  scan_in_hunk=0
+  scan_parse_ok=1
+  if [ "$scan_ok" -eq 1 ]; then
+    while IFS= read -r scan_line || [ -n "$scan_line" ]; do
+      if [ "$scan_in_hunk" -eq 0 ]; then
+        case "$scan_line" in
+          'diff --git '*)
+            scan_cur=""
+            scan_pending=""
+            # 空ファイル/バイナリは +++ 行が出ないため、b パスを種として先に作る (ファイル名HIGH検査維持)
+            set -f
+            for scan_tok in $scan_line; do
+              case "$scan_tok" in
+                '"a/'*|'"b/'*) scan_parse_ok=0 ;;
+                'b/'*)
+                  scan_pending=${scan_tok#'b/'}
+                  case "$scan_pending" in
+                    ''|/*|../*|*/../*|*/..|..) scan_pending="" ;;
+                  esac
+                  ;;
+              esac
+            done
+            set +f
+            if [ -n "$scan_pending" ]; then
+              scan_parent=$(dirname "$scan_pending")
+              mkdir -p "$scan_tmp_dir/$scan_parent" 2>/dev/null || scan_parse_ok=0
+              : >> "$scan_tmp_dir/$scan_pending" 2>/dev/null || scan_parse_ok=0
+            fi
+            ;;
+          'deleted file mode '*)
+            if [ -n "$scan_pending" ]; then
+              rm -f "$scan_tmp_dir/$scan_pending" 2>/dev/null || scan_parse_ok=0
+              scan_pending=""
+            fi
+            ;;
+          '@@ '*) scan_in_hunk=1 ;;
+          'new file mode 120000'*) scan_parse_ok=0 ;; # symlink は全体走査へ倒す
+          '+++ '*)
+            scan_cur=${scan_line#'+++ '}
+            case "$scan_cur" in
+              '/dev/null') scan_cur="" ;;
+              '"'*) scan_parse_ok=0; scan_cur="" ;; # 引用パスは全体走査へ倒す
+              'b/'*) scan_cur=${scan_cur#'b/'} ;;
+            esac
+            if [ -n "$scan_cur" ]; then
+              case "$scan_cur" in
+                ..|/*|../*|*/../*|*/..) scan_parse_ok=0; scan_cur="" ;;
+                *)
+                  scan_parent=$(dirname "$scan_cur")
+                  mkdir -p "$scan_tmp_dir/$scan_parent" 2>/dev/null || scan_parse_ok=0
+                  : >> "$scan_tmp_dir/$scan_cur" 2>/dev/null || scan_parse_ok=0
+                  ;;
+              esac
+            fi
+            ;;
+        esac
+      else
+        case "$scan_line" in
+          '@@ '*) : ;;
+          'diff --git '*)
+            scan_cur=""
+            scan_pending=""
+            # 空ファイル/バイナリは +++ 行が出ないため、b パスを種として先に作る (ファイル名HIGH検査維持)
+            set -f
+            for scan_tok in $scan_line; do
+              case "$scan_tok" in
+                '"a/'*|'"b/'*) scan_parse_ok=0 ;;
+                'b/'*)
+                  scan_pending=${scan_tok#'b/'}
+                  case "$scan_pending" in
+                    ''|/*|../*|*/../*|*/..|..) scan_pending="" ;;
+                  esac
+                  ;;
+              esac
+            done
+            set +f
+            if [ -n "$scan_pending" ]; then
+              scan_parent=$(dirname "$scan_pending")
+              mkdir -p "$scan_tmp_dir/$scan_parent" 2>/dev/null || scan_parse_ok=0
+              : >> "$scan_tmp_dir/$scan_pending" 2>/dev/null || scan_parse_ok=0
+            fi
+            scan_in_hunk=0
+            ;;
+          '+'*)
+            if [ -n "$scan_cur" ]; then
+              printf '%s\n' "${scan_line#+}" >> "$scan_tmp_dir/$scan_cur" 2>/dev/null || scan_parse_ok=0
+            fi
+            ;;
+          *) : ;;
+        esac
+      fi
+    done < "$scan_diff_file"
+  fi
+  [ -n "$scan_diff_file" ] && rm -f "$scan_diff_file"
+  [ "$scan_parse_ok" -eq 1 ] || scan_ok=0
+  if [ "$scan_ok" -eq 1 ] && find "$scan_tmp_dir" -path '*/.git' -prune -o -type f -print 2>/dev/null | head -n 1 | grep -q .; then
+    git -C "$scan_tmp_dir" add -Af . >/dev/null 2>&1 || scan_ok=0
+  fi
+  if [ "$scan_ok" -ne 1 ]; then
+    rm -rf "$scan_tmp_dir"
+    echo "pre-commit: staged-diff scan unavailable; falling back to whole-file scan-secrets" >&2
+    run_scanner "$scan_script_arg" || exit 1
+    return 0
+  fi
+  run_scanner "$scan_script_arg" -ProjectDir "$scan_tmp_pwsh"
+  scan_status=$?
+  rm -rf "$scan_tmp_dir"
+  if [ "$scan_status" -eq 2 ]; then
+    echo "pre-commit: diff scan failed to initialize; falling back to whole-file scan-secrets" >&2
+    run_scanner "$scan_script_arg" || exit 1
+    return 0
+  fi
+  [ "$scan_status" -eq 0 ] || exit 1
+}
+
+run_secret_scan_diff_only "tools/agent/scan-secrets.ps1"
+
+# harness-review パック導入後に有効化:
+# pwsh -NoProfile -File tools/agent/review-all.ps1 -Fast || exit 1
+# powershell -NoProfile -ExecutionPolicy Bypass -File tools/agent/review-all.ps1 -Fast || exit 1
+
+# ast-grep スキル回帰テスト: スキル配布時のみ実行(sg_tool.py の破壊検知用)
+# 存在しなければ何もしない。python が無ければ警告して続行する。
+if [ -f library/skills/ast-grep/tests/test_unit.py ]; then
+  if command -v python >/dev/null 2>&1; then
+    # -B / PYTHONDONTWRITEBYTECODE=1 で __pycache__ を生成させず、万一生成されても掃除する
+    # (__pycache__ 残留が skills-bridge 検査を NG にするため。swarm-follow-010)
+    PYTHONDONTWRITEBYTECODE=1 python -B library/skills/ast-grep/tests/test_unit.py
+    ast_status=$?
+    rm -rf library/skills/ast-grep/scripts/__pycache__ library/skills/ast-grep/tests/__pycache__ 2>/dev/null || true
+    [ "$ast_status" -eq 0 ] || exit 1
+  else
+    echo "pre-commit: python not found, skip ast-grep unit test" >&2
+  fi
+fi
+
+# 一時ファイル残留の警告(非ブロック): .agent-tmp/ 配下にファイルが残っていたら知らせる。
+# 片付け忘れ防止のガードレール。ブロックしたい場合は echo の後ろに `|| exit 1` ではなく
+# 下の if ブロック末尾に `exit 1` を追加すること。
+# 運用規約: 一時ファイルは <project>/.agent-tmp/ に作り、作業終了後に消す(.agents/rules/env-pitfalls.md §7)。
+if [ -d .agent-tmp ]; then
+  leftovers=$(find .agent-tmp -type f 2>/dev/null | head -20)
+  if [ -n "$leftovers" ]; then
+    echo "pre-commit: warning: .agent-tmp/ に一時ファイルが残っています(片付け推奨):" >&2
+    echo "$leftovers" >&2
+  fi
+fi
+
+# フル検証は CI または pre-push で実行 (verify.ps1 は重い場合あり)
+# powershell -NoProfile -ExecutionPolicy Bypass -File tools/agent/verify.ps1 || exit 1

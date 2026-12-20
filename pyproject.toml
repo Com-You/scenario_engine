@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scenario-engine"
+version = "0.1.0"
+description = "候補プール＋決定的シミュレーション＋選択・演出層のシナリオ生成基盤"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["agent-setup-library", "setup-kit", ".opencode", ".agents", "tools", ".venv", ".agent-tmp", "docs/templates", "鉄屑の逃走経路*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "src"
+exclude = ["agent-setup-library", "setup-kit", ".opencode", ".agents", "tools", "鉄屑の逃走経路"]
+warn_unused_ignores = true

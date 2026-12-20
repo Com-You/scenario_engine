@@ -1,0 +1,270 @@
+{
+  "schema": "complexity-linters/v1",
+  "adapters": [
+    {
+      "id": "ruff",
+      "kind": "exact",
+      "languages": ["python"],
+      "priority": 10,
+      "detect": {
+        "commands": ["ruff"],
+        "localBinaries": [],
+        "configFiles": ["pyproject.toml", "ruff.toml", ".ruff.toml"]
+      },
+      "invoke": {
+        "command": "ruff",
+        "args": ["check", "--output-format", "json", "--select", "{rules}", "{thresholdArgs}", "{paths}"],
+        "pathMode": "files",
+        "maxFilesPerRun": 50
+      },
+      "metrics": {
+        "cyclomatic": {
+          "rule": "C901",
+          "thresholdArg": "--config|lint.mccabe.max-complexity={max}",
+          "thresholdSemantics": "gt",
+          "valuePattern": "\\((\\d+) > \\d+\\)",
+          "functionPattern": "`([^`]+)` is too complex",
+          "outputField": "message",
+          "canEnforce": true,
+          "verified": "2026-12-05 ruff 0.16.4"
+        }
+      },
+      "output": "json",
+      "outputShape": "ruff-json",
+      "supports": { "pathArgs": true, "changedOnly": true },
+      "confidence": "exact",
+      "installHint": "pip install ruff"
+    },
+    {
+      "id": "eslint",
+      "kind": "exact",
+      "languages": ["typescript", "javascript"],
+      "priority": 10,
+      "detect": {
+        "commands": ["eslint"],
+        "localBinaries": ["node_modules/.bin/eslint"],
+        "configFiles": ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.json", ".eslintrc.yml", ".eslintrc.yaml", ".eslintrc"]
+      },
+      "invoke": {
+        "command": "eslint",
+        "args": ["--format", "json", "--no-error-on-unmatched-pattern", "{thresholdArgs}", "{paths}"],
+        "pathMode": "files",
+        "maxFilesPerRun": 50
+      },
+      "metrics": {
+        "cyclomatic": {
+          "rule": "complexity",
+          "thresholdArg": "--rule|complexity=[2,{\"max\":{max}}]",
+          "thresholdSemantics": "gt",
+          "valuePattern": "complexity of (\\d+)",
+          "functionPattern": "Function '([^']+)'",
+          "outputField": "messages[].message",
+          "canEnforce": true,
+          "verified": null
+        }
+      },
+      "output": "json",
+      "outputShape": "eslint-json",
+      "supports": { "pathArgs": true, "changedOnly": true },
+      "confidence": "exact",
+      "installHint": "npm install --save-dev eslint"
+    },
+    {
+      "id": "biome",
+      "kind": "exact",
+      "languages": ["typescript", "javascript"],
+      "priority": 20,
+      "detect": {
+        "commands": ["biome"],
+        "localBinaries": ["node_modules/.bin/biome"],
+        "configFiles": ["biome.json", "biome.jsonc"]
+      },
+      "invoke": {
+        "command": "biome",
+        "args": ["lint", "--reporter=json", "{paths}"],
+        "pathMode": "files",
+        "maxFilesPerRun": 50
+      },
+      "metrics": {
+        "cognitive": {
+          "rule": "lint/complexity/noExcessiveCognitiveComplexity",
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": "Excessive cognitive complexity \\((\\d+) > \\d+\\)",
+          "functionPattern": null,
+          "outputField": "message",
+          "canEnforce": false,
+          "verified": null
+        }
+      },
+      "output": "json",
+      "outputShape": "biome-json",
+      "supports": { "pathArgs": true, "changedOnly": true },
+      "confidence": "exact",
+      "installHint": "npm install --save-dev @biomejs/biome"
+    },
+    {
+      "id": "clippy",
+      "kind": "exact",
+      "languages": ["rust"],
+      "priority": 10,
+      "detect": {
+        "commands": ["cargo-clippy"],
+        "localBinaries": [],
+        "configFiles": ["Cargo.toml", "clippy.toml"]
+      },
+      "invoke": {
+        "command": "cargo",
+        "args": ["clippy", "--message-format", "short", "--", "-W", "clippy::cognitive_complexity", "-W", "clippy::too_many_arguments"],
+        "pathMode": "workspace",
+        "maxFilesPerRun": 1
+      },
+      "metrics": {
+        "cognitive": {
+          "rule": "clippy::cognitive_complexity",
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": "message",
+          "canEnforce": false,
+          "verified": null
+        },
+        "parameters": {
+          "rule": "clippy::too_many_arguments",
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": "message",
+          "canEnforce": false,
+          "verified": null
+        }
+      },
+      "output": "text",
+      "outputShape": "clippy-text",
+      "supports": { "pathArgs": false, "changedOnly": false },
+      "confidence": "exact",
+      "installHint": "rustup component add clippy"
+    },
+    {
+      "id": "golangci-lint",
+      "kind": "exact",
+      "languages": ["go"],
+      "priority": 10,
+      "detect": {
+        "commands": ["golangci-lint"],
+        "localBinaries": [],
+        "configFiles": [".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"]
+      },
+      "invoke": {
+        "command": "golangci-lint",
+        "args": ["run", "--out-format", "json", "--enable", "{rules}", "--config", "{tempConfig}", "{paths}"],
+        "pathMode": "files",
+        "maxFilesPerRun": 50
+      },
+      "metrics": {
+        "cyclomatic": {
+          "rule": "gocyclo",
+          "thresholdArg": "--config|gocyclo.min-complexity={max}",
+          "thresholdSemantics": "gt",
+          "valuePattern": "cyclomatic complexity (\\d+)",
+          "functionPattern": "func `([^`]+)`",
+          "outputField": "Text",
+          "canEnforce": true,
+          "verified": null
+        },
+        "cognitive": {
+          "rule": "gocognit",
+          "thresholdArg": "--config|gocognit.min-complexity={max}",
+          "thresholdSemantics": "gt",
+          "valuePattern": "cognitive complexity (\\d+)",
+          "functionPattern": "func `([^`]+)`",
+          "outputField": "Text",
+          "canEnforce": true,
+          "verified": null
+        }
+      },
+      "output": "json",
+      "outputShape": "golangci-json",
+      "supports": { "pathArgs": true, "changedOnly": true },
+      "confidence": "exact",
+      "installHint": "go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"
+    },
+    {
+      "id": "heuristic-powershell",
+      "kind": "heuristic",
+      "languages": ["powershell"],
+      "priority": 10,
+      "detect": {
+        "commands": [],
+        "localBinaries": [],
+        "configFiles": []
+      },
+      "invoke": {
+        "command": null,
+        "args": [],
+        "pathMode": "files",
+        "maxFilesPerRun": 50,
+        "internal": true
+      },
+      "metrics": {
+        "cyclomatic": {
+          "rule": null,
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": null,
+          "canEnforce": false,
+          "verified": null
+        },
+        "cognitive": {
+          "rule": null,
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": null,
+          "canEnforce": false,
+          "verified": null
+        },
+        "nestingDepth": {
+          "rule": null,
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": null,
+          "canEnforce": false,
+          "verified": null
+        },
+        "length": {
+          "rule": null,
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": null,
+          "canEnforce": false,
+          "verified": null
+        },
+        "parameters": {
+          "rule": null,
+          "thresholdArg": null,
+          "thresholdSemantics": "gt",
+          "valuePattern": null,
+          "functionPattern": null,
+          "outputField": null,
+          "canEnforce": false,
+          "verified": null
+        }
+      },
+      "output": "json",
+      "outputShape": "powershell-heuristic",
+      "supports": { "pathArgs": true, "changedOnly": true },
+      "confidence": "heuristic",
+      "installHint": "同梱のため追加インストール不要"
+    }
+  ]
+}

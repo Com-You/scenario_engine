@@ -1,0 +1,21 @@
+{
+  "repo_root": ".",
+  "scan_roots": [
+    "docs",
+    "README.md"
+  ],
+  "skip_parts": [
+    ".git",
+    "node_modules",
+    ".venv",
+    "__pycache__"
+  ],
+  "path_rewrites": {
+    "docs/old-guide.md": "docs/guide.md",
+    "docs/legacy/": "docs/current/"
+  },
+  "basename_rewrites": {
+    "old-name.md": "new-name.md"
+  },
+  "_comment": "Placeholders only. Copy to config.json and put project-specific, deterministic relocations here. Empty maps => every broken link is classified MANUAL. path_rewrites can map a file (old.md -> new.md) or a directory prefix (old/ -> new/)."
+}

@@ -1,0 +1,15 @@
+﻿{
+  "_comment": "mutation test config template — 使用時は docs/mutation-config.json として配置（verify.ps1のmutationプラグインが読む。実行設定なので通常のレビューゲートに乗せる）。$schemaは付けない（実在しないパス参照を避ける）。各項目: adapter=アダプタ起動コマンド（commandはネイティブ実行可能ファイル。.ps1直指定は$LASTEXITCODEが立たないため不可、pwsh+argsでスクリプトを渡す）/ isolation=分離方式tmp-copy既定|worktree任意（元ツリーは絶対に書き換えない）/ include,exclude=変異対象ソース選択(glob)/ testCommand=各ミュータントで実行するテスト（ベースランにも使用）/ timeoutSeconds=ミュータント1件あたりタイムアウト（プロセスツリーごとkill）/ budgetMinutes=事前見積り予算（既定10分。loop-runnerのVerifyTimeoutSec既定1800秒と衝突するため10分に下げる。超過時はskipped-budgetでSKIP）/ threshold=null（報告のみ・スコア表示だけ）または0〜1の数値（score未満はNG）/ equivalent=等価ミュータント手動リスト（survivedとの積集合のみスコア分母から減算）。初回導入はthreshold=nullで基線スコアを記録し、閾値は運用に乗ってからopt-in。言語別アダプタ例: Python既定=args [\"tools/agent/mutation-adapters/python/python-mutation.ps1\"]（stdlibのみ・依存ゼロ）/ TS=args [\"tools/agent/mutation-adapters/ts/ts-mutation.ps1\"]（Stryker本体は配布先のdevDependencyとして事前用意・npm追加は人承認必須。未導入時はskipped-stryker-missingでSKIP）。チューニング例・アダプタ別の書き方はmutation-testingスキルのreferences参照。",
+  "adapter": {
+    "command": "pwsh",
+    "args": ["tools/agent/mutation-adapters/python/python-mutation.ps1"],
+    "isolation": "tmp-copy"
+  },
+  "include": ["src/**/*.ps1"],
+  "exclude": ["tests/**"],
+  "testCommand": "pwsh -File tools/agent/run-tests.ps1 -Fast",
+  "timeoutSeconds": 120,
+  "budgetMinutes": 10,
+  "threshold": null,
+  "equivalent": []
+}

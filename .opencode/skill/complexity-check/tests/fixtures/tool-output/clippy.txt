@@ -1,0 +1,24 @@
+warning: this function has too many branches
+
+ --> src/handler.rs:12:1
+  |
+12 | / fn handle(request: &Request) -> Result<Response> {
+13 | |     if request.is_admin() {
+14 | |         return handle_admin(request);
+15 | |     }
+...  |
+96 | | }
+   | |_^
+   |
+   = note: `#[warn(clippy::too_many_lines)]` on by default
+
+warning: this function has a high cognitive complexity
+
+ --> src/handler.rs:12:1
+  |
+12 | fn handle(request: &Request) -> Result<Response> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: consider splitting this function into smaller helpers
+
+warning: 2 warnings emitted

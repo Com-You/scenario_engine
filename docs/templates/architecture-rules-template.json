@@ -1,0 +1,117 @@
+{
+  "description_ja": "依存方向の禁止則と意図的例外（allowed・reason 必須）を宣言するアーキテクチャ検査設定の雛形。review-architecture が読み取り、違反箇所を検出する。",
+  "_comment_ja": "scan は .json を抽出対象外とするため、この description_ja は地図 description_long の自動抽出には使われない。本雛形から作った設定ファイルに日本語要約が必要な場合は、docs/maps/overrides/ja-summary.json への追記（overrides 併用）が正規経路。",
+  "_comment": "architecture-rules template — copy to docs/architecture-rules.json and edit. review-architecture.ps1 auto-detects which tool config is present. Unused section can be deleted. Use top-level allowed[] for intentional exceptions (reason required); matching findings are suppressed and not re-reported.",
+  "allowed": [
+    {
+      "id": "domain-clock-port",
+      "_comment": "Example — delete or replace. Matching from/to/file (any specified fields) + reason suppresses ARCH findings.",
+      "from": "src/domain",
+      "to": "src/infrastructure/clock",
+      "file": "src/domain/time.ts",
+      "reason": "ADR-00x: domain may depend on clock port adapter path during migration"
+    }
+  ],
+  "dependency-cruiser": {
+    "_comment": "JS/TS: .dependency-cruiser.js equivalent in JSON. Forbid lower layers depending on upper. Section-level allowed[] also works.",
+    "forbidden": [
+      {
+        "name": "no-domain-to-application",
+        "comment": "domain must not depend on application",
+        "severity": "error",
+        "from": { "path": "^src/domain" },
+        "to": { "path": "^src/application" }
+      },
+      {
+        "name": "no-domain-to-infrastructure",
+        "comment": "domain must not depend on infrastructure",
+        "severity": "error",
+        "from": { "path": "^src/domain" },
+        "to": { "path": "^src/infrastructure" }
+      },
+      {
+        "name": "no-application-to-infrastructure-reverse",
+        "comment": "application must not depend on presentation",
+        "severity": "error",
+        "from": { "path": "^src/application" },
+        "to": { "path": "^src/presentation" }
+      }
+    ],
+    "options": {
+      "doNotFollow": { "path": "node_modules" },
+      "tsConfig": { "fileName": "tsconfig.json" }
+    }
+  },
+  "import-linter": {
+    "_comment": "Python: setup.cfg [importlinter] equivalent. Each contract forbids illegal imports.",
+    "contracts": [
+      {
+        "name": "domain-isolation",
+        "type": "forbidden",
+        "layers": ["domain", "application", "infrastructure", "presentation"],
+        "forbidden": [
+          { "from": "domain", "to": "application" },
+          { "from": "domain", "to": "infrastructure" },
+          { "from": "domain", "to": "presentation" }
+        ]
+      },
+      {
+        "name": "application-no-presentation",
+        "type": "forbidden",
+        "layers": ["domain", "application", "infrastructure", "presentation"],
+        "forbidden": [
+          { "from": "application", "to": "presentation" }
+        ]
+      }
+    ]
+  },
+  "dotnet": {
+    "_comment": "C#/.NET: primary detection is forbidden-path grep on .cs (using/namespace). Set archUnit=true to note ArchUnitNET availability; full NuGet/test scaffold is a future enhancement.",
+    "archUnit": false,
+    "forbidden": [
+      {
+        "name": "no-domain-to-infrastructure",
+        "comment": "Domain must not reference Infrastructure namespaces",
+        "from": "src/Domain",
+        "to": "src/Infrastructure"
+      },
+      {
+        "name": "no-domain-to-application",
+        "comment": "Domain must not reference Application namespaces",
+        "from": "src/Domain",
+        "to": "MyApp.Application"
+      }
+    ],
+    "allowed": []
+  },
+  "go": {
+    "_comment": "Go: primary detection is forbidden-path grep on import blocks. Optional: archLintFile path to existing .go-arch-lint.yml, or components/deps for temp YAML generation when go-arch-lint is installed.",
+    "forbidden": [
+      {
+        "name": "no-domain-to-infrastructure",
+        "comment": "domain packages must not import infrastructure",
+        "from": "internal/domain",
+        "to": "internal/infrastructure"
+      },
+      {
+        "name": "no-domain-to-handlers",
+        "from": "internal/domain",
+        "to": "internal/handlers"
+      }
+    ],
+    "allowed": [],
+    "archLintFile": null,
+    "components": {
+      "handler": { "in": "internal/handlers/*" },
+      "service": { "in": "internal/service/*" },
+      "repository": { "in": "internal/repository/*" },
+      "domain": { "in": "internal/domain/*" }
+    },
+    "deps": {
+      "handler": { "mayDependOn": ["service", "domain"] },
+      "service": { "mayDependOn": ["repository", "domain"] },
+      "repository": { "mayDependOn": ["domain"] },
+      "domain": { "mayDependOn": [] }
+    }
+  }
+}

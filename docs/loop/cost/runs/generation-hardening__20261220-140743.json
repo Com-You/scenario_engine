@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "generation-hardening",
+  "level": "L4",
+  "observed_at": "2026-12-20T14:07:43+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 19.7,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/generation-hardening.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "src 小改善（run_cli 既定 env・stdout 1 MiB 有界捕捉・一意一時ファイル＋os.replace）", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト追加 14 本/18 ケース（269→287）と verify・spec/design 同期", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装ゲート R1（4ペルソナ承認）・Retro・cost", "verify": "OK", "cost_note": null }
+  ]
+}

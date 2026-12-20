@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.agent-tmp/
+.env
+agent-setup-library/
+data/generated/
+docs/.verify-last.json
+docs/.review-architecture.json
+docs/.doc-freshness.json
+docs/.doc-cleanup-candidates.json

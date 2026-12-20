@@ -1,0 +1,8 @@
+{
+  "description_ja": "review-all の検査除外パターンを宣言する雛形。Tier1 パス・ファイル名にワイルドカード一致した指摘を除外する。",
+  "_comment_ja": "scan は .json を抽出対象外とするため、この description_ja は地図 description_long の自動抽出には使われない。本雛形から作った設定ファイルに日本語要約が必要な場合は、docs/maps/overrides/ja-summary.json への追記（overrides 併用）が正規経路。",
+  "_comment": "review-exclude template — copy to docs/review-exclude.json in the target project and edit. review-all.ps1 loads it automatically and unions patterns with CLI -Exclude (both apply). Wildcard match on Tier1 file path and file name (same syntax as -Exclude). Findings with empty file are never excluded.",
+  "exclude": [
+    "external-vendor-copy/*"
+  ]
+}

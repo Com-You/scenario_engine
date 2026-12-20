@@ -1,0 +1,24 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "scenario-engine",
+  "level": "L4",
+  "observed_at": "2026-12-19T17:46:04+09:00",
+  "iterations_used": 8,
+  "wall_time_minutes": null,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/scenario-engine.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "spec story-layer R1-R3", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "design story-layer R1-R3", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "tasks story-layer R1-R2", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "T-001 conditions API", "verify": "OK", "cost_note": null },
+    { "n": 5, "at": null, "task": "T-002 story core", "verify": "OK", "cost_note": null },
+    { "n": 6, "at": null, "task": "T-003 world integration", "verify": "OK", "cost_note": null },
+    { "n": 7, "at": null, "task": "T-005 demo/docs", "verify": "OK", "cost_note": null },
+    { "n": 8, "at": null, "task": "T-004 independent tests + final gate", "verify": "OK", "cost_note": null }
+  ]
+}

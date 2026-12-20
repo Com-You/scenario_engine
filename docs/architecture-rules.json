@@ -1,0 +1,154 @@
+{
+  "description_ja": "層境界の宣言。domain（決定的シミュレーション）は候補プール・選択・生成・infrastructure に依存しない。",
+  "allowed": [
+    {
+      "id": "demo-driver-uses-pool-and-selection",
+      "from": "pool",
+      "to": "selection",
+      "file": "scripts/pool_demo.py",
+      "reason": "デモは層外のドライバ。filter→select の接続を示すため pool と selection の両方を使う"
+    },
+    {
+      "id": "connection-test-imports-pool",
+      "from": "selection",
+      "to": "pool",
+      "file": "tests/test_selection.py",
+      "reason": "テストは層外。空フィルタ→None→保留キュー記録の接続を検証するため pool を import する"
+    },
+    {
+      "id": "story-demo-driver-uses-world",
+      "from": "story",
+      "to": "world",
+      "file": "scripts/story_demo.py",
+      "reason": "デモは層外のドライバ。共通シーン→日常→特別シーン→エンディングのサイクルを示すため story と world の両方を使う"
+    },
+    {
+      "id": "story-integration-test-imports-world",
+      "from": "story",
+      "to": "world",
+      "file": "tests/test_story.py",
+      "reason": "テストは層外。world への統合（割り込み・rollback・保存）を検証するため world を import する"
+    },
+    {
+      "id": "story-integration-test-mentions-generation",
+      "from": "story",
+      "to": "generation",
+      "file": "tests/test_story.py",
+      "reason": "生成層を import しないことを表明するテストが 'scenario_engine.generation' を文字列として参照するのみ（実 import ではない）"
+    },
+    {
+      "id": "story-smoke-test-imports-world",
+      "from": "story",
+      "to": "world",
+      "file": "tests/test_story_smoke.py",
+      "reason": "smoke テストは層外。統合の最小表明（割り込み・rollback・保存）のため world を import する"
+    },
+    {
+      "id": "integration-test-uses-world",
+      "from": "pool",
+      "to": "world",
+      "file": "tests/test_pool_integration.py",
+      "reason": "層外の統合テスト。world を構築して pool 統合を検証する"
+    },
+    {
+      "id": "world-sim-test-imports-pool",
+      "from": "world",
+      "to": "pool",
+      "file": "tests/test_world_sim.py",
+      "reason": "テストは層外。world へ pool を注入する最小表明（golden・Beat優先・rollback・保存往復）を検証する"
+    },
+    {
+      "id": "integration-test-uses-story",
+      "from": "pool",
+      "to": "story",
+      "file": "tests/test_pool_integration.py",
+      "reason": "層外の統合テスト。world 経由で pool と story の共存（Beat優先）を検証する"
+    },
+    {
+      "id": "generation-test-mentions-world",
+      "from": "generation",
+      "to": "world",
+      "file": "tests/test_generation.py",
+      "reason": "テストは層外。generation が world を import しないことを表明する文字列参照のみ（実 import ではない）"
+    },
+    {
+      "id": "generation-test-mentions-selection",
+      "from": "generation",
+      "to": "selection",
+      "file": "tests/test_generation.py",
+      "reason": "テストは層外。generation が selection を import しないことを表明する文字列参照のみ（実 import ではない）"
+    },
+    {
+      "id": "generation-test-mentions-story",
+      "from": "generation",
+      "to": "story",
+      "file": "tests/test_generation.py",
+      "reason": "テストは層外。generation が story を import しないことを表明する文字列参照のみ（実 import ではない）"
+    }
+  ],
+  "import-linter": {
+    "contracts": [
+      {
+        "name": "domain-isolation",
+        "type": "forbidden",
+        "layers": ["domain", "pool", "selection", "generation", "infrastructure", "cli", "world", "story"],
+        "forbidden": [
+          { "from": "domain", "to": "pool" },
+          { "from": "domain", "to": "selection" },
+          { "from": "domain", "to": "generation" },
+          { "from": "domain", "to": "infrastructure" },
+          { "from": "domain", "to": "cli" },
+          { "from": "domain", "to": "world" },
+          { "from": "domain", "to": "story" }
+        ]
+      },
+      {
+        "name": "pool-no-selection-or-generation",
+        "type": "forbidden",
+        "layers": ["pool", "selection", "generation", "infrastructure", "story", "world"],
+        "forbidden": [
+          { "from": "pool", "to": "selection" },
+          { "from": "pool", "to": "generation" },
+          { "from": "pool", "to": "infrastructure" },
+          { "from": "pool", "to": "story" },
+          { "from": "pool", "to": "world" }
+        ]
+      },
+      {
+        "name": "selection-no-pool",
+        "type": "forbidden",
+        "layers": ["selection", "pool", "story", "world"],
+        "forbidden": [
+          { "from": "selection", "to": "pool" },
+          { "from": "selection", "to": "story" },
+          { "from": "selection", "to": "world" }
+        ]
+      },
+      {
+        "name": "story-isolation",
+        "type": "forbidden",
+        "layers": ["story", "world", "selection", "generation", "infrastructure", "cli"],
+        "forbidden": [
+          { "from": "story", "to": "world" },
+          { "from": "story", "to": "selection" },
+          { "from": "story", "to": "generation" },
+          { "from": "story", "to": "infrastructure" },
+          { "from": "story", "to": "cli" }
+        ]
+      },
+      {
+        "name": "generation-isolation",
+        "type": "forbidden",
+        "layers": ["generation", "world", "selection", "story"],
+        "forbidden": [
+          { "from": "generation", "to": "world" },
+          { "from": "generation", "to": "selection" },
+          { "from": "generation", "to": "story" },
+          { "from": "world", "to": "generation" },
+          { "from": "selection", "to": "generation" },
+          { "from": "story", "to": "generation" }
+        ]
+      }
+    ]
+  }
+}

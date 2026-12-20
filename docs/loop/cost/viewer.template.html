@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loop 走行実績</title>
+<style>
+  :root {
+    --bg: #eceae4;
+    --panel: #fbfaf7;
+    --ink: #161513;
+    --muted: #5a554c;
+    --stroke: #d0cbc0;
+    --accent: #0b5a4a;
+    --accent-soft: #dceee8;
+    --warn: #8a4b12;
+    --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Segoe UI", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header {
+    padding: 0.85rem 1.1rem;
+    border-bottom: 1px solid var(--stroke);
+    background: var(--panel);
+  }
+  header h1 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+  header .lede { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--muted); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 320px) 1fr;
+    min-height: calc(100vh - 4.5rem);
+  }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  aside {
+    border-right: 1px solid var(--stroke);
+    background: var(--panel);
+    padding: 0.75rem;
+    overflow: auto;
+  }
+  aside h2 { margin: 0 0 0.5rem; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  .run-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+  .run-list button {
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: 1px solid var(--stroke);
+    background: #fff;
+    border-radius: 6px;
+    padding: 0.55rem 0.65rem;
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .run-list button:hover { border-color: var(--accent); }
+  .run-list button.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .run-list .meta { display: block; margin-top: 0.15rem; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { padding: 1rem 1.1rem 2rem; overflow: auto; }
+  .empty { color: var(--muted); font-size: 0.9rem; }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.55rem;
+    margin: 0.75rem 0 1.1rem;
+  }
+  .card {
+    border: 1px solid var(--stroke);
+    border-radius: 8px;
+    padding: 0.55rem 0.65rem;
+    background: var(--panel);
+  }
+  .card .k { font-size: 0.7rem; color: var(--muted); }
+  .card .v { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-word; }
+  .card .v.nullish { color: var(--muted); font-weight: 500; }
+  h3 { margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    background: var(--panel);
+  }
+  th, td {
+    border: 1px solid var(--stroke);
+    padding: 0.4rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f3f1eb; font-weight: 600; }
+  .note { margin-top: 1rem; font-size: 0.75rem; color: var(--muted); }
+  code { font-family: var(--mono); font-size: 0.85em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Loop 走行実績</h1>
+  <p class="lede">runs/*.json を build で埋め込んだオフライン一覧。tokens / cost は実測があるときだけ表示（推測なし）。</p>
+</header>
+<div class="layout">
+  <aside>
+    <h2>RUNS</h2>
+    <ul class="run-list" id="run-list"></ul>
+  </aside>
+  <main id="detail">
+    <p class="empty">左から run を選択してください。</p>
+  </main>
+</div>
+<script id="loop-cost-data" type="application/json">
+/*__LOOP_COST_RUNS_JSON__*/
+</script>
+<script>
+(function () {
+  var runs = [];
+  try {
+    runs = JSON.parse(document.getElementById("loop-cost-data").textContent.trim());
+  } catch (e) {
+    runs = [];
+  }
+  if (!Array.isArray(runs)) runs = [];
+  runs = runs.slice();
+  runs.sort(function (a, b) {
+    var aa = (a.data && a.data.observed_at) || a.file || "";
+    var bb = (b.data && b.data.observed_at) || b.file || "";
+    return aa < bb ? 1 : aa > bb ? -1 : 0;
+  });
+
+  var list = document.getElementById("run-list");
+  var detail = document.getElementById("detail");
+  var activeBtn = null;
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtNullable(v) {
+    if (v === null || v === undefined || v === "") {
+      return '<span class="v nullish">null</span>';
+    }
+    if (typeof v === "object") {
+      return '<span class="v">' + escapeHtml(JSON.stringify(v)) + "</span>";
+    }
+    return '<span class="v">' + escapeHtml(String(v)) + "</span>";
+  }
+
+  function card(label, valueHtml) {
+    return '<div class="card"><div class="k">' + escapeHtml(label) + "</div>" + valueHtml + "</div>";
+  }
+
+  function renderDetail(entry) {
+    var d = entry.data || {};
+    var html = "";
+    html += "<h2 style=\"margin:0;font-size:1.05rem;\">" + escapeHtml(d.goal || "(no goal)") + "</h2>";
+    html += '<p class="lede" style="margin:0.25rem 0 0;color:var(--muted);font-size:0.82rem;">' +
+      escapeHtml(entry.file || "") + " · schema " + escapeHtml(d.schema || "?") + "</p>";
+    html += '<div class="summary">';
+    html += card("level", fmtNullable(d.level));
+    html += card("observed_at", fmtNullable(d.observed_at));
+    html += card("iterations_used", fmtNullable(d.iterations_used));
+    html += card("wall_time_minutes", fmtNullable(d.wall_time_minutes));
+    html += card("hard_limit_hit", fmtNullable(d.hard_limit_hit));
+    html += card("budget_declared", fmtNullable(d.budget_declared));
+    html += card("tokens", fmtNullable(d.tokens));
+    html += card("cost", fmtNullable(d.cost));
+    html += card("source_loop_spec", fmtNullable(d.source_loop_spec));
+    html += "</div>";
+
+    var iters = Array.isArray(d.iterations) ? d.iterations : [];
+    html += "<h3>反復</h3>";
+    if (iters.length === 0) {
+      html += '<p class="empty">iterations なし</p>';
+    } else {
+      html += "<table><thead><tr><th>#</th><th>at</th><th>task</th><th>verify</th><th>cost_note</th></tr></thead><tbody>";
+      iters.forEach(function (it) {
+        html += "<tr>";
+        html += "<td>" + escapeHtml(it.n != null ? String(it.n) : "") + "</td>";
+        html += "<td>" + escapeHtml(it.at != null ? String(it.at) : "null") + "</td>";
+        html += "<td>" + escapeHtml(it.task != null ? String(it.task) : "null") + "</td>";
+        html += "<td>" + escapeHtml(it.verify != null ? String(it.verify) : "null") + "</td>";
+        html += "<td>" + escapeHtml(it.cost_note != null ? String(it.cost_note) : "null") + "</td>";
+        html += "</tr>";
+      });
+      html += "</tbody></table>";
+    }
+    html += '<p class="note">tokens / cost が null のときは未観測です。推測で埋めないでください。</p>';
+    detail.innerHTML = html;
+  }
+
+  if (runs.length === 0) {
+    list.innerHTML = '<li class="empty">runs がありません。JSON を置いて build し直してください。</li>';
+    return;
+  }
+
+  runs.forEach(function (entry, idx) {
+    var li = document.createElement("li");
+    var btn = document.createElement("button");
+    var d = entry.data || {};
+    btn.type = "button";
+    btn.innerHTML = "<strong>" + escapeHtml(d.goal || entry.file || "run") + "</strong>" +
+      '<span class="meta">' + escapeHtml(d.level || "?") + " · " +
+      escapeHtml(d.observed_at || entry.file || "") + " · iter " +
+      escapeHtml(d.iterations_used != null ? String(d.iterations_used) : "?") + "</span>";
+    btn.addEventListener("click", function () {
+      if (activeBtn) activeBtn.classList.remove("active");
+      btn.classList.add("active");
+      activeBtn = btn;
+      renderDetail(entry);
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+    if (idx === 0) {
+      btn.classList.add("active");
+      activeBtn = btn;
+      renderDetail(entry);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "_comment": "Layer 3 LLM-as-a-Judge 共通ルーブリック雛形。使用時は criteria / scale / pass_threshold を評価対象に合わせて埋め、run-eval.py の --judge-rubric <json-path> で指定する（ケース側 rubric があればそちらが優先される）。Judge には {case_id,input,output,expected,rubric} が渡り、{score,passed,reason,failure_tag} の応答が求められる（reason 空は fail-closed で不合格）。",
+  "criteria": "正確性・根拠忠実性・簡潔さ・トーンの観点で出力品質を評価する（採点軸と重みをここに明記し、採点中に変更しない）",
+  "scale": "1-5",
+  "pass_threshold": 4,
+  "instructions": [
+    "出力が入力の要求を満たし、根拠（引用・理由）を示しているかを判定する",
+    "根拠のない断定・幻覚・内部情報の混入は不合格とする",
+    "判定理由（reason）を必ず 1 文以上で明記する。空の理由は不合格として扱われる"
+  ],
+  "failure_tags": ["prompt_or_context", "retrieval_or_tool", "model_limit", "eval_defect", "latency_or_infra"]
+}

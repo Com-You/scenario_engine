@@ -1,0 +1,1144 @@
+{
+  "saved_at": "20261215T150508Z",
+  "settings": {
+    "characters": [
+      {
+        "id": "player",
+        "name": "動作確認ハヤト",
+        "gender": "male",
+        "personality": "確認用の性格設定",
+        "speech": "まっすぐで熱い。感情が言葉に乗りやすい。",
+        "goal": "地区予選を勝ち抜いて日本一を目指す",
+        "forbidden": "相手を見下す発言はしない",
+        "is_player": true,
+        "romance_interest": "any",
+        "romance_tendency": 30,
+        "sociability": 65,
+        "model": ""
+      },
+      {
+        "id": "minato",
+        "name": "橘ミナト",
+        "gender": "female",
+        "personality": "冷静な監督。観察眼が鋭く、短く的確に指摘する。",
+        "speech": "丁寧だが歯切れが良い。褒め言葉は少ない代わりに重い。",
+        "goal": "チームを全国大会へ導く。選手の成長を見守る",
+        "forbidden": "選手同士を露骨に比較しない",
+        "is_player": false,
+        "romance_interest": "none",
+        "romance_tendency": 0,
+        "sociability": 45,
+        "model": ""
+      },
+      {
+        "id": "akagi",
+        "name": "赤城リョウタ",
+        "gender": "male",
+        "personality": "自信過剰に見えて、負けず嫌いな熱血型ライバル。",
+        "speech": "大きく啖呵を切るが、負けると素直に認める。",
+        "goal": "ハヤトに勝って地区のエースの座を証明する",
+        "forbidden": "言い訳をしない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 15,
+        "sociability": 80,
+        "model": ""
+      },
+      {
+        "id": "sena",
+        "name": "瀬名ユキ",
+        "gender": "female",
+        "personality": "同級生マネージャー。明るく世話好きで、部室の空気を和ませる。",
+        "speech": "柔らかく、よく笑う。困っている人を見ると放っておけない。",
+        "goal": "チームの勝利を裏側から支える。全員の健康管理",
+        "forbidden": "個人の弱みを部外に漏らさない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 45,
+        "sociability": 90,
+        "model": ""
+      },
+      {
+        "id": "kurogane_jr",
+        "name": "黒羽レン",
+        "gender": "male",
+        "personality": "無口な実力者。寡黙だが、仲間を見捨てない。",
+        "speech": "短い言葉が多く、感情はあまり表に出さない。",
+        "goal": "静かに実力を証明する。チームに必要とされたい",
+        "forbidden": "自分の過去を詳しく語らない",
+        "is_player": false,
+        "romance_interest": [
+          "male",
+          "female"
+        ],
+        "romance_tendency": 20,
+        "sociability": 35,
+        "model": ""
+      }
+    ],
+    "axes": [
+      {
+        "key": "affinity",
+        "label": "好感度",
+        "enabled": true,
+        "initial": 50
+      },
+      {
+        "key": "trust",
+        "label": "信頼",
+        "enabled": true,
+        "initial": 45
+      },
+      {
+        "key": "romance",
+        "label": "恋愛好感",
+        "enabled": false,
+        "initial": 30
+      },
+      {
+        "key": "probe",
+        "label": "確認軸",
+        "enabled": true,
+        "initial": 40
+      }
+    ],
+    "places": [
+      "部室",
+      "アリーナ控室",
+      "ゲーセン",
+      "屋上",
+      "商店街"
+    ],
+    "seed": 42,
+    "slots": [
+      "朝勉",
+      "昼休み",
+      "放課後"
+    ],
+    "title": "1部 日本一編（eスポーツ部活）",
+    "theme": "地球で機甲バトルがeスポーツとして成立した世界。緩い部活の空気感から日本一を目指す。",
+    "world_rules": "公式戦はアリーナでの1対1。部室・控室・ゲーセン等で日常を過ごし、時間帯ごとに行動する。恋愛は設定と双方向の合致がある場合のみ進展する。",
+    "victory_condition": "地区予選を勝ち抜き、日本一の座を懸けた戦いに臨むこと。"
+  },
+  "state": {
+    "tick": 4,
+    "day_label": "2日目",
+    "slot_label": "昼休み",
+    "axes": [
+      {
+        "key": "affinity",
+        "label": "好感度",
+        "enabled": true,
+        "initial": 50
+      },
+      {
+        "key": "trust",
+        "label": "信頼",
+        "enabled": true,
+        "initial": 45
+      },
+      {
+        "key": "probe",
+        "label": "確認軸",
+        "enabled": true,
+        "initial": 40
+      }
+    ],
+    "characters": [
+      {
+        "id": "player",
+        "name": "動作確認ハヤト",
+        "gender": "male",
+        "personality": "確認用の性格設定",
+        "speech": "まっすぐで熱い。感情が言葉に乗りやすい。",
+        "goal": "地区予選を勝ち抜いて日本一を目指す",
+        "forbidden": "相手を見下す発言はしない",
+        "is_player": true,
+        "romance_interest": "any",
+        "romance_tendency": 30,
+        "sociability": 65,
+        "model": "",
+        "place": "アリーナ控室"
+      },
+      {
+        "id": "minato",
+        "name": "橘ミナト",
+        "gender": "female",
+        "personality": "冷静な監督。観察眼が鋭く、短く的確に指摘する。",
+        "speech": "丁寧だが歯切れが良い。褒め言葉は少ない代わりに重い。",
+        "goal": "チームを全国大会へ導く。選手の成長を見守る",
+        "forbidden": "選手同士を露骨に比較しない",
+        "is_player": false,
+        "romance_interest": "none",
+        "romance_tendency": 0,
+        "sociability": 45,
+        "model": "",
+        "place": "アリーナ控室"
+      },
+      {
+        "id": "akagi",
+        "name": "赤城リョウタ",
+        "gender": "male",
+        "personality": "自信過剰に見えて、負けず嫌いな熱血型ライバル。",
+        "speech": "大きく啖呵を切るが、負けると素直に認める。",
+        "goal": "ハヤトに勝って地区のエースの座を証明する",
+        "forbidden": "言い訳をしない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 15,
+        "sociability": 80,
+        "model": "",
+        "place": "部室"
+      },
+      {
+        "id": "sena",
+        "name": "瀬名ユキ",
+        "gender": "female",
+        "personality": "同級生マネージャー。明るく世話好きで、部室の空気を和ませる。",
+        "speech": "柔らかく、よく笑う。困っている人を見ると放っておけない。",
+        "goal": "チームの勝利を裏側から支える。全員の健康管理",
+        "forbidden": "個人の弱みを部外に漏らさない",
+        "is_player": false,
+        "romance_interest": "any",
+        "romance_tendency": 45,
+        "sociability": 90,
+        "model": "",
+        "place": "アリーナ控室"
+      },
+      {
+        "id": "kurogane_jr",
+        "name": "黒羽レン",
+        "gender": "male",
+        "personality": "無口な実力者。寡黙だが、仲間を見捨てない。",
+        "speech": "短い言葉が多く、感情はあまり表に出さない。",
+        "goal": "静かに実力を証明する。チームに必要とされたい",
+        "forbidden": "自分の過去を詳しく語らない",
+        "is_player": false,
+        "romance_interest": [
+          "male",
+          "female"
+        ],
+        "romance_tendency": 20,
+        "sociability": 35,
+        "model": "",
+        "place": "アリーナ控室"
+      }
+    ],
+    "places": [
+      "部室",
+      "アリーナ控室",
+      "ゲーセン",
+      "屋上",
+      "商店街"
+    ],
+    "orchestrator": {
+      "role": "main_progression",
+      "sub_agent_ids": [
+        "player",
+        "minato",
+        "akagi",
+        "sena",
+        "kurogane_jr"
+      ]
+    },
+    "agents": [
+      {
+        "character_id": "player",
+        "backend": "TemplateActor",
+        "model": "",
+        "calls": 0,
+        "stats": null
+      },
+      {
+        "character_id": "minato",
+        "backend": "TemplateActor",
+        "model": "",
+        "calls": 0,
+        "stats": null
+      },
+      {
+        "character_id": "akagi",
+        "backend": "TemplateActor",
+        "model": "",
+        "calls": 0,
+        "stats": null
+      },
+      {
+        "character_id": "sena",
+        "backend": "TemplateActor",
+        "model": "",
+        "calls": 0,
+        "stats": null
+      },
+      {
+        "character_id": "kurogane_jr",
+        "backend": "TemplateActor",
+        "model": "",
+        "calls": 0,
+        "stats": null
+      }
+    ],
+    "feelings": [
+      {
+        "from": "akagi",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 48
+      },
+      {
+        "from": "akagi",
+        "to": "kurogane_jr",
+        "axis": "probe",
+        "value": 36
+      },
+      {
+        "from": "akagi",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 41
+      },
+      {
+        "from": "akagi",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 58
+      },
+      {
+        "from": "akagi",
+        "to": "minato",
+        "axis": "probe",
+        "value": 30
+      },
+      {
+        "from": "akagi",
+        "to": "minato",
+        "axis": "trust",
+        "value": 43
+      },
+      {
+        "from": "akagi",
+        "to": "player",
+        "axis": "affinity",
+        "value": 53
+      },
+      {
+        "from": "akagi",
+        "to": "player",
+        "axis": "probe",
+        "value": 44
+      },
+      {
+        "from": "akagi",
+        "to": "player",
+        "axis": "trust",
+        "value": 42
+      },
+      {
+        "from": "akagi",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 45
+      },
+      {
+        "from": "akagi",
+        "to": "sena",
+        "axis": "probe",
+        "value": 40
+      },
+      {
+        "from": "akagi",
+        "to": "sena",
+        "axis": "trust",
+        "value": 48
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 62
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "akagi",
+        "axis": "probe",
+        "value": 48
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 47
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 57
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "minato",
+        "axis": "probe",
+        "value": 50
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "minato",
+        "axis": "trust",
+        "value": 44
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "player",
+        "axis": "affinity",
+        "value": 43
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "player",
+        "axis": "probe",
+        "value": 32
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "player",
+        "axis": "trust",
+        "value": 47
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 46
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "axis": "probe",
+        "value": 31
+      },
+      {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "axis": "trust",
+        "value": 37
+      },
+      {
+        "from": "minato",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 46
+      },
+      {
+        "from": "minato",
+        "to": "akagi",
+        "axis": "probe",
+        "value": 46
+      },
+      {
+        "from": "minato",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 42
+      },
+      {
+        "from": "minato",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 46
+      },
+      {
+        "from": "minato",
+        "to": "kurogane_jr",
+        "axis": "probe",
+        "value": 47
+      },
+      {
+        "from": "minato",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 55
+      },
+      {
+        "from": "minato",
+        "to": "player",
+        "axis": "affinity",
+        "value": 48
+      },
+      {
+        "from": "minato",
+        "to": "player",
+        "axis": "probe",
+        "value": 32
+      },
+      {
+        "from": "minato",
+        "to": "player",
+        "axis": "trust",
+        "value": 36
+      },
+      {
+        "from": "minato",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 59
+      },
+      {
+        "from": "minato",
+        "to": "sena",
+        "axis": "probe",
+        "value": 47
+      },
+      {
+        "from": "minato",
+        "to": "sena",
+        "axis": "trust",
+        "value": 35
+      },
+      {
+        "from": "player",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 48
+      },
+      {
+        "from": "player",
+        "to": "akagi",
+        "axis": "probe",
+        "value": 37
+      },
+      {
+        "from": "player",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 42
+      },
+      {
+        "from": "player",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 42
+      },
+      {
+        "from": "player",
+        "to": "kurogane_jr",
+        "axis": "probe",
+        "value": 43
+      },
+      {
+        "from": "player",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 53
+      },
+      {
+        "from": "player",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 62
+      },
+      {
+        "from": "player",
+        "to": "minato",
+        "axis": "probe",
+        "value": 30
+      },
+      {
+        "from": "player",
+        "to": "minato",
+        "axis": "trust",
+        "value": 43
+      },
+      {
+        "from": "player",
+        "to": "sena",
+        "axis": "affinity",
+        "value": 44
+      },
+      {
+        "from": "player",
+        "to": "sena",
+        "axis": "probe",
+        "value": 47
+      },
+      {
+        "from": "player",
+        "to": "sena",
+        "axis": "trust",
+        "value": 38
+      },
+      {
+        "from": "sena",
+        "to": "akagi",
+        "axis": "affinity",
+        "value": 51
+      },
+      {
+        "from": "sena",
+        "to": "akagi",
+        "axis": "probe",
+        "value": 38
+      },
+      {
+        "from": "sena",
+        "to": "akagi",
+        "axis": "trust",
+        "value": 54
+      },
+      {
+        "from": "sena",
+        "to": "kurogane_jr",
+        "axis": "affinity",
+        "value": 41
+      },
+      {
+        "from": "sena",
+        "to": "kurogane_jr",
+        "axis": "probe",
+        "value": 47
+      },
+      {
+        "from": "sena",
+        "to": "kurogane_jr",
+        "axis": "trust",
+        "value": 49
+      },
+      {
+        "from": "sena",
+        "to": "minato",
+        "axis": "affinity",
+        "value": 52
+      },
+      {
+        "from": "sena",
+        "to": "minato",
+        "axis": "probe",
+        "value": 41
+      },
+      {
+        "from": "sena",
+        "to": "minato",
+        "axis": "trust",
+        "value": 38
+      },
+      {
+        "from": "sena",
+        "to": "player",
+        "axis": "affinity",
+        "value": 50
+      },
+      {
+        "from": "sena",
+        "to": "player",
+        "axis": "probe",
+        "value": 32
+      },
+      {
+        "from": "sena",
+        "to": "player",
+        "axis": "trust",
+        "value": 38
+      }
+    ],
+    "episodes": [
+      {
+        "id": 1,
+        "tick": 0,
+        "label": "1日目 朝勉",
+        "place": "部室",
+        "kind": "interaction",
+        "participants": [
+          "akagi",
+          "kurogane_jr"
+        ],
+        "witnesses": [
+          "akagi",
+          "kurogane_jr"
+        ],
+        "summary": "部室で赤城リョウタと黒羽レンが話した（意見の食い違い）",
+        "dialogue": [
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「その戦術……俺はアリーナではリスク高すぎると思う」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「でも攻めないと、このまま押し切られるぞ」"
+          },
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「それでも、準備なしで突っ込むのは違うだろ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「……分かった、一旦落ち着いて考え直そう」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "akagi",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": -3,
+            "before": 48,
+            "after": 45,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "akagi",
+            "axis": "affinity",
+            "delta": 1,
+            "before": 59,
+            "after": 60,
+            "gated_romance": false
+          },
+          {
+            "from": "akagi",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 1,
+            "before": 39,
+            "after": 40,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "akagi",
+            "axis": "trust",
+            "delta": -2,
+            "before": 46,
+            "after": 44,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "tick": 0,
+        "label": "1日目 朝勉",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "player"
+        ],
+        "witnesses": [
+          "player"
+        ],
+        "summary": "動作確認ハヤトはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 3,
+        "tick": 0,
+        "label": "1日目 朝勉",
+        "place": "商店街",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "witnesses": [
+          "minato"
+        ],
+        "summary": "橘ミナトは商店街で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 4,
+        "tick": 0,
+        "label": "1日目 朝勉",
+        "place": "屋上",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "witnesses": [
+          "sena"
+        ],
+        "summary": "瀬名ユキは屋上で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 5,
+        "tick": 1,
+        "label": "1日目 昼休み",
+        "place": "部室",
+        "kind": "interaction",
+        "participants": [
+          "kurogane_jr",
+          "akagi"
+        ],
+        "witnesses": [
+          "akagi",
+          "kurogane_jr"
+        ],
+        "summary": "部室で黒羽レンと赤城リョウタが話した（一緒に練習）",
+        "dialogue": [
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「部室空いたぞ。20分だけコンビ練習付き合えよ」"
+          },
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「いいぞ。今日はどこから行く？ 連携のズレ、直したいところあるんだ」"
+          },
+          {
+            "speaker": "kurogane_jr",
+            "text": "黒羽レン「じゃあ初動からもう一回。俺が合図するから合わせろ」"
+          },
+          {
+            "speaker": "akagi",
+            "text": "赤城リョウタ「了解。……今の、だいぶ揃ってきたな」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "kurogane_jr",
+            "to": "akagi",
+            "axis": "affinity",
+            "delta": 2,
+            "before": 60,
+            "after": 62,
+            "gated_romance": false
+          },
+          {
+            "from": "akagi",
+            "to": "kurogane_jr",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 45,
+            "after": 48,
+            "gated_romance": false
+          },
+          {
+            "from": "kurogane_jr",
+            "to": "akagi",
+            "axis": "trust",
+            "delta": 3,
+            "before": 44,
+            "after": 47,
+            "gated_romance": false
+          },
+          {
+            "from": "akagi",
+            "to": "kurogane_jr",
+            "axis": "trust",
+            "delta": 1,
+            "before": 40,
+            "after": 41,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "tick": 1,
+        "label": "1日目 昼休み",
+        "place": "アリーナ控室",
+        "kind": "practice",
+        "participants": [
+          "player"
+        ],
+        "witnesses": [
+          "player",
+          "minato"
+        ],
+        "summary": "動作確認ハヤトはアリーナ控室で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 7,
+        "tick": 1,
+        "label": "1日目 昼休み",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "minato"
+        ],
+        "witnesses": [
+          "player",
+          "minato"
+        ],
+        "summary": "橘ミナトはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 8,
+        "tick": 1,
+        "label": "1日目 昼休み",
+        "place": "屋上",
+        "kind": "practice",
+        "participants": [
+          "sena"
+        ],
+        "witnesses": [
+          "sena"
+        ],
+        "summary": "瀬名ユキは屋上で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 9,
+        "tick": 2,
+        "label": "1日目 放課後",
+        "place": "アリーナ控室",
+        "kind": "interaction",
+        "participants": [
+          "minato",
+          "player"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で橘ミナトと動作確認ハヤトが話した（称賛）",
+        "dialogue": [
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「さっきのラスト、動作確認ハヤトの判断マジで助かった」"
+          },
+          {
+            "speaker": "player",
+            "text": "動作確認ハヤト「え？ あれ、そんな大したことじゃ……」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「いや、冷静すぎだろ。あの場面、みんな焦ってたのに」"
+          },
+          {
+            "speaker": "player",
+            "text": "動作確認ハヤト「……ありがとう。そう言ってもらえると嬉しいよ」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "minato",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 4,
+            "before": 41,
+            "after": 45,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "minato",
+            "axis": "affinity",
+            "delta": 1,
+            "before": 60,
+            "after": 61,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "player",
+            "axis": "trust",
+            "delta": 1,
+            "before": 35,
+            "after": 36,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "minato",
+            "axis": "trust",
+            "delta": 2,
+            "before": 38,
+            "after": 40,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "tick": 2,
+        "label": "1日目 放課後",
+        "place": "部室",
+        "kind": "talk",
+        "participants": [
+          "akagi"
+        ],
+        "witnesses": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは部室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 11,
+        "tick": 2,
+        "label": "1日目 放課後",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "sena"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "瀬名ユキはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 12,
+        "tick": 2,
+        "label": "1日目 放課後",
+        "place": "アリーナ控室",
+        "kind": "move",
+        "participants": [
+          "kurogane_jr"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "黒羽レンはアリーナ控室で移動した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 13,
+        "tick": 3,
+        "label": "2日目 朝勉",
+        "place": "アリーナ控室",
+        "kind": "interaction",
+        "participants": [
+          "player",
+          "minato"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "アリーナ控室で動作確認ハヤトと橘ミナトが話した（軽いからかい）",
+        "dialogue": [
+          {
+            "speaker": "player",
+            "text": "動作確認ハヤト「橘ミナト、ゲーセンで負けてから悔しそうだな」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「うるせぇ、あれは偶然だ。次は勝つからな」"
+          },
+          {
+            "speaker": "player",
+            "text": "動作確認ハヤト「はいはい。じゃあ次、奢りで勝負な」"
+          },
+          {
+            "speaker": "minato",
+            "text": "橘ミナト「望むところだ。負けたらドリンク奢れよ」"
+          }
+        ],
+        "effects": [
+          {
+            "from": "player",
+            "to": "minato",
+            "axis": "affinity",
+            "delta": 1,
+            "before": 61,
+            "after": 62,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "player",
+            "axis": "affinity",
+            "delta": 3,
+            "before": 45,
+            "after": 48,
+            "gated_romance": false
+          },
+          {
+            "from": "player",
+            "to": "minato",
+            "axis": "trust",
+            "delta": 3,
+            "before": 40,
+            "after": 43,
+            "gated_romance": false
+          },
+          {
+            "from": "minato",
+            "to": "player",
+            "axis": "trust",
+            "delta": 0,
+            "before": 36,
+            "after": 36,
+            "gated_romance": false
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "tick": 3,
+        "label": "2日目 朝勉",
+        "place": "部室",
+        "kind": "practice",
+        "participants": [
+          "akagi"
+        ],
+        "witnesses": [
+          "akagi"
+        ],
+        "summary": "赤城リョウタは部室で練習した",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 15,
+        "tick": 3,
+        "label": "2日目 朝勉",
+        "place": "アリーナ控室",
+        "kind": "talk",
+        "participants": [
+          "sena"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "瀬名ユキはアリーナ控室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      },
+      {
+        "id": 16,
+        "tick": 3,
+        "label": "2日目 朝勉",
+        "place": "アリーナ控室",
+        "kind": "talk",
+        "participants": [
+          "kurogane_jr"
+        ],
+        "witnesses": [
+          "player",
+          "minato",
+          "sena",
+          "kurogane_jr"
+        ],
+        "summary": "黒羽レンはアリーナ控室で声をかけようとした",
+        "dialogue": [],
+        "effects": []
+      }
+    ]
+  }
+}

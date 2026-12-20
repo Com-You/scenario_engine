@@ -1,0 +1,22 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "generation-pipeline",
+  "level": "L4",
+  "observed_at": "2026-12-20T13:40:28+09:00",
+  "iterations_used": 6,
+  "wall_time_minutes": 95.5,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/generation-pipeline.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "Task 202 pipeline 実装（実装担当サブエージェント・smoke 5件）", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "Task 203 approval / generation_cli 実装（smoke 4件）", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "Task 204 独立テスト AC-29〜AC-39（実装非参照・258件）", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "Task 205 generation-isolation 層宣言と文書同期", "verify": "OK", "cost_note": null },
+    { "n": 5, "at": null, "task": "実装ゲート R1 レビュー [警告] 修正（src 4点・独立テスト 11件・spec/design 同期）", "verify": "OK", "cost_note": null },
+    { "n": 6, "at": null, "task": "実装ゲート R2 ペルソナ再確認（4ペルソナ承認）・Retro・cost", "verify": "OK", "cost_note": null }
+  ]
+}

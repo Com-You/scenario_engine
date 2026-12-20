@@ -1,0 +1,7 @@
+﻿{
+  "_comment": "verify plugin policy template — 使用時はこのテンプレートを docs/verify-policies.json へ複製・リネームして使う（docs/templates/ に置いたままでは verify.ps1 は読まない。git管理・プロジェクトルート相対）。書式は {<プラグイン名>: off|on|release} のフラットmap。off=常にSKIP（重い検証を止める）/ on=常に実行 / release=verify.ps1 -Phase release のときのみ実行。未記載プラグインは従来どおり自己判定。一時上書きはCLI -SetPlugin <name>=off|on|release（カンマ連結可・不正形式はexit 2）。mutation / web-ui は明示onが無いとSKIP（設定ファイル自体が無い/壊れている場合もSKIP）。loop内ではmutation=onにするとVerifyTimeoutSec(既定30分)と衝突する恐れがあるため既定はoffのままにし、回すときだけ-SetPlugin mutation=onを使う。",
+  "mutation": "off",
+  "acceptance": "off",
+  "web-ui": "off",
+  "eval": "off"
+}

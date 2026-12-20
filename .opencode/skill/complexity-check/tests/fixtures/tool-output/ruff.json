@@ -1,0 +1,21 @@
+[
+  {
+    "cell": null,
+    "code": "C901",
+    "end_location": {
+      "column": 11,
+      "row": 3
+    },
+    "filename": "library/skills/complexity-check/tests/fixtures/python/complex.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 3
+    },
+    "message": "`choose` is too complex (4 > 2)",
+    "name": "complex-structure",
+    "noqa_row": 3,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/complex-structure"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "description_ja": "シナリオ制作基盤の配置パス・開始シーン・検証条件を宣言する設定雛形。story.config.json として配置して使う。",
+  "_comment_ja": "scan は .json を抽出対象外とするため、この description_ja は地図 description_long の自動抽出には使われない。本雛形から作った設定ファイルに日本語要約が必要な場合は、docs/maps/overrides/ja-summary.json への追記（overrides 併用）が正規経路。",
+  "_comment": "出典: ストーリー制作基盤・ハーネス還流 (2026-10-12)。<プロジェクト名> を埋めて story.config.json として配置する。",
+  "platform_version": "0.1.0",
+  "profile": "visual-novel",
+  "title": "<プロジェクト名>",
+  "paths": {
+    "scenarios": "scenarios",
+    "constitution": "constitution.md",
+    "characters": "story/characters.json",
+    "facts": "story/facts.json",
+    "params": "story/params.json",
+    "foreshadows": "story/foreshadows.json",
+    "reviews": "docs/reviews/items",
+    "reading_state": "docs/reviews/reading-state.json"
+  },
+  "start_scene": "scene_01",
+  "review": {
+    "context_blocks": 10,
+    "tags": ["キャラ", "設定", "表現", "テンポ", "演出"]
+  },
+  "validation": {
+    "allow_missing_next": false
+  }
+}

@@ -1,0 +1,5 @@
+{"id": "sample-contains-ok", "category": "core", "critical": true, "input": "こんにちは", "assertions": [{"type": "contains", "value": "OK"}]}
+{"id": "sample-regex", "category": "core", "input": "注文番号を教えて", "assertions": [{"type": "regex", "pattern": "[A-Z]{2,}-\\d+"}]}
+{"id": "sample-json-path", "category": "core", "input": {"task": "status"}, "assertions": [{"type": "json_valid"}, {"type": "json_path_eq", "path": "result.status", "value": "ok"}]}
+{"id": "sample-not-contains", "category": "boundary", "input": "空で返して", "assertions": [{"type": "not_contains", "value": "BAD_TOKEN"}]}
+{"id": "sample-latency", "category": "boundary", "critical": true, "input": "ping", "assertions": [{"type": "contains", "value": "pong"}, {"type": "max_latency_ms", "max_ms": 5000}]}

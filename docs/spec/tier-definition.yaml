@@ -1,0 +1,217 @@
+# Tier定義単一情報源
+# 参照元: review-mechanization spec/design, security-review SKILL, phases/review SKILL
+# このファイルを編集すれば全SKILL/PS1/Alloyに反映される
+
+version: "1.0"
+updated: "2026-08-30"
+
+# Tier定義
+tiers:
+  T1:
+    name: "Tier1: 確定検出（LLMは転記のみ、再判定しない）"
+    description: "機械的に白黒つく項目。誤検知があれば [異議:FP疑い] で報告可能"
+    severity_map: { "重大": "即悪用可能・データ漏洩", "警告": "設定不備・弱い設定", "提案": "改善余地" }
+  T2:
+    name: "Tier2: 候補絞り込み（LLMが真偽判定）"
+    description: "機械が候補を提示、LLMがファイルを開いて真偽・重大度を判定"
+  T3:
+    name: "Tier3: LLM専任（機械化しない）"
+    description: "設計判断・アーキテクチャ等、本質的にパターン化不能な観点"
+
+# OWASP Top 10 項目別割り当て
+owasp_items:
+  A01:
+    title: "アクセス制御の不備"
+    tier: "T2"
+    patterns:
+      - id: "A01-auth-missing"
+        description: "認可デコレータ/ミドルウェア欠落候補"
+        frameworks: [flask, django, express, gin, aspnetcore]
+        detection: "RouteScanner via Get-RouteInventory"
+  A02:
+    title: "暗号化の失敗"
+    tier: "T1"
+    patterns:
+      - id: "A02-secret"
+        description: "秘密情報ハードコード・混入"
+        detection: "scan-secrets.ps1 (High patterns)"
+      - id: "A02-weak-hash"
+        description: "弱いハッシュ(MD5/SHA1/crypto/md5/MD5.Create等)"
+        detection: "review-security.ps1 Search-Pattern"
+        patterns_regex:
+          python: "hashlib\\.(md5|sha1)"
+          javascript: "crypto\\.createHash\\(['\"]?(md5|sha1)['\"]?"
+          go: "(crypto/md5|crypto/sha1)"
+          dotnet: "(MD5|SHA1)\\.Create\\(\\)|System\\.Security\\.Cryptography\\.(MD5|SHA1)"
+  A03:
+    title: "インジェクション"
+    tier: "T2"
+    patterns:
+      - id: "A03-sql-injection"
+        description: "SQL文字列連結候補"
+        detection: "review-security.ps1 Get-SqlInjectionCandidates"
+        frameworks: [python, javascript, typescript, go, dotnet]
+  A04:
+    title: "設計上の欠陥"
+    tier: "T3"
+    patterns: []
+  A05:
+    title: "設定ミス"
+    tier: "T1"
+    patterns:
+      - id: "A05-debug-enabled"
+        description: "デバッグモード本番混入"
+        detection: "review-security.ps1 Search-Pattern"
+        patterns_regex:
+          python: "DEBUG\\s*=\\s*True|FLASK_DEBUG\\s*=\\s*1"
+          javascript: "NODE_ENV\\s*=\\s*['\"]?development|app\\.debug\\s*=\\s*true"
+          go: "gin\\.SetMode\\(gin\\.DebugMode\\)"
+          dotnet: "#if DEBUG|<compilation[^>]*debug\\s*=\\s*['\"]true['\"]|ASPNETCORE_ENVIRONMENT.*Development"
+      - id: "A05-cors-wildcard"
+        description: "CORS全開放"
+        detection: "review-security.ps1 Search-Pattern"
+        patterns_regex: "Access-Control-Allow-Origin.*\\*|cors\\(\\{\\s*origin:\\s*['\"]?\\*"
+  A06:
+    title: "脆弱な依存関係"
+    tier: "T1"
+    patterns:
+      - id: "A06-npm-audit"
+        description: "npm audit High/Critical"
+        detection: "npm audit --json"
+      - id: "A06-pip-audit"
+        description: "pip-audit High/Critical"
+        detection: "pip-audit -f json"
+      - id: "A06-govulncheck"
+        description: "govulncheck osv/CVE"
+        detection: "govulncheck ./... -json"
+      - id: "A06-dotnet-vuln"
+        description: "dotnet list package --vulnerable"
+        detection: "dotnet list package --vulnerable --include-transitive"
+  A07:
+    title: "認証の失敗"
+    tier: "T3"
+    patterns: []
+  A08:
+    title: "整合性の失敗"
+    tier: "T3"
+    patterns: []
+  A09:
+    title: "ログ・監視の不足"
+    tier: "T2/T3"
+    patterns:
+      - id: "A09-sensitive-log"
+        description: "ログへの機密情報混入候補"
+        detection: "review-security.ps1 Get-SensitiveLogCandidates"
+      - id: "A09-log-missing"
+        description: "監査ログ不在"
+        tier: "T3"
+        patterns: []
+  A10:
+    title: "SSRF"
+    tier: "T3"
+    patterns: []
+
+# 言語別対応状況
+language_coverage:
+  python:
+    T1: [A02, A05, A06]
+    T2: [A01, A03, A09]
+    T3: [A04, A07, A08, A10]
+  javascript:
+    T1: [A02, A05, A06]
+    T2: [A01, A03, A09]
+    T3: [A04, A07, A08, A10]
+  go:
+    T1: [A02, A05, A06]
+    T2: [A01, A03, A09]
+    T3: [A04, A07, A08, A10]
+  dotnet:
+    T1: [A02, A05, A06]
+    T2: [A01, A03, A09]
+    T3: [A04, A07, A08, A10]
+
+# Proofread パターン（check-proofread / ProofreadPatterns 共通）
+proofread_patterns:
+  duplicate_char:
+    id: "proofread-duplicate-char"
+    description: "重複字"
+    regex: "毎々|毎毎|物物|年年|人人|日日|事事|時時|来来"
+    category: "A"
+  half_width_date:
+    id: "proofread-half-width-date"
+    description: "半角数字＋年月"
+    regex: "[0-9]年|[0-9]月"
+    category: "A"
+  simplified_char:
+    id: "proofread-simplified-char"
+    description: "簡体字混入"
+    regex: "shared:ProofreadPatterns.Get-SimplifiedCharPattern"
+    category: "A"
+  similar_char:
+    id: "proofread-similar-char"
+    description: "同音・字形類似"
+    regex: "錫びた|錆びた|涌き|湧き"
+    category: "A/B"
+  invisible_char:
+    id: "proofread-invisible-char"
+    description: "不可視文字"
+    regex: "[\u200B-\u200D\uFEFF\u2060\u00AD]"
+    category: "A"
+    note: "detection-only; zero-width/BOM/soft-hyphen. Code+docs via check-proofread.ps1"
+
+# Backend パターン（review-backend 共通）
+backend_patterns:
+  migration_irreversible:
+    id: "BACKEND-migration-irreversible"
+    description: "DROP TABLE/COLUMN without down/downgrade"
+    tier: "T1"
+    severity: "警告"
+    detection: "review-backend"
+    patterns_regex:
+      python: "DROP\\s+(TABLE|COLUMN)"
+      javascript: "DROP\\s+(TABLE|COLUMN)"
+      go: "DROP\\s+(TABLE|COLUMN)"
+      dotnet: "DROP\\s+(TABLE|COLUMN)"
+  env_default_secret:
+    id: "BACKEND-env-default-secret"
+    description: "os.environ.get default with secret"
+    tier: "T1"
+    severity: "重大"
+    detection: "review-backend"
+    patterns_regex:
+      python: "os\\.environ\\.get\\([^,]+,\\s*[\"']([^\"']{8,})[\"']\\)"
+      javascript: "process\\.env\\.[A-Z_]+\\s*\\|\\|\\s*[\"']([^\"']{8,})[\"']"
+      go: "os\\.Getenv\\([^,]+,\\s*[\"']([^\"']{8,})[\"']\\)"
+      dotnet: "Environment\\.GetEnvironmentVariable\\([^,]+,\\s*[\"']([^\"']{8,})[\"']\\)"
+  destructive_rm:
+    id: "BACKEND-destructive-rm"
+    description: "rm -rf in scripts/CI"
+    tier: "T1"
+    severity: "警告"
+    detection: "review-backend"
+    patterns_regex: "rm\\s+-rf"
+  drop_database:
+    id: "BACKEND-destructive-dropdb"
+    description: "DROP DATABASE"
+    tier: "T1"
+    severity: "重大"
+    detection: "review-backend"
+    patterns_regex: "DROP\\s+DATABASE"
+
+# ツール別 Tier1 実装マッピング
+tool_tier1_mapping:
+  scan-secrets:
+    - A02-secret
+  review-security:
+    - A02-weak-hash
+    - A05-debug-enabled
+    - A05-cors-wildcard
+    - A06-npm-audit
+    - A06-pip-audit
+    - A06-govulncheck
+    - A06-dotnet-vuln
+  review-backend:
+    - BACKEND-migration-irreversible
+    - BACKEND-env-default-secret
+    - BACKEND-destructive-rm
+    - BACKEND-destructive-dropdb

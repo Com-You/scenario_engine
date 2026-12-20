@@ -1,0 +1,17 @@
+{
+  "description_ja": "cosmic-ray による Python ミューテーションテストの実行設定雛形。変異対象ソース・テストコマンド・予算と閾値を宣言する。",
+  "_comment_ja": "scan は .json を抽出対象外とするため、この description_ja は地図 description_long の自動抽出には使われない。本雛形から作った設定ファイルに日本語要約が必要な場合は、docs/maps/overrides/ja-summary.json への追記（overrides 併用）が正規経路。",
+  "_comment": "mutation test config template (cosmic-ray opt-in) — 使用時は docs/mutation-config.json として配置（verify.ps1のmutationプラグインが読む。実行設定なので通常のレビューゲートに乗せる）。$schemaは付けない。前提: 配布先環境に cosmic-ray を pip インストール済みであること（npm 追加と同様に人承認が必須。アダプタ側では install しない。動作確認済み: cosmic-ray 8.9.0・local distributor）。adapter.command はネイティブ実行可能ファイル（pwsh+argsでスクリプトを渡す）/ isolation は既定 tmp-copy / module-path は include から自動導出（単一トップレベル。複数 base の場合は共通祖先）され、cosmic.toml はアダプタが自動生成する（BOMなしUTF-8）/ include,exclude=変異対象ソース選択(glob。テスト配置は exclude で外す) / testCommand=各ミュータント実行に使うテスト（ベースランにも使用。unittest/pytest いずれも可。失敗1件で止める -x 推奨）/ timeoutSeconds=cosmic-ray の timeout と testCommand 実行の両方に適用 / budgetMinutes=事前見積り予算（init 後の変異件数×ベースランで見積り。超過時はskipped-budgetでSKIP）/ threshold=null（報告のみ）または0〜1の数値（score未満はNG）/ equivalent=等価ミュータント手動リスト（survivedとの積集合のみ減算）。初回導入はthreshold=nullで基線スコアを記録し、閾値は運用に乗ってからopt-in。未導入環境では skipped-cosmic-missing でSKIP される。",
+  "adapter": {
+    "command": "pwsh",
+    "args": ["tools/agent/mutation-adapters/python-cosmicray/cosmicray-mutation.ps1"],
+    "isolation": "tmp-copy"
+  },
+  "include": ["src/**/*.py"],
+  "exclude": ["tests/**"],
+  "testCommand": "python -m pytest tests -q",
+  "timeoutSeconds": 120,
+  "budgetMinutes": 10,
+  "threshold": null,
+  "equivalent": []
+}

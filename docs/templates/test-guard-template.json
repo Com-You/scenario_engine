@@ -1,0 +1,8 @@
+{
+  "_comment": "test-guard config template — 使用時は docs/test-guard.json として配置（verify.ps1のtest-guardプラグインが読む。実行設定なので通常のレビューゲートに乗せる）。$schemaは付けない（実在しないパス参照を避ける）。各項目: testPaths=検査対象のテストファイルglob（プロジェクトルート相対。既定は tests/**・test/**・*.test.*・*.spec.*）/ rules=T01件数減/T02アサート削除/T03コメントアウト化/T04無意味置換のon/off / thresholds.T02.maxRemovedWithoutAdd=許容する純減数（既定0=ゼロトレランス。緩和は明示のみ）/ exceptions=正当な変更の申告リスト（id/rule/path/reason必須・期限切れは無効・typo/誤登録は無視され減算しない）。ポリシーは docs/verify-policies.json の test-guard エントリ（off=SKIP・release=Phase release時のみ・無指定でも実行）。config不在＋削除証拠あり(diffD∨hist∨manifestExact)はNG「設定削除を検知」、証拠なしはSKIP「config未設置」/「履歴不明」。非git・差分ゼロはSKIP。構文不正・空ファイルを含む壊れconfig・git内取得失敗はNG。正規無効化はtombstone（config残置＋ポリシーoff。CIではSEC-005でoff無効のため検知継続。CI恒久脱退は対象外）。",
+  "testGuard": {
+    "testPaths": ["tests/**", "test/**", "**/*.test.*", "**/*.spec.*"],
+    "rules": { "T01": "on", "T02": "on", "T03": "on", "T04": "on" },    "thresholds": { "T02": { "maxRemovedWithoutAdd": 0 } },
+    "exceptions": []
+  }
+}

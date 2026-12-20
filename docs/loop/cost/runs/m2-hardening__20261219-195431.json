@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "m2-hardening",
+  "level": "L4",
+  "observed_at": "2026-12-19T19:54:31+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": null,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/m2-hardening.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "7項目の実装とテスト（実装/テスト分離）", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "実装ゲート ペルソナレビュー（条件付き承認）", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "条件修正と最終承認", "verify": "OK", "cost_note": null }
+  ]
+}

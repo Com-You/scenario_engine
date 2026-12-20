@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世界系シナリオ検証プロトタイプ</title>
+<style>
+  body { margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:#101418; color:#e8edf2; }
+  header { padding:12px 16px; background:#171e26; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:17px; margin:0 12px 0 0; }
+  button { background:#2b6cb0; color:#fff; border:0; border-radius:6px; padding:7px 12px; cursor:pointer; font-size:13px; }
+  button.secondary { background:#39485c; }
+  button:disabled { opacity:.45; cursor:default; }
+  main { display:grid; grid-template-columns: 1.6fr 1fr; gap:12px; padding:12px 16px; align-items:start; }
+  section { background:#171e26; border-radius:10px; padding:12px; margin-bottom:12px; }
+  h2 { font-size:14px; margin:4px 0 10px; color:#9fd0ff; }
+  .ep { border-top:1px solid #2b3644; padding:9px 2px; }
+  .ep:first-child { border-top:0; }
+  .ep-head { font-size:12px; color:#8fb3d9; }
+  .ep-summary { font-size:14px; margin:3px 0; }
+  .line { margin:2px 0 2px 14px; font-size:13.5px; }
+  .line b { color:#ffd479; }
+  .eff { font-size:11.5px; color:#8fd6a8; margin-left:14px; }
+  .muted { color:#93a3b5; font-size:12px; }
+  table { border-collapse:collapse; font-size:12.5px; width:100%; }
+  th, td { border:1px solid #2b3644; padding:4px 6px; text-align:center; }
+  th { background:#1e2833; }
+  input, select, textarea { background:#0e141b; color:#e8edf2; border:1px solid #39485c; border-radius:5px; padding:4px 6px; font-size:12.5px; }
+  input[type=number] { width:64px; }
+  .char-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; align-items:center; border:1px solid #2b3644; border-radius:8px; padding:8px; }
+  .char-row input[data-f="name"] { width:110px; }
+  .char-row input[data-f="personality"], .char-row input[data-f="goal"], .char-row input[data-f="speech"], .char-row input[data-f="forbidden"], .char-row input[data-f="catchphrase"] { width:min(190px,100%); }
+  .char-row input[data-f="model"] { width:min(210px,100%); }
+  .err { color:#ff9c9c; font-size:12.5px; min-height:16px; }
+  #notice { display:none; flex-basis:100%; padding:8px 11px; border-radius:6px; font-size:12.5px; }
+  #notice.ok { background:#1e3a2a; color:#b8e6c8; display:block; }
+  #notice.ng { background:#4a2320; color:#ffc4bb; display:block; }
+  #notice.warn { background:#4a3a17; color:#ffe1a8; display:block; }
+  a { color:#9fd0ff; }
+  :root { --accent:#2b6cb0; }
+  header { border-top:4px solid var(--accent); transition:border-color .6s; }
+  @keyframes popIn { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none;} }
+  @keyframes lineIn { from { opacity:0; transform:translateX(-6px);} to { opacity:1; transform:none;} }
+  .ep.new .line { animation:lineIn .5s ease-out both; animation-delay:calc(var(--i, 0) * 140ms); }
+  .ep.new { animation:popIn .45s ease-out; }
+  .ep.unseen { opacity:.55; }
+  .ep.unseen .ep-summary::after { content:"（見ていない出来事）"; color:#93a3b5; font-size:11px; margin-left:6px; }
+  .stage-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px; }
+  .char-card { background:#1e2833; border:1px solid #2b3644; border-radius:9px; padding:8px; text-align:center; }
+  .avatar { width:44px; height:44px; margin:0 auto 5px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:700; color:#fff; background:var(--accent); }
+  .mood { display:inline-block; font-size:11px; border-radius:20px; padding:2px 9px; margin-top:3px; background:#39485c; }
+  .mood.good { background:#2f6b46; } .mood.bad { background:#7a3428; } .mood.think { background:#6b5a2f; }
+  #memcard { position:fixed; right:16px; top:64px; width:min(300px, calc(100vw - 32px)); background:#232b17; border:1px solid #ffd479; color:#f5ecd2;
+             border-radius:10px; padding:11px 13px; box-shadow:0 8px 26px rgba(0,0,0,.5); display:none; z-index:10; animation:popIn .4s ease-out; }
+  #memcard h3 { margin:0 0 5px; font-size:12.5px; color:#ffd479; }
+  #memcard p { margin:0; font-size:13px; }
+  .relbar { display:flex; align-items:center; gap:7px; font-size:12px; margin:3px 0; }
+  .relbar .bar { flex:1; height:8px; background:#2b3644; border-radius:5px; overflow:hidden; }
+  .relbar .fill { height:100%; background:var(--accent); transition:width .7s ease; }
+  @media (max-width: 900px){ main{ grid-template-columns:1fr; } .char-row > * { flex:1 1 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>世界系シナリオ検証（1部イメージ）</h1>
+  <span id="clock" class="muted"></span>
+  <button id="btn-step">1時間進める</button>
+  <button id="btn-run10" class="secondary">10時間進める</button>
+  <button id="btn-auto" class="secondary">自動再生（1.6秒ごと）</button>
+  <button id="btn-save" class="secondary">シナリオを保存</button>
+  <button id="btn-actor" class="secondary">LLMで行動させる: OFF</button>
+  <label class="muted"><input type="checkbox" id="chk-llm-lines"> LLMで台詞も書き換える（遅くなります）</label>
+  <label class="muted"><input type="checkbox" id="chk-sound"> 音を鳴らす</label>
+  <span id="actor-info" class="muted"></span>
+  <div id="notice" aria-live="polite"></div>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>物語の流れ（神の視点）</h2>
+      <p class="muted">※プレイヤー役が見ていない出来事は、神の視点でも台詞を伏せて要約だけ表示します。</p>
+      <div id="timeline"><p class="muted">「1時間進める」を押すと物語が始まります。</p></div>
+    </section>
+    <section>
+      <h2>シナリオベース設定（世界観・ルール）</h2>
+      <div style="display:grid; gap:7px;">
+        <label class="muted">題名 <input id="base-title" style="width:min(360px,100%)"></label>
+        <label class="muted">テーマ・世界観 <input id="base-theme" style="width:min(560px,100%)"></label>
+        <label class="muted">世界のルール（全員共通の公開設定）<br><textarea id="base-rules" rows="3" style="width:96%"></textarea></label>
+        <label class="muted">到達条件・目的 <input id="base-victory" style="width:min(560px,100%)"></label>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button id="btn-base-export" class="secondary">ベース設定をJSONで書き出し</button>
+        <label class="muted">ベース設定JSONを取り込み <input id="base-import" type="file" accept=".json,application/json"></label>
+      </div>
+    </section>
+    <section>
+      <h2>キャラクター設定（任意に変更できます）</h2>
+      <div style="margin-bottom:8px;"><button id="btn-char-add" class="secondary">キャラクターを追加</button>
+      <span class="muted">2〜8人。追加・削除・全項目の編集後に「この設定で最初から」を押してください。</span></div>
+      <div id="chars"></div>
+      <h2>パラメータ軸（1個以上有効・自由に追加できます）</h2>
+      <div id="axes"></div>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <input id="axis-new-label" placeholder="新しい軸の名前（自由入力。例: 相性、嫉妬、絆）" style="width:min(320px,100%)">
+        <button id="btn-axis-add" class="secondary">軸を追加</button>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <label>seed <input id="seed" type="number" value="42"></label>
+        <label>場所（カンマ・読点区切り） <input id="places" style="width:min(280px,100%)"></label>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <label>時間帯（カンマ・読点区切り・自由に変更可） <input id="slots" style="width:min(340px,100%)" placeholder="例: 朝、昼、夕方、夜"></label>
+        <button id="btn-reset">設定を保存して最初から</button>
+      </div>
+      <p class="muted">設定の編集は「設定を保存して最初から」を押すまで物語に効きません。</p>
+      <p class="err" id="err"></p>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>キャラステージ（状態）</h2>
+      <div id="stage" class="stage-grid"></div>
+    </section>
+    <section>
+      <h2>関係値（俯瞰）</h2>
+      <label>軸 <select id="axis-select"></select></label>
+      <div style="overflow-x:auto"><div id="matrix"></div></div>
+      <p class="muted">行=感じる側、列=相手。数値はそのキャラ自身の感情です。</p>
+    </section>
+    <section>
+      <h2>キャラ視点（知っていることだけ）</h2>
+      <label>見るキャラ <select id="pov-select"></select></label>
+      <div id="pov"></div>
+    </section>
+    <section>
+      <h2>保存済みシナリオ</h2>
+      <div id="runs"><p class="muted">まだありません。「シナリオを保存」を押してください。</p></div>
+    </section>
+  </div>
+</main>
+<div id="memcard"><h3>思い出カード <button id="memcard-close" class="secondary" style="float:right;padding:2px 8px">閉じる</button></h3><p id="memcard-body"></p></div>
+<script>
+let settings = null, state = null, autoTimer = null, lastSeenEpId = 0;
+const PLACE_COLORS = {'部室':'#2b6cb0','アリーナ控室':'#b7791f','ゲーセン':'#6b46c1','屋上':'#2f855a','商店街':'#b83280'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nameOf = id => id === 'narrator' ? '地の文' : ((state.characters.find(c=>c.id===id)||{}).name || id);
+const axisLabel = k => ((state.axes||[]).find(a=>a.key===k)||{}).label || k;
+const KIND_LABELS = {interaction:'会話', practice:'練習', move:'移動', rest:'休み', talk:'声かけ'};
+
+function showNotice(msg, kind) {
+  const n = $('notice');
+  n.textContent = msg;
+  n.className = kind || 'ok';
+}
+function hideNotice() { const n = $('notice'); n.className = ''; n.textContent = ''; }
+
+async function api(path, body) {
+  const opt = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {};
+  let r;
+  try { r = await fetch(path, opt); }
+  catch(e) { throw new Error('サーバーに接続できませんでした。ページを再読み込みしてください。'); }
+  const text = await r.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch(e) { throw new Error('サーバーからの応答を読み取れませんでした。'); }
+  if (!r.ok) throw new Error(data.error || '処理に失敗しました');
+  if (data.actor_mode !== undefined && typeof actorMode !== 'undefined') {
+    actorMode = data.actor_mode; actorStats = data.actor_stats; updateActorUI();
+  }
+  if (data.llm_lines !== undefined && typeof llmLines !== 'undefined') {
+    llmLines = data.llm_lines; $('chk-llm-lines').checked = llmLines;
+  }
+  return data;
+}
+function renderChars() {
+  const box = $('chars'); box.innerHTML = '';
+  settings.characters.forEach((c, i) => {
+    const row = document.createElement('div'); row.className = 'char-row'; row.dataset.i = i;
+    row.innerHTML = `
+      <input data-f="name" value="${esc(c.name)}" title="名前">
+      <select data-f="is_player" title="プレイヤー役（1人だけ選べます）">
+        <option value="yes" ${c.is_player?'selected':''}>プレイヤー役</option>
+        <option value="no" ${!c.is_player?'selected':''}>相手役</option>
+      </select>
+      <select data-f="gender">
+        <option value="male" ${c.gender==='male'?'selected':''}>男性</option>
+        <option value="female" ${c.gender==='female'?'selected':''}>女性</option>
+        <option value="other" ${c.gender==='other'?'selected':''}>その他</option>
+      </select>
+      <input data-f="personality" value="${esc(c.personality||'')}" title="性格" placeholder="性格">
+      <input data-f="speech" value="${esc(c.speech||'')}" title="口調" placeholder="口調">
+      <input data-f="goal" value="${esc(c.goal||'')}" title="目標" placeholder="目標">
+      <input data-f="forbidden" value="${esc(c.forbidden||'')}" title="禁止事項・触れてはいけないこと" placeholder="禁止事項">
+      <select data-f="romance_interest" title="恋愛対象">
+        <option value="any">恋愛:制限なし</option>
+        <option value="none">恋愛:なし</option>
+        <option value="male">男性のみ</option>
+        <option value="female">女性のみ</option>
+      </select>
+      <label class="muted">恋愛傾向 <input data-f="romance_tendency" type="number" min="0" max="100" value="${c.romance_tendency??20}"></label>
+      <label class="muted">社交 <input data-f="sociability" type="number" min="0" max="100" value="${c.sociability??50}" style="width:52px"></label>
+      <input data-f="catchphrase" value="${esc(c.catchphrase||'')}" title="口癖（台詞に差し込まれます）" placeholder="口癖">
+      <input data-f="role" value="${esc(c.role||'')}" title="役割（監督・選手・マネージャー等。台詞の役割条件に使います）" placeholder="役割" style="width:min(110px,100%)">
+      <input data-f="model" value="${esc(c.model||'')}" title="LLM役のモデル（provider/model 形式。空欄は既定モデル）" placeholder="モデル（空=既定）">
+      <button type="button" class="secondary char-del" style="padding:4px 9px">このキャラを削除</button>`;
+    const sel = row.querySelector('[data-f="romance_interest"]');
+    const cur = Array.isArray(c.romance_interest) ? c.romance_interest[0] : c.romance_interest;
+    if (cur) sel.value = cur;
+    row.querySelector('.char-del').onclick = () => { settings.characters.splice(i, 1); renderChars(); };
+    box.appendChild(row);
+  });
+}
+function fillBase() {
+  $('base-title').value = settings.title || '';
+  $('base-theme').value = settings.theme || '';
+  $('base-rules').value = settings.world_rules || '';
+  $('base-victory').value = settings.victory_condition || '';
+  $('slots').value = (settings.slots || []).join(',');
+}
+function renderAxes() {
+  const box = $('axes'); box.innerHTML = '';
+  settings.axes.forEach((a, i) => {
+    const row = document.createElement('div');
+    row.style.marginBottom = '6px'; row.style.display = 'flex'; row.style.gap = '8px'; row.style.alignItems = 'center';
+    row.innerHTML = `<input type="checkbox" data-i="${i}" ${a.enabled?'checked':''} title="有効">
+      <input class="axis-label" data-i="${i}" value="${esc(a.label)}" style="width:200px" title="軸の名前（自由に変更できます）">
+      <span class="muted">key: ${esc(a.key)}</span>
+      <button type="button" class="secondary axis-del" data-i="${i}" style="padding:4px 9px">削除</button>`;
+    box.appendChild(row);
+  });
+  box.querySelectorAll('.axis-del').forEach(btn => {
+    btn.onclick = () => { settings.axes.splice(Number(btn.dataset.i), 1); renderAxes(); };
+  });
+  const sel = $('axis-select');
+  sel.innerHTML = settings.axes.filter(a=>a.enabled).map(a=>`<option value="${esc(a.key)}">${esc(a.label)}</option>`).join('');
+}
+function readForm() {
+  const chars = [...document.querySelectorAll('.char-row')].map(row => {
+    const base = settings.characters[Number(row.dataset.i)];
+    const get = f => row.querySelector(`[data-f="${f}"]`).value;
+    return { ...base, name:get('name'), gender:get('gender'), personality:get('personality'), speech:get('speech'), goal:get('goal'), forbidden:get('forbidden'),
+      romance_interest:get('romance_interest'), romance_tendency:Number(get('romance_tendency')), sociability:Number(get('sociability')), model:get('model'), catchphrase:get('catchphrase'), role:get('role'),
+      is_player: row.querySelector('[data-f="is_player"]').value === 'yes' };
+  });
+  let playerSeen = false;
+  for (const ch of chars) { if (ch.is_player) { if (playerSeen) ch.is_player = false; playerSeen = true; } }
+  const axes = settings.axes.map((a,i) => ({...a,
+    enabled: document.querySelector(`#axes input[type="checkbox"][data-i="${i}"]`).checked,
+    label: document.querySelector(`#axes .axis-label[data-i="${i}"]`).value }));
+  return { characters: chars, axes, title: $('base-title').value, theme: $('base-theme').value,
+    world_rules: $('base-rules').value, victory_condition: $('base-victory').value,
+    slots: $('slots').value.split(/[,、，\n]/).map(s=>s.trim()).filter(Boolean),
+    places: $('places').value.split(/[,、，\n]/).map(s=>s.trim()).filter(Boolean), seed: Number($('seed').value)||42 };
+}
+function renderMatrix() {
+  const axis = $('axis-select').value || (state.axes[0]||{}).key;
+  const ids = state.characters.map(c=>c.id);
+  const val = (f,t) => { const r = state.feelings.find(x=>x.from===f&&x.to===t&&x.axis===axis); return r?r.value:'-'; };
+  let html = '<table><tr><th></th>' + ids.map(id=>`<th>${esc(nameOf(id))}</th>`).join('') + '</tr>';
+  ids.forEach(f => { html += `<tr><th>${esc(nameOf(f))}</th>` + ids.map(t=>`<td>${f===t?'—':val(f,t)}</td>`).join('') + '</tr>'; });
+  $('matrix').innerHTML = html + '</table>';
+  const pid2 = (state.characters.find(c=>c.is_player)||{}).id;
+  if (pid2) {
+    $('matrix').innerHTML += '<div style="margin-top:8px">' + ids.filter(id=>id!==pid2).map(t => {
+      const v = val(pid2, t);
+      return `<div class="relbar"><span style="width:86px;text-align:left">${esc(nameOf(pid2))}→${esc(nameOf(t))}</span>
+        <span class="bar"><span class="fill" style="display:block;width:${v}%"></span></span><span>${v}</span></div>`;
+    }).join('') + '</div>';
+  }
+}
+function playerId() { const p = state.characters.find(c=>c.is_player); return p ? p.id : null; }
+function renderStage() {
+  const pid = playerId();
+  const me = state.characters.find(c=>c.id===pid);
+  if (me && PLACE_COLORS[me.place]) document.documentElement.style.setProperty('--accent', PLACE_COLORS[me.place]);
+  $('stage').innerHTML = state.characters.map(c => {
+    const mine = state.episodes.filter(ep => (ep.participants||[]).includes(c.id));
+    const last = mine[mine.length-1];
+    let mood = '通常', cls = '';
+    if (last) {
+      const deltas = (last.effects||[]).filter(e=>e.to===c.id).map(e=>e.delta);
+      const sum = deltas.reduce((a,b)=>a+b,0);
+      if (sum >= 3) { mood = '上機嫌'; cls = 'good'; }
+      else if (sum <= -3) { mood = '不機嫌'; cls = 'bad'; }
+      else if (last.kind === 'interaction') { mood = '考え中'; cls = 'think'; }
+    }
+    const face = cls === 'good' ? '😊' : cls === 'bad' ? '😠' : cls === 'think' ? '🤔' : '🙂';
+    return `<div class="char-card"><div class="avatar" style="font-size:22px">${face}</div>
+      <div style="font-size:13px;font-weight:700">${esc(c.name)}${c.is_player?'（プレイヤー役）':''}</div>
+      <div class="muted">@${esc(c.place||'')}</div><span class="mood ${cls}">${mood}</span></div>`;
+  }).join('');
+}
+function renderTimeline() {
+  $('clock').textContent = `${state.day_label} ${state.slot_label} / ${state.tick}時間経過`;
+  const box = $('timeline');
+  if (!state.episodes.length) { box.innerHTML = '<p class="muted">「1時間進める」を押すと物語が始まります。</p>'; return; }
+  const pid = playerId();
+  const fresh = state.episodes.filter(ep => ep.id > lastSeenEpId);
+  box.innerHTML = state.episodes.slice().reverse().map(ep => {
+    const unseen = pid && !(ep.witnesses||[]).includes(pid) && !(ep.participants||[]).includes(pid);
+    const isNew = ep.id > lastSeenEpId;
+    return `<div class="ep${unseen?' unseen':''}${isNew?' new':''}"><div class="ep-head">${esc(ep.label)} @${esc(ep.place)}（${esc(KIND_LABELS[ep.kind] || ep.kind)}）</div>
+    <div class="ep-summary">${esc(ep.summary)}</div>
+    ${(unseen ? [] : (ep.dialogue||[])).map((d, li)=>`<div class="line" style="--i:${li}"><b>${esc(nameOf(d.speaker))}</b>: ${esc(d.text)}</div>`).join('')}
+    ${(ep.effects||[]).filter(e=>e.delta!==0).map(e=>`<div class="eff">${esc(nameOf(e.from))}→${esc(nameOf(e.to))} [${esc(axisLabel(e.axis))}] ${e.before}→${e.after}</div>`).join('')}
+    </div>`;
+  }).join('');
+  const big = fresh.find(ep => (ep.effects||[]).some(e=>Math.abs(e.delta)>=5));
+  if (big) {
+    $('memcard-body').textContent = `${big.label} @${big.place}: ${big.summary}`;
+    const card = $('memcard'); card.style.display = 'block';
+    clearTimeout(card._t); card._t = setTimeout(()=>{ card.style.display='none'; }, 6000);
+  }
+  if (fresh.length && $('chk-sound') && $('chk-sound').checked) blip();
+  lastSeenEpId = Math.max(lastSeenEpId, ...state.episodes.map(e=>e.id));
+}
+let audioCtx = null;
+function blip() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 660; g.gain.value = 0.04;
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.12);
+  } catch(e) { /* 音が出なくても進行は止めない */ }
+}
+async function renderPov() {
+  const cid = $('pov-select').value; if (!cid) return;
+  const pov = await api('/api/pov/' + encodeURIComponent(cid));
+  const item = (tag, r) => `<div class="ep"><div class="ep-head">[${tag}] ${esc(r.label)}</div><div class="ep-summary">${esc(r.summary)}</div>${(r.dialogue||[]).map(d=>`<div class="line"><b>${esc(nameOf(d.speaker))}</b>: ${esc(d.text)}</div>`).join('')}</div>`;
+  $('pov').innerHTML = '<p class="muted">目撃したこと・伝聞だけを表示します（知らない出来事は出ません）。</p>'
+    + pov.witnessed.map(r=>item('目撃',r)).join('') + pov.heard.map(r=>item('伝聞',r)).join('');
+}
+async function renderRuns() {
+  const data = await api('/api/runs');
+  $('runs').innerHTML = data.runs.length ? data.runs.slice().reverse().map(n =>
+    `<div><a href="/api/runs/${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(n)}</a></div>`).join('')
+    : '<p class="muted">まだありません。「シナリオを保存」を押してください。</p>';
+}
+function renderAll() {
+  renderStage(); renderTimeline(); renderMatrix(); renderRuns();
+  const povSel = $('pov-select');
+  const cur = povSel.value;
+  povSel.innerHTML = state.characters.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.is_player?'（プレイヤー役）':''}</option>`).join('');
+  if (cur) povSel.value = cur;
+  renderPov().catch(e => showNotice(e.message, 'ng'));
+}
+async function refresh() {
+  const data = await api('/api/state');
+  settings = data.settings; state = data.state;
+  $('seed').value = settings.seed; $('places').value = settings.places.join(',');
+  fillBase();
+  renderChars(); renderAxes(); renderAll();
+}
+$('btn-char-add').onclick = () => {
+  let n = settings.characters.length + 1;
+  let id = 'char_' + n;
+  while (settings.characters.some(c => c.id === id)) id = 'char_' + (++n);
+  settings.characters.push({id, name: '新キャラ' + n, gender: 'female', personality: '明るく好奇心旺盛。',
+    speech: '柔らかい口調。', goal: '新しい仲間と目標を達成する', forbidden: '', is_player: false,
+    romance_interest: 'any', romance_tendency: 30, sociability: 60, model: '', catchphrase: '', role: ''});
+  renderChars();
+};
+$('btn-base-export').onclick = () => {
+  const blob = new Blob([JSON.stringify(readForm(), null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scenario-base.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('memcard-close').onclick = () => { $('memcard').style.display = 'none'; };
+$('base-import').onchange = async ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  if (state && state.episodes && state.episodes.length
+      && !confirm('現在の物語は消えて、取り込んだ設定で最初からになります。よいですか？')) {
+    ev.target.value = '';
+    return;
+  }
+  $('err').textContent = '';
+  try {
+    const parsed = JSON.parse(await file.text());
+    const incoming = parsed.settings || parsed;
+    settings = {
+      characters: incoming.characters || settings.characters,
+      axes: incoming.axes || settings.axes,
+      places: incoming.places || settings.places,
+      slots: incoming.slots || settings.slots,
+      seed: incoming.seed ?? settings.seed,
+      title: incoming.title || '', theme: incoming.theme || '',
+      world_rules: incoming.world_rules || '', victory_condition: incoming.victory_condition || '',
+    };
+    fillBase();
+    $('seed').value = settings.seed; $('places').value = settings.places.join(',');
+    renderChars(); renderAxes();
+    $('btn-reset').click();
+  } catch(e) { $('err').textContent = '取り込み失敗: ' + e.message; }
+};
+let stepping = false;
+async function runStep(n) {
+  if (stepping) return;
+  stepping = true;
+  const info = $('actor-info');
+  const prevInfo = info.textContent;
+  info.textContent = '進行中…（LLMモードではキャラごとにLLMを呼ぶため数十秒かかることがあります）';
+  const lockIds = ['btn-step','btn-run10','btn-save','btn-reset','btn-actor','btn-axis-add','btn-char-add','btn-base-export'];
+  for (const id of lockIds) $(id).disabled = true;
+  try {
+    const d = await api('/api/step', {n});
+    state = d.state; settings = d.settings; renderAll();
+  } catch(e) { showNotice(e.message, 'ng'); }
+  finally {
+    stepping = false;
+    for (const id of lockIds) $(id).disabled = false;
+    info.textContent = prevInfo;
+    updateActorUI();
+  }
+}
+$('btn-step').onclick = () => runStep(1);
+$('btn-run10').onclick = () => runStep(10);
+$('btn-auto').onclick = ev => {
+  if (autoTimer) {
+    clearInterval(autoTimer); autoTimer = null; ev.target.textContent = '自動再生（1.6秒ごと）';
+    if (stepping) showNotice('停止を受け付けました。現在の1時間が終わり次第止まります。', 'warn');
+  }
+  else { ev.target.textContent = '停止'; autoTimer = setInterval(() => runStep(1), 1600); }
+};
+$('btn-save').onclick = async () => {
+  try {
+    const d = await api('/api/save', {});
+    showNotice(`シナリオを保存しました: ${d.markdown}`, 'ok');
+    renderRuns();
+  } catch(e) { showNotice(e.message, 'ng'); }
+};
+let dirty = false;
+function markDirty() {
+  if (dirty) return;
+  dirty = true;
+  showNotice('未反映の変更があります。「設定を保存して最初から」を押すまで物語には効きません。', 'warn');
+}
+for (const cid of ['chars','axes']) $(cid).addEventListener('input', markDirty);
+for (const id of ['base-title','base-theme','base-rules','base-victory','seed','places','slots']) $(id).addEventListener('input', markDirty);
+$('btn-reset').onclick = async () => {
+  if (state && state.episodes && state.episodes.length
+      && !confirm('現在の物語は消えて最初からになります。よいですか？')) return;
+  $('err').textContent = '';
+  try { const d = await api('/api/reset', {settings: readForm()}); settings = d.settings; state = d.state; renderChars(); renderAxes(); $('seed').value = settings.seed; $('places').value = settings.places.join(','); fillBase(); renderAll(); dirty = false; showNotice('設定を保存して最初から始めました。', 'ok'); }
+  catch(e) { showNotice(e.message, 'ng'); }
+};
+$('btn-axis-add').onclick = () => {
+  const label = $('axis-new-label').value.trim();
+  if (!label) { $('err').textContent = '追加する軸の名前を入力してください'; return; }
+  $('err').textContent = '';
+  let key = label.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!key) key = 'axis';
+  let candidate = key, n = 2;
+  while (settings.axes.some(a => a.key === candidate)) candidate = `${key}_${n++}`;
+  settings.axes.push({key: candidate, label, enabled: true, initial: 50});
+  $('axis-new-label').value = '';
+  renderAxes();
+};
+let actorMode = 'template', actorStats = null, llmLines = false;
+function updateActorUI() {
+  $('btn-run10').textContent = actorMode === 'llm' ? '最大3時間進める（LLM）' : '10時間進める';
+  $('btn-actor').textContent = actorMode === 'llm' ? 'LLMで行動させる: ON' : 'LLMで行動させる: OFF';
+  $('btn-actor').style.background = actorMode === 'llm' ? '#276749' : '';
+  const s = actorStats;
+  const chk = $('chk-llm-lines');
+  chk.disabled = actorMode !== 'llm';
+  const linesState = actorMode !== 'llm'
+    ? '台詞書き換えはLLM役ON時のみ有効です'
+    : `台詞書き換え: ${llmLines ? 'ON' : 'OFF'}`;
+  $('actor-info').textContent = actorMode === 'llm'
+    ? `LLM役（OpenCode CLI）${s ? `呼び出し${s.calls}件 / 成功${s.llm_ok}件 / フォールバック${s.fallback}件` : ''}。${linesState}。1時間進めるごとに全員分LLMを呼びます（遅くなります）`
+    : `テンプレート役（高速・決定的）。${linesState}`;
+}
+$('btn-actor').onclick = async () => {
+  $('err').textContent = '';
+  try {
+    const next = actorMode === 'llm' ? 'template' : 'llm';
+    const d = await api('/api/actor', {mode: next, lines: $('chk-llm-lines').checked});
+    actorMode = d.actor_mode; actorStats = d.actor_stats; updateActorUI();
+  } catch(e) { $('err').textContent = e.message; }
+};
+$('chk-llm-lines').onchange = async ev => {
+  try { await api('/api/actor', {mode: actorMode, lines: ev.target.checked}); }
+  catch(e) { showNotice(e.message, 'ng'); }
+};
+$('axis-select').onchange = renderMatrix;
+$('pov-select').onchange = () => renderPov().catch(e => showNotice(e.message, 'ng'));
+refresh().catch(e => showNotice(e.message, 'ng'));
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "schema": "complexity-config/v1",
+  "mode": "advisory",
+  "baseline": "docs/complexity-baseline.json",
+  "include": ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.go", "**/*.rs", "**/*.ps1"],
+  "exclude": ["**/node_modules/**", "**/.venv/**", "**/dist/**", "**/build/**", "**/generated/**", "**/*.min.*"],
+  "timeoutSeconds": 120,
+  "thresholds": {
+    "function": {
+      "cyclomatic":   { "report": 8,  "warn": 10, "fail": 20 },
+      "cognitive":    { "report": 8,  "warn": 10, "fail": 15 },
+      "nestingDepth": { "report": 3,  "warn": 4,  "fail": 6 },
+      "length":       { "report": 40, "warn": 50, "fail": 100 },
+      "parameters":   { "report": 4,  "warn": 5,  "fail": 7 }
+    },
+    "file": {
+      "cyclomaticTotal": { "report": 80, "warn": 100, "fail": null }
+    }
+  },
+  "baselinePolicy": { "failOn": "new-or-worse" },
+  "gate": { "allowNoTools": false },
+  "heuristic": { "canFail": false },
+  "adapters": {
+    "prefer": {
+      "python": ["ruff"],
+      "typescript": ["eslint", "biome"],
+      "javascript": ["eslint", "biome"],
+      "go": ["golangci-lint"],
+      "rust": ["clippy"],
+      "powershell": ["heuristic-powershell"]
+    }
+  },
+  "overrides": [
+    { "path": "**/tests/**", "thresholds": { "function": { "length": { "fail": null } } } }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "description_ja": "エージェントセットアップの配布元・配布先リポジトリと配布条件（対象・ツール・既定モード等）を宣言する共有設定の雛形。プロジェクトルートの .agent-setup/config.json に配置して初期配布に使う。",
+  "_comment_ja": "scan は .json を抽出対象外とするため、この description_ja は地図 description_long の自動抽出には使われない。本雛形から作った設定ファイルに日本語要約が必要な場合は、docs/maps/overrides/ja-summary.json への追記（overrides 併用）が正規経路。",
+  "_comment": "共有正本サンプル。プロジェクトルートの .agent-setup/config.json に配置（git管理対象）。実値禁止。正本: docs/spec/dual-repo-config.md",
+  "agentLibrary": {
+    "repoUrl": "https://github.com/Com-You/agent-setup-library",
+    "branch": "main",
+    "githubTokenEnv": "AGSETUP_AGENT_LIB_TOKEN",
+    "pushTokenEnv": "AGSETUP_AGENT_LIB_PUSH_TOKEN"
+  },
+  "projectRepo": {
+    "repoUrl": "https://github.com/MyOrg/my-project",
+    "branch": "main",
+    "githubTokenEnv": "AGSETUP_PROJECT_REPO_TOKEN"
+  },
+  "distribution": {
+    "industry": "",
+    "tools": [],
+    "optionalCategories": [],
+    "skillTargets": [],
+    "defaultMode": "init"
+  },
+  "docker": {
+    "Port": 4096,
+    "Image": "harness-dev:local",
+    "EnvFile": "docker/.env",
+    "NoBrowser": false,
+    "username": ""
+  },
+  "verification": {
+    "verifyScript": "",
+    "verifyCommand": ""
+  }
+}
