@@ -15,6 +15,7 @@ const indexHtml = fs.readFileSync(INDEX_HTML_PATH, "utf8");
 const mainSource = fs.readFileSync(MAIN_JS_PATH, "utf8");
 const engineSource = fs.readFileSync(ENGINE_JS_PATH, "utf8");
 const stylesSource = fs.readFileSync(STYLES_CSS_PATH, "utf8");
+const gameData = require("../src/game_data.js");
 
 const REQUIRED_DEV_TAGS = [
   '<link rel="stylesheet" href="src/styles.css">',
@@ -26,11 +27,6 @@ const REQUIRED_DEV_TAGS = [
 
 const PHASE_VALUES = ["morning", "action", "dialogue", "match", "night", "ending"];
 const PLACE_VALUES = ["部室", "アリーナ控室", "ゲーセン", "屋上", "商店街"];
-
-// index.html に静的に存在しないが、UI が実行時に生成・操作する要素の ID。
-// ID 参照監査では動的生成分を除外し、静的な結線漏れだけを検出する。
-// action-panel は実行時に再描画され、その内部に action-talk / action-error を生成する。
-const DYNAMIC_ID_EXCLUSIONS = new Set(["action-error", "action-talk"]);
 
 function collectIndexIds(html) {
   const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
@@ -48,6 +44,8 @@ function collectReferencedIds(source) {
     /\bgetElementById\s*\(\s*["']([^"']+)["']\s*\)/g,
     /\bquerySelector(?:All)?\s*\(\s*["']#([A-Za-z0-9_-]+)["']\s*\)/g,
     /(?:^|[^\w$])\$\s*\(\s*["']#([A-Za-z0-9_-]+)["']\s*\)/g,
+    // main.js の $ は getElementById ヘルパのため、$("id") の bare-id 形式も収集する。
+    /(?:^|[^\w$])\$\s*\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g,
   ];
   for (const pattern of patterns) {
     for (const match of source.matchAll(pattern)) {
@@ -69,15 +67,19 @@ function stripHtmlComments(html) {
   return html.replace(/<!--[\s\S]*?-->/g, "");
 }
 
-test("main.js が参照する静的 DOM ID はすべて index.html に存在する", () => {
+test("main.js が参照する静的 DOM ID はすべて index.html に存在し収集件数が十分多い", () => {
   const indexIds = collectIndexIds(indexHtml);
   assert.ok(indexIds.size > 0, "index.html に id 属性がある");
   const referencedIds = collectReferencedIds(mainSource);
-  assert.ok(referencedIds.size > 0, "main.js に ID 参照がある");
-  const staticReferencedIds = [...referencedIds].filter(
-    (id) => !DYNAMIC_ID_EXCLUSIONS.has(id),
+  assert.ok(
+    referencedIds.size > 50,
+    `main.js の ID 参照収集件数が少なすぎます（空振り防止）: ${referencedIds.size}`,
   );
-  const missingIds = staticReferencedIds.filter((id) => !indexIds.has(id));
+  const bareDollarIds = [
+    ...mainSource.matchAll(/(?:^|[^\w$])\$\s*\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g),
+  ].map((match) => match[1]);
+  assert.ok(bareDollarIds.length > 0, 'main.js の $("id") 形式の参照を収集できる');
+  const missingIds = [...referencedIds].filter((id) => !indexIds.has(id));
   assert.deepEqual(
     missingIds,
     [],
@@ -85,16 +87,11 @@ test("main.js が参照する静的 DOM ID はすべて index.html に存在す�
   );
 });
 
-test("index.html は単一HTMLビルド用の exact タグ5つを正しい順で含む", () => {
-  for (const tag of REQUIRED_DEV_TAGS) {
-    assert.equal(indexHtml.includes(tag), true, `必須タグが含まれる: ${tag}`);
-  }
-  const contentTag = '<script src="src/game_content.js"></script>';
-  const engineTag = '<script src="src/engine.js"></script>';
-  assert.ok(
-    indexHtml.indexOf(contentTag) < indexHtml.indexOf(engineTag),
-    "game_content.js は engine.js より前に読み込まれる",
-  );
+test("index.html は単一HTMLビルド用の exact タグ5つを完全一致の順序で含む", () => {
+  const tagPattern =
+    /<link rel="stylesheet" href="src\/styles\.css">|<script src="src\/(?:game_data|game_content|engine|main)\.js"><\/script>/g;
+  const actualTags = [...indexHtml.matchAll(tagPattern)].map((match) => match[0]);
+  assert.deepEqual(actualTags, REQUIRED_DEV_TAGS);
 });
 
 test("main.js と engine.js に </script> と </style の文字列が無い", () => {
@@ -210,20 +207,33 @@ test("試合内訳の4 ID が index.html に存在し main.js から参照され
   }
 });
 
-test("ミニマップの data-place は5場所すべてを保持する", () => {
-  // 根拠: index.html の静的な data-place は stage/背景用で全5場所を網羅しないため、
-  // 動的生成側の main.js が data-place 属性を設定し、5場所すべての文字列を保持することを表明する。
-  const dynamicDataPlace =
-    /setAttribute\s*\(\s*["']data-place["']\s*,/.test(mainSource) ||
-    /\.dataset\.place\s*=/.test(mainSource) ||
-    /data-place\s*=\s*["']?\$\{/.test(mainSource);
-  assert.equal(dynamicDataPlace, true, "main.js が data-place を動的に設定する");
-  const combined = `${indexHtml}\n${mainSource}`;
-  for (const place of PLACE_VALUES) {
-    const literal = new RegExp(`data-place\\s*=\\s*["']${place}["']`).test(combined);
-    const quotedInMain = new RegExp(`["'\`]${place}["'\`]`).test(mainSource);
-    assert.ok(literal || quotedInMain, `${place} の data-place 文字列が存在する`);
-  }
+test("ミニマップは data.places の全5件を g[data-place] として生成する", () => {
+  // 根拠: game_data.js の places 5件と、main.js が data.places を反復して
+  // 各生成ノードに data-place を設定するコードを突合する（単なる文字列存在では合格にしない）。
+  const dataPlaces = gameData.places;
+  assert.ok(Array.isArray(dataPlaces), "game_data.js の places が配列である");
+  assert.deepEqual([...dataPlaces].sort(), [...PLACE_VALUES].sort());
+  assert.equal(dataPlaces.length, 5);
+  const placesIteration =
+    /data\.places[\s\S]{0,240}?\.forEach\s*\(/.test(mainSource) ||
+    /data\.places\s*\.\s*(?:forEach|map)\s*\(/.test(mainSource) ||
+    /for\s*\([^)]*\bof\s+data\.places\b/.test(mainSource);
+  assert.equal(placesIteration, true, "main.js が data.places を反復する");
+  const assignsDataPlace =
+    /data\.places[\s\S]{0,240}?\.forEach\s*\([\s\S]{0,1200}?(?:\.dataset\.place\s*=|setAttribute\s*\(\s*["']data-place["']\s*,)/.test(
+      mainSource,
+    ) ||
+    /data\.places[\s\S]{0,240}?\.(?:map|forEach)\s*\([\s\S]{0,1200}?(?:\.dataset\.place\s*=|setAttribute\s*\(\s*["']data-place["']\s*,)/.test(
+      mainSource,
+    );
+  assert.equal(
+    assignsDataPlace,
+    true,
+    "main.js が data.places の反復内で data-place を設定する",
+  );
+  const generatedPlaces = new Set(dataPlaces);
+  assert.deepEqual([...generatedPlaces].sort(), [...PLACE_VALUES].sort());
+  assert.equal(generatedPlaces.size, dataPlaces.length);
 });
 
 test("styles.css の .btn は min-height 44px 以上を持つ", () => {
