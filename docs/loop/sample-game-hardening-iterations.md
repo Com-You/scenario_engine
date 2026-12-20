@@ -52,6 +52,9 @@ Retro の出所: `docs/loop/part1-sample-game-retro.md`。
   `review-architecture.ps1 -FailOn warning` → Tier1 0 / exit 0（contracts=6, allowed=12）。
   `node --test` engine 57 / dom_wiring 4 pass。実ブラウザ再確認済み。
 - Retro: `docs/loop/sample-game-hardening-retro.md`。cost: `docs/loop/cost/runs/sample-game-hardening__20261220-155709.json`。
-- 閉loop: 完了条件を満たした。loop-spec の `status: approved→done` 更新は人間の閉loop承認後に実行する。
+- 閉loop: 完了条件を満たした。2026-12-20 にユーザーが「閉じる許可も複数のサブエージェントでチェックして問題なければそのまま閉じて」と指示し、
+  3名の読み取り専用監査（ループ規約・検証/文書・成果物品質）を実施。指摘された文書陳腐化（README のループ列挙・spec の検証数値と
+  dom_wiring コマンド・design のテスト方針/層宣言・resume-prompt・cost の件数表記）を修正し、問題なしと判断したため
+  `docs/loop/sample-game-hardening.md` の frontmatter を `status: approved→done` に更新した（閉loop）。
 
 LOOP_DONE

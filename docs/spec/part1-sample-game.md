@@ -47,9 +47,10 @@ scenario-engine の1部データ（`part1_preset` の5キャラ・5場所・4時
 
 ## 検証方法
 
-- `powershell -File tools/agent/verify.ps1`（既存 859 passed を維持しつつ追加テストを実行）
+- `powershell -File tools/agent/verify.ps1`（既存テストを維持しつつ追加テストを実行。2026-12-20 時点 899 passed）
 - `powershell -File tools/agent/review-architecture.ps1 -FailOn warning`
 - `python scripts/export_part1_sample_game.py` / `python scripts/build_part1_sample_game.py`
 - `node --test sample_game/part1_japan1/tests/engine.test.cjs`
+- `node --test sample_game/part1_japan1/tests/dom_wiring.test.cjs`（DOM 結線の静的監査）
 - ローカル HTTP サーバー + ブラウザ実操作（クリック・入力・スクリーンショット、コンソールエラーなし）
 - `git log --oneline` で作業履歴を確認可能

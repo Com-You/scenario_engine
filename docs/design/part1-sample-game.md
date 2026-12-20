@@ -24,6 +24,7 @@ sample_game/part1_japan1/dist/part1_japan1.html（単一HTML・外部参照な�
 ```
 
 - 実行時にLLM・ネットワーク・外部アセットは使わない。数値・フラグ・関係値はすべて engine.js の純関数が更新し、UI は表示と入力のみを担う。
+- 層宣言: `docs/architecture-rules.json` の `sample-game-export-isolation` が既存層（domain / pool / selection / generation / infrastructure / cli / world / story）から `sample_game_export` への依存を禁止する（`sample_game_export` は外側のアダプタで、逆方向の world / story 利用は許可）。
 - 既存 Python の `part1_preset` / `load_templates` / `BeatPack` を正本として export し、ゲーム側にデータを手書き複製しない。
 
 ## Python 側 API（`src/scenario_engine/sample_game_export.py`）
@@ -160,7 +161,8 @@ UMD 形式:
 
 - Python `tests/test_sample_game_export.py`: export schema/件数/決定性/JSON往復、`to_js_module` 識別子検証・出力形式、build_single_html のインライン化・外部参照除去・欠落エラー、スクリプト実行で再現。既存 `tests/test_part1_data.py` の制約を壊さない。
 - Node `sample_game/part1_japan1/tests/engine.test.cjs`（`node:test` + `assert/strict`）: AC-G4〜G13 の純関数（初期状態、story発火順・cooldown/once・両エンディング、日常行動境界、NPC配置決定性、フィールド会話条件・向き・c・relationships・romanceゲート・shared event・fresh優先、effects clamp/floor/romance gate、台詞展開/by_character、決勝式の境界・勝敗、save/load 正常・不正）。`game_data.js` を require して実データで表明。UI DOM はブラウザ実操作で補完。
-- Python から Node テストを呼ぶ統合テスト（`tests/test_sample_game_engine.py` など）を入れ、`verify.ps1` で Node テスト失敗が検出されるようにする。Node が無い環境では明示メッセージで失敗または実行不能を報告（且つこの環境では Node 実行を必須とする）。
+- Node `sample_game/part1_japan1/tests/dom_wiring.test.cjs`: `main.js` の `#id` 参照がすべて `index.html` に存在すること（動的生成 ID は根拠コメント付きで除外）、単一HTMLビルド用の exact タグ4つ、`</script>` / `</style` 文字列の不在、外部 URL の不在を静的に監査する（実ブラウザ操作の代替ではなく補完）。
+- Python から Node テストを呼ぶ統合テスト（`tests/test_part1_sample_game_engine.py`）を入れ、`verify.ps1` で engine / dom_wiring 両方の Node テスト失敗が検出されるようにする（parametrize で独立実行、失敗を握り潰さない）。Node が無い環境では明示メッセージで失敗する（この環境では Node 実行を必須とする）。
 - ブラウザ実操作（進行役が実施）: ローカルサーバーで開き、タイトル→はじめから→会話送り→日常行動→場所交流→会話→セーブ→リロード→つづきから→（デバッグ/状態注入で決勝画面）→ミニゲーム→エンディングの結線を実クリックで確認し、スクリーンショットとコンソールエラーなしを確認。単一HTML（`dist/part1_japan1.html`）でも起動確認。
 
 ## リスク

@@ -13,7 +13,7 @@
   "written_by": "agent",
   "iterations": [
     { "n": 1, "at": null, "task": "実装（RULES 一本化・境界検証・層宣言）・dist 再ビルド・実ブラウザ確認", "verify": "OK", "cost_note": null },
-    { "n": 2, "at": null, "task": "独立テスト（Node 57+4、Python 39）・pytest ラッパ配線・verify 899 passed・architecture exit 0", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト（Node 57+4、Python 40 = export 38 + Node ラッパ 2）・pytest ラッパ配線・verify 899 passed・architecture exit 0", "verify": "OK", "cost_note": null },
     { "n": 3, "at": null, "task": "実装ゲート4ペルソナ承認・Retro・cost", "verify": "OK", "cost_note": null }
   ]
 }

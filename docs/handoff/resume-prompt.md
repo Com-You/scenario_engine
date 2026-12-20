@@ -1,13 +1,13 @@
 # 引き継ぎプロンプト（新セッション用）
 
 新しいセッションに下のブロックをそのまま貼る。状態は 2026-12-20 時点
-（generation-pipeline・generation-hardening は閉loop済み、part1-sample-game は実装ゲート承認済み・閉loop承認待ち）。
+（generation-pipeline・generation-hardening・part1-sample-game は閉loop済み、sample-game-hardening は閉loop承認待ち）。
 
 ```text
 AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ「検証」）の続きを L4 ループで進めてください。
 
 ## 現在の状態（2026-12-20 時点）
-- 検証: powershell -File tools/agent/verify.ps1 → inspectionStatus=passed（895 passed）。
+- 検証: powershell -File tools/agent/verify.ps1 → inspectionStatus=passed（899 passed）。
   review-architecture.ps1 -FailOn warning → Tier1 0 / exit 0。
 - 完了済み（docs/loop/ と docs/tasks/ に記録）:
   - M1-core（候補プール・条件評価・選択）: docs/tasks/m1-core/
@@ -21,14 +21,17 @@ AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ�
     4ペルソナ実装ゲート R1 承認（[重大]/[警告]0）、閉loop済み（status: done）。
     Retro: docs/loop/generation-hardening-retro.md、cost: docs/loop/cost/runs/generation-hardening__20261220-140743.json。
     iterations: docs/loop/generation-hardening-iterations.md（末行 LOOP_DONE）。
-- 進行中/保留:
   - part1-sample-game: scenario-engine の1部データから単一HTMLのサンプルゲーム
     「鉄屑の戦記 第1部 日本一編」を作成（sample_game/part1_japan1/dist/part1_japan1.html）。
-    実装ゲート 4ペルソナ承認（R2、[重大]/[警告]0）、Retro/cost 記録済み。
+    実装ゲート 4ペルソナ承認（R2、[重大]/[警告]0）、Retro/cost 記録済み、閉loop済み（status: done）。
     正本: docs/spec/part1-sample-game.md / docs/design/part1-sample-game.md、遊び方: sample_game/part1_japan1/README.md。
     iterations: docs/loop/part1-sample-game-iterations.md（末行 LOOP_DONE）。
+  - sample-game-hardening: RULES の一本化、sample_game_export の層宣言、外部参照検出・story 境界、
+    DOM 結線の静的監査。4ペルソナ実装ゲート承認（[重大]/[警告]0）。
+    Retro: docs/loop/sample-game-hardening-retro.md、cost: docs/loop/cost/runs/sample-game-hardening__20261220-155709.json。
+    iterations: docs/loop/sample-game-hardening-iterations.md（末行 LOOP_DONE）。
     loop-spec は status: approved のまま（**閉loop承認待ち**。人間承認後に status: done へ）。
-    残余 [提案] は Retro 参照（UIルール定数共有、architecture層宣言、ブラウザテスト自動化等）。
+- 保留:
   - シナリオ仕上げ: M1〜M15 一巡済み（docs/tasks/scenario-polish/iterations.md・roadmap.md）。
     残りは再検討条件付き保留（M11b データ適用、L-1 variant 回避、time タグ拡充、累積レビュー予約項目）。
 - 1部 beat pack: data/part1_story.json（16 beats、勝利/敗北エンディング）。

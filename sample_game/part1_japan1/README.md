@@ -44,6 +44,7 @@ sample_game/part1_japan1/
 python scripts/export_part1_sample_game.py    # src/game_data.js を生成
 python scripts/build_part1_sample_game.py     # dist/part1_japan1.html を生成
 node --test sample_game/part1_japan1/tests/engine.test.cjs
+node --test sample_game/part1_japan1/tests/dom_wiring.test.cjs
 python -m pytest tests/test_sample_game_export.py tests/test_part1_sample_game_engine.py -q
 powershell -File tools/agent/verify.ps1
 ```
