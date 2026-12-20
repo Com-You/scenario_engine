@@ -12,7 +12,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from scenario_engine.story import BeatPack
 from scenario_engine.world.models import CharacterDef
@@ -20,6 +20,10 @@ from scenario_engine.world.presets import part1_preset
 from scenario_engine.world.sim import WorldSettings, load_templates, normalized_flag_guard
 
 SAMPLE_GAME_SCHEMA_VERSION = 1
+
+STORY_JSON_MAX_BYTES = 1024 * 1024
+
+_UTF8_BOM = b"\xef\xbb\xbf"
 
 _IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 
@@ -39,8 +43,11 @@ _EXTERNAL_REFERENCE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("link href", re.compile(r"<link\b[^>]*\bhref\s*=", re.IGNORECASE)),
     ("external src", re.compile(r"\bsrc\s*=\s*[\"']?https?:", re.IGNORECASE)),
     ("external href", re.compile(r"\bhref\s*=\s*[\"']?https?:", re.IGNORECASE)),
+    ("protocol-relative src", re.compile(r"\bsrc\s*=\s*[\"']?//", re.IGNORECASE)),
+    ("protocol-relative href", re.compile(r"\bhref\s*=\s*[\"']?//", re.IGNORECASE)),
     ("@import", re.compile(r"@import\b", re.IGNORECASE)),
     ("external url()", re.compile(r"url\(\s*[\"']?https?:", re.IGNORECASE)),
+    ("protocol-relative url()", re.compile(r"url\(\s*[\"']?//", re.IGNORECASE)),
 )
 
 
@@ -220,11 +227,18 @@ def _character_to_dict(char: CharacterDef) -> dict[str, Any]:
     }
 
 
+def _reject_json_constant(value: str) -> NoReturn:
+    """JSON の非有限定数（NaN / Infinity / -Infinity）を拒否する。"""
+    raise ValueError(f"JSON に非有限数は使えません: {value}")
+
+
 def load_part1_story(path: str | Path | None = None) -> BeatPack:
     """1部のストーリー BeatPack を読み込んで検証する。
 
     既定パスはリポジトリルートの ``data/part1_story.json`` で、
     実行時のカレントディレクトリに依存せずパッケージ基準で解決する。
+    入力は BOM なし UTF-8・最大 ``STORY_JSON_MAX_BYTES`` に限定し、
+    NaN / Infinity や過深なネストも拒否する。
 
     Args:
         path: Beat JSON のパス。None の場合は既定パスを使う。
@@ -234,13 +248,31 @@ def load_part1_story(path: str | Path | None = None) -> BeatPack:
 
     Raises:
         OSError: ファイルを読み込めない場合。
-        ValueError: JSON として不正、または BeatPack の検証に失敗した場合
-            （``json.JSONDecodeError`` / ``StoryError`` を含む）。
+        ValueError: ファイルサイズが上限を超える場合、BOM 付き UTF-8 の場合、
+            JSON として不正な場合（非有限数・過深なネストを含む）、または
+            BeatPack の検証に失敗した場合（``json.JSONDecodeError`` /
+            ``StoryError`` を含む）。
     """
     target = _DEFAULT_STORY_PATH if path is None else Path(path)
-    text = target.read_text(encoding="utf-8")
-    data = json.loads(text)
-    return BeatPack.from_dict(data)
+    try:
+        raw = target.read_bytes()
+    except OSError as exc:
+        raise OSError(f"読み込めません: {target} ({exc})") from exc
+    if len(raw) > STORY_JSON_MAX_BYTES:
+        raise ValueError(
+            f"ストーリーファイルが大きすぎます（上限 {STORY_JSON_MAX_BYTES} bytes）: "
+            f"{len(raw)} bytes: {target}"
+        )
+    if raw.startswith(_UTF8_BOM):
+        raise ValueError(
+            f"BOM 付き UTF-8 は受け付けません（BOM なし UTF-8 で保存してください）: {target}"
+        )
+    text = raw.decode("utf-8")
+    try:
+        data = json.loads(text, parse_constant=_reject_json_constant)
+        return BeatPack.from_dict(data)
+    except RecursionError as exc:
+        raise ValueError(f"ストーリー JSON のネストが深すぎます: {target}") from exc
 
 
 def export_part1_sample_game_data(
@@ -332,7 +364,11 @@ def _read_utf8(path: Path) -> str:
 
 
 def _assert_no_external_references(html: str) -> None:
-    """最終 HTML に外部参照が残っていないことを検証する（HTML コメントは除外）。"""
+    """最終 HTML に外部参照が残っていないことを検証する（HTML コメントは除外）。
+
+    http(s) 参照に加え、プロトコル相対（``//``）の script src / link href /
+    src / href / CSS ``url()`` も外部参照として検出する。
+    """
     visible = _HTML_COMMENT.sub("", html)
     for label, pattern in _EXTERNAL_REFERENCE_PATTERNS:
         match = pattern.search(visible)
@@ -358,8 +394,9 @@ def build_single_html(source_dir: str | Path, *, output: str | Path | None = Non
 
     Raises:
         OSError: index.html または src 配下のファイルを読み込めない場合。
-        ValueError: 置換対象タグが 1 箇所に存在しない場合、外部参照が
-            残っている場合、またはファイルが UTF-8 として不正な場合。
+        ValueError: 置換対象タグが 1 箇所に存在しない場合、外部参照
+            （http(s)・プロトコル相対 ``//``）が残っている場合、または
+            ファイルが UTF-8 として不正な場合。
     """
     root = Path(source_dir)
     html = _read_utf8(root / "index.html")

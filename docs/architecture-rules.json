@@ -148,6 +148,21 @@
           { "from": "selection", "to": "generation" },
           { "from": "story", "to": "generation" }
         ]
+      },
+      {
+        "name": "sample-game-export-isolation",
+        "type": "forbidden",
+        "layers": ["domain", "pool", "selection", "generation", "infrastructure", "cli", "world", "story", "sample_game_export"],
+        "forbidden": [
+          { "from": "domain", "to": "sample_game_export" },
+          { "from": "pool", "to": "sample_game_export" },
+          { "from": "selection", "to": "sample_game_export" },
+          { "from": "generation", "to": "sample_game_export" },
+          { "from": "infrastructure", "to": "sample_game_export" },
+          { "from": "cli", "to": "sample_game_export" },
+          { "from": "world", "to": "sample_game_export" },
+          { "from": "story", "to": "sample_game_export" }
+        ]
       }
     ]
   }

@@ -4379,12 +4379,25 @@ button { font-family: inherit; }
   "use strict";
 
   const STATE_VERSION = 1;
-  const MAX_LAST_EFFECTS = 20;
-  const MAX_LOG_ENTRIES = 50;
-  const FRESH_TICK_WINDOW = 4;
+  const RULES = Object.freeze({
+    STAT_MAX: 100,
+    PRACTICE_GAIN: 9,
+    PRACTICE_GAIN_LOW: 3,
+    PRACTICE_LOW_STAMINA: 20,
+    PRACTICE_STAMINA_COST: 12,
+    REST_GAIN: 30,
+    GEAR_COST: 1200,
+    GEAR_MAX: 5,
+    WORK_BASE: 700,
+    WORK_PER_PRECISION: 8,
+    WORK_STAMINA_COST: 14,
+    FINAL_THRESHOLD: 60,
+    FRESH_WINDOW: 4,
+    LOG_MAX: 50,
+    LAST_EFFECTS_MAX: 20,
+  });
   const FINAL_BATTLE_MIN_TICK = 18;
   const FINAL_BATTLE_TICK = 20;
-  const FINAL_BATTLE_THRESHOLD = 60;
   const FINAL_START_FLAG = "決勝戦開始";
   const FINAL_WIN_FLAG = "決勝勝利";
   const KIND_ORDER = { ending: 0, special: 1, fixed: 2 };
@@ -4572,14 +4585,16 @@ button { font-family: inherit; }
     }
     const merged = current.concat(copies);
     state.lastEffects =
-      merged.length > MAX_LAST_EFFECTS ? merged.slice(merged.length - MAX_LAST_EFFECTS) : merged;
+      merged.length > RULES.LAST_EFFECTS_MAX
+        ? merged.slice(merged.length - RULES.LAST_EFFECTS_MAX)
+        : merged;
   }
 
   function pushLog(state, tick, type, text) {
     const current = Array.isArray(state.log) ? state.log : [];
     current.push({ tick: tick, type: type, text: text });
     state.log =
-      current.length > MAX_LOG_ENTRIES ? current.slice(current.length - MAX_LOG_ENTRIES) : current;
+      current.length > RULES.LOG_MAX ? current.slice(current.length - RULES.LOG_MAX) : current;
   }
 
   /**
@@ -5143,7 +5158,7 @@ button { font-family: inherit; }
     for (const cand of candidates) {
       const sceneKey = cand.pairKey + "|" + cand.scene.id;
       const last = isObj(state.sceneLastUsed) ? state.sceneLastUsed[sceneKey] : undefined;
-      if (typeof last !== "number" || tick - last >= FRESH_TICK_WINDOW) fresh.push(cand);
+      if (typeof last !== "number" || tick - last >= RULES.FRESH_WINDOW) fresh.push(cand);
     }
     const pool = (fresh.length > 0 ? fresh : candidates).slice();
     pool.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
@@ -5265,7 +5280,7 @@ button { font-family: inherit; }
       return actionError(state, "未知の action.type です: " + String(type));
     }
     const stats = isObj(state.stats) ? state.stats : {};
-    if (type === "gear" && !(stats.funds >= 1200 && stats.gearLv < 5)) {
+    if (type === "gear" && !(stats.funds >= RULES.GEAR_COST && stats.gearLv < RULES.GEAR_MAX)) {
       return actionError(state, "資金が不足しているか、機体Lvが上限のため整備できません");
     }
     if (type === "work") {
@@ -5297,9 +5312,10 @@ button { font-family: inherit; }
     if (type === "practice") {
       const oldSkill = next.stats.skill;
       const oldStamina = next.stats.stamina;
-      const gain = oldStamina < 20 ? 3 : 9;
-      const newSkill = Math.min(100, oldSkill + gain);
-      const newStamina = Math.max(0, oldStamina - 12);
+      const gain =
+        oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+      const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
+      const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
       next.stats.skill = newSkill;
       next.stats.stamina = newStamina;
       const statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
@@ -5326,7 +5342,7 @@ button { font-family: inherit; }
 
     if (type === "rest") {
       const oldStamina = next.stats.stamina;
-      const newStamina = Math.min(100, oldStamina + 30);
+      const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.REST_GAIN);
       next.stats.stamina = newStamina;
       const statChanges = { stamina: newStamina - oldStamina };
       const text = "休んだ。体力 " + formatDelta(statChanges.stamina) + "。";
@@ -5348,13 +5364,13 @@ button { font-family: inherit; }
     if (type === "gear") {
       const oldFunds = next.stats.funds;
       const oldGear = next.stats.gearLv;
-      next.stats.funds = oldFunds - 1200;
+      next.stats.funds = oldFunds - RULES.GEAR_COST;
       next.stats.gearLv = oldGear + 1;
       const statChanges = {
         funds: next.stats.funds - oldFunds,
         gearLv: next.stats.gearLv - oldGear
       };
-      const text = "機体を整備した。資金 -1200、機体Lv +1。";
+      const text = "機体を整備した。資金 -" + RULES.GEAR_COST + "、機体Lv +1。";
       const event = {
         type: "action",
         actionType: "gear",
@@ -5373,9 +5389,9 @@ button { font-family: inherit; }
     if (type === "work") {
       const precision = action.precision;
       const oldStamina = next.stats.stamina;
-      const gain = 700 + Math.round(precision * 8);
+      const gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
       next.stats.funds = next.stats.funds + gain;
-      const newStamina = Math.max(0, oldStamina - 14);
+      const newStamina = Math.max(0, oldStamina - RULES.WORK_STAMINA_COST);
       next.stats.stamina = newStamina;
       const statChanges = { funds: gain, stamina: newStamina - oldStamina };
       const text =
@@ -5522,7 +5538,7 @@ button { font-family: inherit; }
         avgBond * 0.2 +
         (stamina >= 20 ? 5 : -5)
     );
-    const threshold = FINAL_BATTLE_THRESHOLD;
+    const threshold = RULES.FINAL_THRESHOLD;
     return {
       power: power,
       threshold: threshold,
@@ -5775,10 +5791,10 @@ button { font-family: inherit; }
     for (const key of ["skill", "stamina", "funds", "gearLv"]) {
       if (!hasOwn(stats, key)) return null;
     }
-    if (!(isInt(stats.skill) && stats.skill >= 0 && stats.skill <= 100)) return null;
-    if (!(isInt(stats.stamina) && stats.stamina >= 0 && stats.stamina <= 100)) return null;
+    if (!(isInt(stats.skill) && stats.skill >= 0 && stats.skill <= RULES.STAT_MAX)) return null;
+    if (!(isInt(stats.stamina) && stats.stamina >= 0 && stats.stamina <= RULES.STAT_MAX)) return null;
     if (!(isInt(stats.funds) && stats.funds >= 0)) return null;
-    if (!(isInt(stats.gearLv) && stats.gearLv >= 0 && stats.gearLv <= 5)) return null;
+    if (!(isInt(stats.gearLv) && stats.gearLv >= 0 && stats.gearLv <= RULES.GEAR_MAX)) return null;
 
     if (typeof rawState.finalDone !== "boolean") return null;
 
@@ -5844,6 +5860,7 @@ button { font-family: inherit; }
   }
 
   return {
+    RULES: RULES,
     createNewGame: createNewGame,
     slotLabel: slotLabel,
     dayLabel: dayLabel,
@@ -5870,10 +5887,6 @@ button { font-family: inherit; }
   var MAX_TICKER_ITEMS = 12;
   var MINIGAME_PERIOD_MS = 1800;
   var MINIGAME_PHASE_OFFSET = 0.25;
-  var WORK_BASE_PAY = 700;
-  var WORK_PAY_PER_PRECISION = 8;
-  var GEAR_COST = 1200;
-  var GEAR_MAX_LEVEL = 5;
   var FINAL_ROUNDS = 3;
   var STAT_LABELS = { skill: "実力", stamina: "体力", funds: "資金", gearLv: "機体Lv" };
   var LOG_TYPE_LABELS = { story: "物語", action: "行動", fieldTalk: "会話", finalBattle: "決勝" };
@@ -5893,6 +5906,7 @@ button { font-family: inherit; }
 
   var data = (typeof window !== "undefined" && window.PART1_GAME_DATA) ? window.PART1_GAME_DATA : null;
   var engine = (typeof window !== "undefined" && window.PART1_ENGINE) ? window.PART1_ENGINE : null;
+  var RULES = (engine && engine.RULES) ? engine.RULES : null;
 
   var state = null;
   var savedState = null;
@@ -6440,15 +6454,15 @@ button { font-family: inherit; }
     clear(dom.statusPanel);
     var stats = state.stats || {};
     var rows = [
-      { key: "skill", label: "実力", value: stats.skill, max: 100, display: String(stats.skill) + " / 100" },
-      { key: "stamina", label: "体力", value: stats.stamina, max: 100, display: String(stats.stamina) + " / 100" },
+      { key: "skill", label: "実力", value: stats.skill, max: RULES.STAT_MAX, display: String(stats.skill) + " / " + RULES.STAT_MAX },
+      { key: "stamina", label: "体力", value: stats.stamina, max: RULES.STAT_MAX, display: String(stats.stamina) + " / " + RULES.STAT_MAX },
       { key: "funds", label: "資金", value: stats.funds, max: 12000, display: formatMoney(stats.funds) },
-      { key: "gearLv", label: "機体Lv", value: stats.gearLv, max: 5, display: "Lv " + stats.gearLv + " / 5" }
+      { key: "gearLv", label: "機体Lv", value: stats.gearLv, max: RULES.GEAR_MAX, display: "Lv " + stats.gearLv + " / " + RULES.GEAR_MAX }
     ];
     rows.forEach(function (r) {
       var card = make("div", "stat-card stat-" + r.key);
       card.setAttribute("data-stat", r.key);
-      if (r.key === "stamina" && Number(r.value) < 20) card.classList.add("is-low");
+      if (r.key === "stamina" && Number(r.value) < RULES.PRACTICE_LOW_STAMINA) card.classList.add("is-low");
 
       var top = make("div", "stat-top");
       top.appendChild(make("span", "stat-label", r.label));
@@ -6558,21 +6572,26 @@ button { font-family: inherit; }
 
     var stats = state.stats || {};
     var grid = make("div", "action-grid");
-    var practiceDelta = stats.stamina < 20 ? 3 : 9;
-    grid.appendChild(buildActionButton("practice", "練習", "実力 +" + practiceDelta + " ／ 体力 -12", false, ""));
-    grid.appendChild(buildActionButton("work", "バイト", "タイミング勝負で資金獲得 ／ 体力 -14", false, ""));
-    grid.appendChild(buildActionButton("rest", "休む", "体力 +30（最大100）", false, ""));
+    var practiceDelta =
+      stats.stamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+    grid.appendChild(buildActionButton(
+      "practice", "練習", "実力 +" + practiceDelta + " ／ 体力 -" + RULES.PRACTICE_STAMINA_COST, false, ""));
+    grid.appendChild(buildActionButton(
+      "work", "バイト", "タイミング勝負で資金獲得 ／ 体力 -" + RULES.WORK_STAMINA_COST, false, ""));
+    grid.appendChild(buildActionButton(
+      "rest", "休む", "体力 +" + RULES.REST_GAIN + "（最大" + RULES.STAT_MAX + "）", false, ""));
 
     var gearDisabled = false;
     var gearReason = "";
-    if (stats.gearLv >= GEAR_MAX_LEVEL) {
+    if (stats.gearLv >= RULES.GEAR_MAX) {
       gearDisabled = true;
-      gearReason = "機体Lvが最大（Lv" + GEAR_MAX_LEVEL + "）";
-    } else if (stats.funds < GEAR_COST) {
+      gearReason = "機体Lvが最大（Lv" + RULES.GEAR_MAX + "）";
+    } else if (stats.funds < RULES.GEAR_COST) {
       gearDisabled = true;
-      gearReason = "資金不足（あと " + formatMoney(GEAR_COST - stats.funds) + "）";
+      gearReason = "資金不足（あと " + formatMoney(RULES.GEAR_COST - stats.funds) + "）";
     }
-    grid.appendChild(buildActionButton("gear", "整備", "資金 -¥1,200 で機体Lv +1", gearDisabled, gearReason));
+    grid.appendChild(buildActionButton(
+      "gear", "整備", "資金 -" + formatMoney(RULES.GEAR_COST) + " で機体Lv +1", gearDisabled, gearReason));
     grid.appendChild(buildActionButton("talk", "交流", "行き先を選んで仲間と話す", false, ""));
 
     var talkBtn = grid.querySelector("#action-talk");
@@ -6701,10 +6720,10 @@ button { font-family: inherit; }
     clear(dom.endingStats);
     var stats = state.stats || {};
     var defs = [
-      { label: "実力", value: String(stats.skill) + " / 100" },
-      { label: "体力", value: String(stats.stamina) + " / 100" },
+      { label: "実力", value: String(stats.skill) + " / " + RULES.STAT_MAX },
+      { label: "体力", value: String(stats.stamina) + " / " + RULES.STAT_MAX },
       { label: "資金", value: formatMoney(stats.funds) },
-      { label: "機体Lv", value: "Lv " + stats.gearLv + " / 5" },
+      { label: "機体Lv", value: "Lv " + stats.gearLv + " / " + RULES.GEAR_MAX },
       { label: "到達", value: engine.dayLabel(data, state) }
     ];
     defs.forEach(function (d) {
@@ -7002,7 +7021,9 @@ button { font-family: inherit; }
       title: "バイト — タイミング勝負",
       desc: "ゲージが中央に近い瞬間に「ストップ」！ 精度が高いほど報酬が増えます。",
       roundText: "1回勝負",
-      status: "報酬: ¥700〜¥1,500 ／ 体力 -14"
+      status: "報酬: " + formatMoney(RULES.WORK_BASE) + "〜" +
+        formatMoney(RULES.WORK_BASE + RULES.WORK_PER_PRECISION * 100) +
+        " ／ 体力 -" + RULES.WORK_STAMINA_COST
     });
   }
 
@@ -7046,7 +7067,7 @@ button { font-family: inherit; }
     if (sess.mode === "work") {
       sess.done = true;
       dom.minigameStop.disabled = true;
-      var gain = WORK_BASE_PAY + Math.round(precision * WORK_PAY_PER_PRECISION);
+      var gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
       dom.minigameResult.textContent = "精度 " + precision + "（報酬 +" + formatMoney(gain) + "）";
       closeMinigame();
       handleAction({ type: "work", precision: precision });

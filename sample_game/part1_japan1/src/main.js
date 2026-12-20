@@ -6,10 +6,6 @@
   var MAX_TICKER_ITEMS = 12;
   var MINIGAME_PERIOD_MS = 1800;
   var MINIGAME_PHASE_OFFSET = 0.25;
-  var WORK_BASE_PAY = 700;
-  var WORK_PAY_PER_PRECISION = 8;
-  var GEAR_COST = 1200;
-  var GEAR_MAX_LEVEL = 5;
   var FINAL_ROUNDS = 3;
   var STAT_LABELS = { skill: "実力", stamina: "体力", funds: "資金", gearLv: "機体Lv" };
   var LOG_TYPE_LABELS = { story: "物語", action: "行動", fieldTalk: "会話", finalBattle: "決勝" };
@@ -29,6 +25,7 @@
 
   var data = (typeof window !== "undefined" && window.PART1_GAME_DATA) ? window.PART1_GAME_DATA : null;
   var engine = (typeof window !== "undefined" && window.PART1_ENGINE) ? window.PART1_ENGINE : null;
+  var RULES = (engine && engine.RULES) ? engine.RULES : null;
 
   var state = null;
   var savedState = null;
@@ -576,15 +573,15 @@
     clear(dom.statusPanel);
     var stats = state.stats || {};
     var rows = [
-      { key: "skill", label: "実力", value: stats.skill, max: 100, display: String(stats.skill) + " / 100" },
-      { key: "stamina", label: "体力", value: stats.stamina, max: 100, display: String(stats.stamina) + " / 100" },
+      { key: "skill", label: "実力", value: stats.skill, max: RULES.STAT_MAX, display: String(stats.skill) + " / " + RULES.STAT_MAX },
+      { key: "stamina", label: "体力", value: stats.stamina, max: RULES.STAT_MAX, display: String(stats.stamina) + " / " + RULES.STAT_MAX },
       { key: "funds", label: "資金", value: stats.funds, max: 12000, display: formatMoney(stats.funds) },
-      { key: "gearLv", label: "機体Lv", value: stats.gearLv, max: 5, display: "Lv " + stats.gearLv + " / 5" }
+      { key: "gearLv", label: "機体Lv", value: stats.gearLv, max: RULES.GEAR_MAX, display: "Lv " + stats.gearLv + " / " + RULES.GEAR_MAX }
     ];
     rows.forEach(function (r) {
       var card = make("div", "stat-card stat-" + r.key);
       card.setAttribute("data-stat", r.key);
-      if (r.key === "stamina" && Number(r.value) < 20) card.classList.add("is-low");
+      if (r.key === "stamina" && Number(r.value) < RULES.PRACTICE_LOW_STAMINA) card.classList.add("is-low");
 
       var top = make("div", "stat-top");
       top.appendChild(make("span", "stat-label", r.label));
@@ -694,21 +691,26 @@
 
     var stats = state.stats || {};
     var grid = make("div", "action-grid");
-    var practiceDelta = stats.stamina < 20 ? 3 : 9;
-    grid.appendChild(buildActionButton("practice", "練習", "実力 +" + practiceDelta + " ／ 体力 -12", false, ""));
-    grid.appendChild(buildActionButton("work", "バイト", "タイミング勝負で資金獲得 ／ 体力 -14", false, ""));
-    grid.appendChild(buildActionButton("rest", "休む", "体力 +30（最大100）", false, ""));
+    var practiceDelta =
+      stats.stamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+    grid.appendChild(buildActionButton(
+      "practice", "練習", "実力 +" + practiceDelta + " ／ 体力 -" + RULES.PRACTICE_STAMINA_COST, false, ""));
+    grid.appendChild(buildActionButton(
+      "work", "バイト", "タイミング勝負で資金獲得 ／ 体力 -" + RULES.WORK_STAMINA_COST, false, ""));
+    grid.appendChild(buildActionButton(
+      "rest", "休む", "体力 +" + RULES.REST_GAIN + "（最大" + RULES.STAT_MAX + "）", false, ""));
 
     var gearDisabled = false;
     var gearReason = "";
-    if (stats.gearLv >= GEAR_MAX_LEVEL) {
+    if (stats.gearLv >= RULES.GEAR_MAX) {
       gearDisabled = true;
-      gearReason = "機体Lvが最大（Lv" + GEAR_MAX_LEVEL + "）";
-    } else if (stats.funds < GEAR_COST) {
+      gearReason = "機体Lvが最大（Lv" + RULES.GEAR_MAX + "）";
+    } else if (stats.funds < RULES.GEAR_COST) {
       gearDisabled = true;
-      gearReason = "資金不足（あと " + formatMoney(GEAR_COST - stats.funds) + "）";
+      gearReason = "資金不足（あと " + formatMoney(RULES.GEAR_COST - stats.funds) + "）";
     }
-    grid.appendChild(buildActionButton("gear", "整備", "資金 -¥1,200 で機体Lv +1", gearDisabled, gearReason));
+    grid.appendChild(buildActionButton(
+      "gear", "整備", "資金 -" + formatMoney(RULES.GEAR_COST) + " で機体Lv +1", gearDisabled, gearReason));
     grid.appendChild(buildActionButton("talk", "交流", "行き先を選んで仲間と話す", false, ""));
 
     var talkBtn = grid.querySelector("#action-talk");
@@ -837,10 +839,10 @@
     clear(dom.endingStats);
     var stats = state.stats || {};
     var defs = [
-      { label: "実力", value: String(stats.skill) + " / 100" },
-      { label: "体力", value: String(stats.stamina) + " / 100" },
+      { label: "実力", value: String(stats.skill) + " / " + RULES.STAT_MAX },
+      { label: "体力", value: String(stats.stamina) + " / " + RULES.STAT_MAX },
       { label: "資金", value: formatMoney(stats.funds) },
-      { label: "機体Lv", value: "Lv " + stats.gearLv + " / 5" },
+      { label: "機体Lv", value: "Lv " + stats.gearLv + " / " + RULES.GEAR_MAX },
       { label: "到達", value: engine.dayLabel(data, state) }
     ];
     defs.forEach(function (d) {
@@ -1138,7 +1140,9 @@
       title: "バイト — タイミング勝負",
       desc: "ゲージが中央に近い瞬間に「ストップ」！ 精度が高いほど報酬が増えます。",
       roundText: "1回勝負",
-      status: "報酬: ¥700〜¥1,500 ／ 体力 -14"
+      status: "報酬: " + formatMoney(RULES.WORK_BASE) + "〜" +
+        formatMoney(RULES.WORK_BASE + RULES.WORK_PER_PRECISION * 100) +
+        " ／ 体力 -" + RULES.WORK_STAMINA_COST
     });
   }
 
@@ -1182,7 +1186,7 @@
     if (sess.mode === "work") {
       sess.done = true;
       dom.minigameStop.disabled = true;
-      var gain = WORK_BASE_PAY + Math.round(precision * WORK_PAY_PER_PRECISION);
+      var gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
       dom.minigameResult.textContent = "精度 " + precision + "（報酬 +" + formatMoney(gain) + "）";
       closeMinigame();
       handleAction({ type: "work", precision: precision });

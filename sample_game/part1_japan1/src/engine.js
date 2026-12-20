@@ -6,12 +6,25 @@
   "use strict";
 
   const STATE_VERSION = 1;
-  const MAX_LAST_EFFECTS = 20;
-  const MAX_LOG_ENTRIES = 50;
-  const FRESH_TICK_WINDOW = 4;
+  const RULES = Object.freeze({
+    STAT_MAX: 100,
+    PRACTICE_GAIN: 9,
+    PRACTICE_GAIN_LOW: 3,
+    PRACTICE_LOW_STAMINA: 20,
+    PRACTICE_STAMINA_COST: 12,
+    REST_GAIN: 30,
+    GEAR_COST: 1200,
+    GEAR_MAX: 5,
+    WORK_BASE: 700,
+    WORK_PER_PRECISION: 8,
+    WORK_STAMINA_COST: 14,
+    FINAL_THRESHOLD: 60,
+    FRESH_WINDOW: 4,
+    LOG_MAX: 50,
+    LAST_EFFECTS_MAX: 20,
+  });
   const FINAL_BATTLE_MIN_TICK = 18;
   const FINAL_BATTLE_TICK = 20;
-  const FINAL_BATTLE_THRESHOLD = 60;
   const FINAL_START_FLAG = "決勝戦開始";
   const FINAL_WIN_FLAG = "決勝勝利";
   const KIND_ORDER = { ending: 0, special: 1, fixed: 2 };
@@ -199,14 +212,16 @@
     }
     const merged = current.concat(copies);
     state.lastEffects =
-      merged.length > MAX_LAST_EFFECTS ? merged.slice(merged.length - MAX_LAST_EFFECTS) : merged;
+      merged.length > RULES.LAST_EFFECTS_MAX
+        ? merged.slice(merged.length - RULES.LAST_EFFECTS_MAX)
+        : merged;
   }
 
   function pushLog(state, tick, type, text) {
     const current = Array.isArray(state.log) ? state.log : [];
     current.push({ tick: tick, type: type, text: text });
     state.log =
-      current.length > MAX_LOG_ENTRIES ? current.slice(current.length - MAX_LOG_ENTRIES) : current;
+      current.length > RULES.LOG_MAX ? current.slice(current.length - RULES.LOG_MAX) : current;
   }
 
   /**
@@ -770,7 +785,7 @@
     for (const cand of candidates) {
       const sceneKey = cand.pairKey + "|" + cand.scene.id;
       const last = isObj(state.sceneLastUsed) ? state.sceneLastUsed[sceneKey] : undefined;
-      if (typeof last !== "number" || tick - last >= FRESH_TICK_WINDOW) fresh.push(cand);
+      if (typeof last !== "number" || tick - last >= RULES.FRESH_WINDOW) fresh.push(cand);
     }
     const pool = (fresh.length > 0 ? fresh : candidates).slice();
     pool.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
@@ -892,7 +907,7 @@
       return actionError(state, "未知の action.type です: " + String(type));
     }
     const stats = isObj(state.stats) ? state.stats : {};
-    if (type === "gear" && !(stats.funds >= 1200 && stats.gearLv < 5)) {
+    if (type === "gear" && !(stats.funds >= RULES.GEAR_COST && stats.gearLv < RULES.GEAR_MAX)) {
       return actionError(state, "資金が不足しているか、機体Lvが上限のため整備できません");
     }
     if (type === "work") {
@@ -924,9 +939,10 @@
     if (type === "practice") {
       const oldSkill = next.stats.skill;
       const oldStamina = next.stats.stamina;
-      const gain = oldStamina < 20 ? 3 : 9;
-      const newSkill = Math.min(100, oldSkill + gain);
-      const newStamina = Math.max(0, oldStamina - 12);
+      const gain =
+        oldStamina < RULES.PRACTICE_LOW_STAMINA ? RULES.PRACTICE_GAIN_LOW : RULES.PRACTICE_GAIN;
+      const newSkill = Math.min(RULES.STAT_MAX, oldSkill + gain);
+      const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
       next.stats.skill = newSkill;
       next.stats.stamina = newStamina;
       const statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
@@ -953,7 +969,7 @@
 
     if (type === "rest") {
       const oldStamina = next.stats.stamina;
-      const newStamina = Math.min(100, oldStamina + 30);
+      const newStamina = Math.min(RULES.STAT_MAX, oldStamina + RULES.REST_GAIN);
       next.stats.stamina = newStamina;
       const statChanges = { stamina: newStamina - oldStamina };
       const text = "休んだ。体力 " + formatDelta(statChanges.stamina) + "。";
@@ -975,13 +991,13 @@
     if (type === "gear") {
       const oldFunds = next.stats.funds;
       const oldGear = next.stats.gearLv;
-      next.stats.funds = oldFunds - 1200;
+      next.stats.funds = oldFunds - RULES.GEAR_COST;
       next.stats.gearLv = oldGear + 1;
       const statChanges = {
         funds: next.stats.funds - oldFunds,
         gearLv: next.stats.gearLv - oldGear
       };
-      const text = "機体を整備した。資金 -1200、機体Lv +1。";
+      const text = "機体を整備した。資金 -" + RULES.GEAR_COST + "、機体Lv +1。";
       const event = {
         type: "action",
         actionType: "gear",
@@ -1000,9 +1016,9 @@
     if (type === "work") {
       const precision = action.precision;
       const oldStamina = next.stats.stamina;
-      const gain = 700 + Math.round(precision * 8);
+      const gain = RULES.WORK_BASE + Math.round(precision * RULES.WORK_PER_PRECISION);
       next.stats.funds = next.stats.funds + gain;
-      const newStamina = Math.max(0, oldStamina - 14);
+      const newStamina = Math.max(0, oldStamina - RULES.WORK_STAMINA_COST);
       next.stats.stamina = newStamina;
       const statChanges = { funds: gain, stamina: newStamina - oldStamina };
       const text =
@@ -1149,7 +1165,7 @@
         avgBond * 0.2 +
         (stamina >= 20 ? 5 : -5)
     );
-    const threshold = FINAL_BATTLE_THRESHOLD;
+    const threshold = RULES.FINAL_THRESHOLD;
     return {
       power: power,
       threshold: threshold,
@@ -1402,10 +1418,10 @@
     for (const key of ["skill", "stamina", "funds", "gearLv"]) {
       if (!hasOwn(stats, key)) return null;
     }
-    if (!(isInt(stats.skill) && stats.skill >= 0 && stats.skill <= 100)) return null;
-    if (!(isInt(stats.stamina) && stats.stamina >= 0 && stats.stamina <= 100)) return null;
+    if (!(isInt(stats.skill) && stats.skill >= 0 && stats.skill <= RULES.STAT_MAX)) return null;
+    if (!(isInt(stats.stamina) && stats.stamina >= 0 && stats.stamina <= RULES.STAT_MAX)) return null;
     if (!(isInt(stats.funds) && stats.funds >= 0)) return null;
-    if (!(isInt(stats.gearLv) && stats.gearLv >= 0 && stats.gearLv <= 5)) return null;
+    if (!(isInt(stats.gearLv) && stats.gearLv >= 0 && stats.gearLv <= RULES.GEAR_MAX)) return null;
 
     if (typeof rawState.finalDone !== "boolean") return null;
 
@@ -1471,6 +1487,7 @@
   }
 
   return {
+    RULES: RULES,
     createNewGame: createNewGame,
     slotLabel: slotLabel,
     dayLabel: dayLabel,
