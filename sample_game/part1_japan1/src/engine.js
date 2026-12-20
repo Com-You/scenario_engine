@@ -5,7 +5,15 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const STATE_VERSION = 1;
+  const STATE_VERSION = 2;
+  const TICK_LIMIT = 24;
+  const CHAPTER_SIZE = 8;
+  const YUKI_DECISION_TICK = 15;
+  const FINAL_START_FLAG = "決勝戦開始";
+  const FINAL_WIN_FLAG = "決勝勝利";
+  const ROMANCE_CARD_MIN = 60;
+  const FINAL_CARD_BONUS = 20;
+
   const RULES = Object.freeze({
     STAT_MAX: 100,
     PRACTICE_GAIN: 9,
@@ -18,30 +26,125 @@
     WORK_BASE: 700,
     WORK_PER_PRECISION: 8,
     WORK_STAMINA_COST: 14,
-    FINAL_THRESHOLD: 60,
     FRESH_WINDOW: 4,
     LOG_MAX: 50,
     LAST_EFFECTS_MAX: 20,
+    SUPPORT_MIN: 55,
+    MATCH_THRESHOLDS: Object.freeze({ region: 40, semi: 55, final: 60 }),
+    MATCH_ROUNDS: Object.freeze({ region: 1, semi: 2, final: 3 }),
+    SUPPORT_POWER_BONUS: 6,
+    FINAL_WORDS_BONUS: 3,
+    RANK_S_GAP: 15,
+    RANK_A_GAP: 5,
+    CHAPTER_COUNT: 3
   });
-  const FINAL_BATTLE_MIN_TICK = 18;
-  const FINAL_BATTLE_TICK = 20;
-  const FINAL_START_FLAG = "決勝戦開始";
-  const FINAL_WIN_FLAG = "決勝勝利";
-  const KIND_ORDER = { ending: 0, special: 1, fixed: 2 };
-  const NPC_LOCATION_POOLS = {
-    minato: ["部室", "アリーナ控室", "部室", "屋上"],
-    sena: ["部室", "商店街", "アリーナ控室", "部室"],
-    akagi: ["ゲーセン", "アリーナ控室", "屋上", "ゲーセン"],
-    kurogane_jr: ["ゲーセン", "屋上", "アリーナ控室", "ゲーセン"]
-  };
-  const ACTION_TITLES = {
+
+  const KIND_ORDER = Object.freeze({ ending: 0, special: 1, fixed: 2 });
+  const MATCH_SCHEDULE = Object.freeze([
+    Object.freeze({ tick: 6, kind: "region" }),
+    Object.freeze({ tick: 10, kind: "semi" }),
+    Object.freeze({ tick: 18, kind: "final" })
+  ]);
+  const CHAPTERS = Object.freeze([
+    Object.freeze({ title: "拾われた新人", goals: Object.freeze({ talk: 1, practice: 1 }) }),
+    Object.freeze({ title: "壁と仲間", goals: Object.freeze({ talk: 2, gear: 1 }) }),
+    Object.freeze({ title: "日本一", goals: Object.freeze({}) })
+  ]);
+  const NPC_LOCATION_POOLS = Object.freeze({
+    minato: Object.freeze(["部室", "アリーナ控室", "部室", "屋上"]),
+    sena: Object.freeze(["部室", "商店街", "アリーナ控室", "部室"]),
+    akagi: Object.freeze(["ゲーセン", "アリーナ控室", "屋上", "ゲーセン"]),
+    kurogane_jr: Object.freeze(["ゲーセン", "屋上", "アリーナ控室", "ゲーセン"])
+  });
+  const ACTION_TITLES = Object.freeze({
     practice: "練習",
-    rest: "休憩",
-    gear: "機体整備",
+    rest: "休む",
+    gear: "整備",
     work: "バイト",
-    talk: "交流"
-  };
+    talk: "交流",
+    final: "決勝"
+  });
   const C_TOKEN_PATTERN = /\{c(?:_first|_honorific|_catch)?\}/;
+  const CARD_ID_SET = Object.freeze({
+    epi_minato: true,
+    epi_sena: true,
+    epi_sena_romance: true,
+    epi_akagi: true,
+    epi_kurogane: true,
+    epi_none: true
+  });
+  const DECISION_OPTIONS = Object.freeze({
+    semi: Object.freeze(["cheer", "provoke", "silent"]),
+    yuki: Object.freeze(["honest", "dodge"]),
+    final: Object.freeze(["minato", "yuki", "akagi", "kurogane"])
+  });
+  const FINAL_CHOICE_TO_CHAR = Object.freeze({
+    minato: "minato",
+    yuki: "sena",
+    akagi: "akagi",
+    kurogane: "kurogane_jr"
+  });
+  const SUPPORT_DEFS = Object.freeze([
+    Object.freeze({
+      id: "minato_command",
+      charId: "minato",
+      axis: "trust",
+      label: "采配",
+      detail: "各ラウンドのスコアを50未満から50へ底上げ"
+    }),
+    Object.freeze({
+      id: "sena_heal",
+      charId: "sena",
+      axis: "affinity",
+      label: "手当て",
+      detail: "最低スコアを平均値で置換"
+    }),
+    Object.freeze({
+      id: "akagi_spirit",
+      charId: "akagi",
+      axis: "affinity",
+      label: "気合",
+      detail: "決勝の power を底上げ"
+    }),
+    Object.freeze({
+      id: "kurogane_analyze",
+      charId: "kurogane_jr",
+      axis: "trust",
+      label: "解析",
+      detail: "ゲージ速度 -10%"
+    })
+  ]);
+  const SUPPORT_ID_SET = Object.freeze({
+    minato_command: true,
+    sena_heal: true,
+    akagi_spirit: true,
+    kurogane_analyze: true
+  });
+  const STATE_KEYS = Object.freeze([
+    "version",
+    "seed",
+    "tick",
+    "playerId",
+    "chapter",
+    "phase",
+    "locations",
+    "feelings",
+    "pairFlags",
+    "pairHistory",
+    "sceneLastUsed",
+    "story",
+    "stats",
+    "match",
+    "bracket",
+    "decisions",
+    "chapterGoals",
+    "matchCount",
+    "forceStory",
+    "supportUsed",
+    "lastEffects",
+    "log",
+    "ending"
+  ]);
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -225,14 +328,15 @@
   }
 
   /**
-   * ニューゲームの初期状態を生成する。
+   * ニューゲームの初期状態（version 2）を生成する。
    *
    * @param {object} data PART1_GAME_DATA 形式のゲームデータ。
+   * @param {object} [content] PART1_GAME_CONTENT 形式のコンテンツ（初期化では未使用）。
    * @param {number} [seed=1] 決定性用シード。
-   * @returns {object} 初期 state（version 1）。
+   * @returns {object} 初期 state。
    */
-  function createNewGame(data, seed = 1) {
-    const initialSeed = seed === undefined ? 1 : seed;
+  function createNewGame(data, content, seed = 1) {
+    const initialSeed = isFiniteNumber(seed) ? seed : 1;
     const chars = data && Array.isArray(data.characters) ? data.characters : [];
     let player = null;
     for (const c of chars) {
@@ -261,6 +365,8 @@
       seed: initialSeed,
       tick: 0,
       playerId: playerId,
+      chapter: 0,
+      phase: "action",
       locations: {},
       feelings: {},
       pairFlags: {},
@@ -268,9 +374,16 @@
       sceneLastUsed: {},
       story: { flags: initialFlags, used: [], lastFired: {}, finished: false },
       stats: { skill: 20, stamina: 80, funds: 2000, gearLv: 0 },
-      finalDone: false,
+      match: null,
+      bracket: { region: "pending", semi: "pending", final: "pending" },
+      decisions: { semi: null, yuki: null, final: null },
+      chapterGoals: { talk: 0, practice: 0, gear: 0 },
+      matchCount: 0,
+      forceStory: false,
+      supportUsed: [],
       lastEffects: [],
-      log: []
+      log: [],
+      ending: null
     };
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string") continue;
@@ -364,20 +477,6 @@
   }
 
   /**
-   * 決勝戦を実行できる状態かを返す。
-   *
-   * @param {object} state ゲーム状態。
-   * @returns {boolean} 決勝戦実行可能なら true。
-   */
-  function needsFinalBattle(state) {
-    if (!state || !state.story) return false;
-    if (state.story.finished || state.finalDone) return false;
-    if (!(state.tick >= FINAL_BATTLE_MIN_TICK)) return false;
-    const flags = Array.isArray(state.story.flags) ? state.story.flags : [];
-    return flags.indexOf(FINAL_START_FLAG) !== -1;
-  }
-
-  /**
    * 状態を JSON 文字列へシリアライズする。
    *
    * @param {object} state ゲーム状態。
@@ -385,6 +484,284 @@
    */
   function serializeState(state) {
     return JSON.stringify(state);
+  }
+
+  function isBoundedStringArray(value, maxLength, maxItemLength) {
+    if (!Array.isArray(value) || value.length > maxLength) return false;
+    for (const item of value) {
+      if (typeof item !== "string" || item.length === 0 || item.length > maxItemLength) return false;
+    }
+    return true;
+  }
+
+  function validatePairKey(key, charSet) {
+    const parts = key.split("|");
+    if (parts.length !== 2) return null;
+    if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
+    if (parts[0] === parts[1]) return null;
+    return parts;
+  }
+
+  function validateMatchShape(raw) {
+    if (!isObj(raw)) return false;
+    const keys = Object.keys(raw);
+    const expected = ["kind", "strategy", "rounds", "round", "scores", "support", "rank", "power", "won"];
+    if (keys.length !== expected.length) return false;
+    for (const key of expected) {
+      if (!hasOwn(raw, key)) return false;
+    }
+    if (["region", "semi", "final"].indexOf(raw.kind) === -1) return false;
+    if (raw.strategy !== null && ["attack", "guard", "bond"].indexOf(raw.strategy) === -1) {
+      return false;
+    }
+    if (!isInt(raw.rounds) || raw.rounds !== RULES.MATCH_ROUNDS[raw.kind]) return false;
+    if (!isInt(raw.round) || raw.round < 0 || raw.round > raw.rounds) return false;
+    if (!Array.isArray(raw.scores) || raw.scores.length > raw.rounds) return false;
+    for (const score of raw.scores) {
+      if (!isInt(score) || score < 0 || score > 100) return false;
+    }
+    if (!Array.isArray(raw.support) || raw.support.length > 4) return false;
+    for (const id of raw.support) {
+      if (typeof id !== "string" || SUPPORT_ID_SET[id] !== true) return false;
+    }
+    if (raw.rank !== null && ["S", "A", "B"].indexOf(raw.rank) === -1) return false;
+    if (raw.power !== null && !isFiniteNumber(raw.power)) return false;
+    if (raw.won !== null && typeof raw.won !== "boolean") return false;
+    return true;
+  }
+
+  function validateEndingShape(raw) {
+    if (!isObj(raw)) return false;
+    const expected = ["clear", "outcomeTitle", "relationTitle", "cardId", "beatId"];
+    const keys = Object.keys(raw);
+    if (keys.length !== expected.length) return false;
+    for (const key of expected) {
+      if (!hasOwn(raw, key)) return false;
+    }
+    if (typeof raw.clear !== "boolean") return false;
+    if (typeof raw.outcomeTitle !== "string") return false;
+    if (typeof raw.relationTitle !== "string") return false;
+    if (typeof raw.cardId !== "string" || CARD_ID_SET[raw.cardId] !== true) return false;
+    if (raw.beatId !== null && typeof raw.beatId !== "string") return false;
+    return true;
+  }
+
+  function validateStateV2(data, raw) {
+    if (!isObj(raw)) return null;
+    if (raw.version !== STATE_VERSION) return null;
+    const keys = Object.keys(raw);
+    if (keys.length !== STATE_KEYS.length) return null;
+    for (const key of STATE_KEYS) {
+      if (!hasOwn(raw, key)) return null;
+    }
+
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    const charSet = {};
+    const charOrder = [];
+    let dataPlayerId = null;
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      charSet[c.id] = true;
+      charOrder.push(c.id);
+      if (c.isPlayer && dataPlayerId === null) dataPlayerId = c.id;
+    }
+    const placeSet = {};
+    const places = data && Array.isArray(data.places) ? data.places : [];
+    for (const p of places) {
+      if (typeof p === "string") placeSet[p] = true;
+    }
+    const axisSet = axisKeySet(data);
+
+    if (!isFiniteNumber(raw.seed)) return null;
+    if (!isInt(raw.tick) || raw.tick < 0 || raw.tick > TICK_LIMIT) return null;
+    if (typeof raw.playerId !== "string" || charSet[raw.playerId] !== true) return null;
+    if (dataPlayerId !== null && raw.playerId !== dataPlayerId) return null;
+    if (!isInt(raw.chapter) || raw.chapter < 0 || raw.chapter > RULES.CHAPTER_COUNT) {
+      return null;
+    }
+    if (typeof raw.phase !== "string" || raw.phase.length > 50) return null;
+
+    if (!isObj(raw.locations)) return null;
+    if (Object.keys(raw.locations).length !== charOrder.length) return null;
+    for (const id of charOrder) {
+      if (!hasOwn(raw.locations, id)) return null;
+      if (typeof raw.locations[id] !== "string" || placeSet[raw.locations[id]] !== true) {
+        return null;
+      }
+    }
+
+    if (!isObj(raw.feelings)) return null;
+    for (const key of Object.keys(raw.feelings)) {
+      const parts = key.split("|");
+      if (parts.length !== 3) return null;
+      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
+      if (parts[0] === parts[1]) return null;
+      if (axisSet[parts[2]] !== true) return null;
+      const value = raw.feelings[key];
+      if (!isInt(value) || value < 0 || value > 100) return null;
+    }
+
+    if (!isObj(raw.pairFlags)) return null;
+    for (const key of Object.keys(raw.pairFlags)) {
+      if (!validatePairKey(key, charSet)) return null;
+      const list = raw.pairFlags[key];
+      if (!Array.isArray(list) || list.length > 100) return null;
+      for (const flag of list) {
+        if (typeof flag !== "string" || flag.length === 0 || flag.length > 200) return null;
+      }
+    }
+
+    if (!isObj(raw.pairHistory)) return null;
+    for (const key of Object.keys(raw.pairHistory)) {
+      if (!validatePairKey(key, charSet)) return null;
+      const entries = raw.pairHistory[key];
+      if (!Array.isArray(entries) || entries.length > 500) return null;
+      for (const entry of entries) {
+        if (!isObj(entry)) return null;
+        if (!isInt(entry.tick) || entry.tick < 0) return null;
+        if (typeof entry.place !== "string" || placeSet[entry.place] !== true) return null;
+        if (typeof entry.summary !== "string" || entry.summary.length > 500) return null;
+      }
+    }
+
+    if (!isObj(raw.sceneLastUsed)) return null;
+    for (const key of Object.keys(raw.sceneLastUsed)) {
+      const parts = key.split("|");
+      if (parts.length !== 3) return null;
+      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
+      if (parts[0] === parts[1]) return null;
+      if (typeof parts[2] !== "string" || parts[2].length === 0 || parts[2].length > 200) return null;
+      const value = raw.sceneLastUsed[key];
+      if (!isInt(value) || value < 0) return null;
+    }
+
+    const story = raw.story;
+    if (!isObj(story)) return null;
+    for (const key of ["flags", "used", "lastFired", "finished"]) {
+      if (!hasOwn(story, key)) return null;
+    }
+    if (!isBoundedStringArray(story.flags, 500, 200)) return null;
+    if (!isBoundedStringArray(story.used, 500, 200)) return null;
+    if (!isObj(story.lastFired)) return null;
+    for (const key of Object.keys(story.lastFired)) {
+      if (key.length === 0 || key.length > 200) return null;
+      const value = story.lastFired[key];
+      if (!isInt(value) || value < 0) return null;
+    }
+    if (typeof story.finished !== "boolean") return null;
+
+    const stats = raw.stats;
+    if (!isObj(stats)) return null;
+    for (const key of ["skill", "stamina", "funds", "gearLv"]) {
+      if (!hasOwn(stats, key)) return null;
+    }
+    if (!isInt(stats.skill) || stats.skill < 0 || stats.skill > RULES.STAT_MAX) return null;
+    if (!isInt(stats.stamina) || stats.stamina < 0 || stats.stamina > RULES.STAT_MAX) return null;
+    if (!isInt(stats.funds) || stats.funds < 0) return null;
+    if (!isInt(stats.gearLv) || stats.gearLv < 0 || stats.gearLv > RULES.GEAR_MAX) return null;
+
+    if (raw.match !== null && !validateMatchShape(raw.match)) return null;
+
+    if (!isObj(raw.bracket)) return null;
+    for (const key of ["region", "semi", "final"]) {
+      if (["pending", "won", "lost"].indexOf(raw.bracket[key]) === -1) return null;
+    }
+
+    if (!isObj(raw.decisions)) return null;
+    for (const key of Object.keys(DECISION_OPTIONS)) {
+      const value = raw.decisions[key];
+      if (value !== null && DECISION_OPTIONS[key].indexOf(value) === -1) return null;
+    }
+
+    if (!isObj(raw.chapterGoals)) return null;
+    for (const key of ["talk", "practice", "gear"]) {
+      const value = raw.chapterGoals[key];
+      if (!isInt(value) || value < 0 || value > 1000) return null;
+    }
+
+    if (!isInt(raw.matchCount) || raw.matchCount < 0 || raw.matchCount > 1000) return null;
+    if (typeof raw.forceStory !== "boolean") return null;
+
+    if (!Array.isArray(raw.supportUsed) || raw.supportUsed.length > 12) return null;
+    for (const id of raw.supportUsed) {
+      if (typeof id !== "string" || SUPPORT_ID_SET[id] !== true) return null;
+    }
+
+    if (!Array.isArray(raw.lastEffects) || raw.lastEffects.length > RULES.LAST_EFFECTS_MAX) {
+      return null;
+    }
+    for (const rec of raw.lastEffects) {
+      if (!isObj(rec)) return null;
+      if (typeof rec.from !== "string" || charSet[rec.from] !== true) return null;
+      if (typeof rec.to !== "string" || charSet[rec.to] !== true) return null;
+      if (typeof rec.axis !== "string" || axisSet[rec.axis] !== true) return null;
+      if (!isFiniteNumber(rec.delta)) return null;
+      if (!isFiniteNumber(rec.before) || rec.before < 0 || rec.before > 100) return null;
+      if (!isFiniteNumber(rec.after) || rec.after < 0 || rec.after > 100) return null;
+    }
+
+    if (!Array.isArray(raw.log) || raw.log.length > RULES.LOG_MAX) return null;
+    for (const entry of raw.log) {
+      if (!isObj(entry)) return null;
+      if (!isInt(entry.tick) || entry.tick < 0) return null;
+      if (typeof entry.type !== "string" || entry.type.length > 50) return null;
+      if (typeof entry.text !== "string" || entry.text.length > 2000) return null;
+    }
+
+    if (raw.ending !== null && !validateEndingShape(raw.ending)) return null;
+
+    try {
+      return clone(raw);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /**
+   * シリアライズ済みの状態（JSON 文字列またはオブジェクト）を検証して復元する。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {string|object} raw JSON 文字列または state オブジェクト。
+   * @returns {{ok: boolean, state?: object}} 検証成功時は deep clone の state を返す。
+   */
+  function deserializeState(data, raw) {
+    try {
+      let parsed;
+      if (typeof raw === "string") {
+        try {
+          parsed = JSON.parse(raw);
+        } catch (err) {
+          return { ok: false };
+        }
+      } else if (isObj(raw)) {
+        try {
+          parsed = JSON.parse(JSON.stringify(raw));
+        } catch (err) {
+          return { ok: false };
+        }
+      } else {
+        return { ok: false };
+      }
+      const state = validateStateV2(data, parsed);
+      if (!state) return { ok: false };
+      return { ok: true, state: state };
+    } catch (err) {
+      return { ok: false };
+    }
+  }
+
+  function hasFlag(state, flag) {
+    const flags = state && state.story && Array.isArray(state.story.flags) ? state.story.flags : [];
+    return flags.indexOf(flag) !== -1;
+  }
+
+  function ensureFlag(state, flag) {
+    if (!isObj(state.story)) {
+      state.story = { flags: [], used: [], lastFired: {}, finished: false };
+    }
+    const flags = Array.isArray(state.story.flags) ? state.story.flags.slice() : [];
+    if (flags.indexOf(flag) === -1) flags.push(flag);
+    state.story.flags = flags;
   }
 
   function resolveParticipantToken(token, participants) {
@@ -542,9 +919,10 @@
    *
    * @param {object} data ゲームデータ。
    * @param {object} state 現在のゲーム状態（変更しない）。
+   * @param {object} [content] ゲームコンテンツ（エンディング称号の導出に使う）。
    * @returns {{state: object, event: (object|null)}} 新しい状態と発火イベント。
    */
-  function pumpStory(data, state) {
+  function pumpStory(data, state, content) {
     const next = clone(state);
     if (!isObj(next.story)) {
       next.story = { flags: [], used: [], lastFired: {}, finished: false };
@@ -605,6 +983,9 @@
     pushLastEffects(next, applied);
     next.tick = fireTick + 1;
     pushLog(next, fireTick, "story", title + ": " + beat.id);
+    if (beat.kind === "ending") {
+      next.ending = buildEnding(data, content, next, beat.id);
+    }
 
     const event = {
       type: "story",
@@ -619,6 +1000,718 @@
       flagsCleared: clears.slice()
     };
     return { state: next, event: event };
+  }
+
+  function chapterForTick(tick) {
+    return Math.min(RULES.CHAPTER_COUNT, Math.floor(tick / CHAPTER_SIZE) + 1);
+  }
+
+  /**
+   * 現在の章の情報を返す。
+   *
+   * @param {object} state ゲーム状態。
+   * @returns {{chapter: number, title: string, goals: object}} 章番号・章題・目標。
+   */
+  function chapterInfo(state) {
+    const chapter = state && isInt(state.chapter) ? state.chapter : 0;
+    const def = chapter >= 1 && chapter <= CHAPTERS.length ? CHAPTERS[chapter - 1] : null;
+    const goals = { talk: 0, practice: 0, gear: 0 };
+    if (def) {
+      for (const key of Object.keys(def.goals)) goals[key] = def.goals[key];
+    }
+    return { chapter: chapter, title: def ? def.title : "", goals: goals };
+  }
+
+  /**
+   * 現在の章の目標をすべて達成しているかを返す（目標なしの章は false）。
+   *
+   * @param {object} state ゲーム状態。
+   * @returns {boolean} 達成なら true。
+   */
+  function chapterGoalsMet(state) {
+    const chapter = state && isInt(state.chapter) ? state.chapter : 0;
+    if (chapter < 1 || chapter > CHAPTERS.length) return false;
+    const target = CHAPTERS[chapter - 1].goals;
+    const keys = Object.keys(target);
+    if (keys.length === 0) return false;
+    const current = state && isObj(state.chapterGoals) ? state.chapterGoals : {};
+    for (const key of keys) {
+      const have = isInt(current[key]) ? current[key] : 0;
+      if (have < target[key]) return false;
+    }
+    return true;
+  }
+
+  function placeBeatAvailable(data, state) {
+    if (!state || !state.story || state.story.finished) return false;
+    const beats = data && data.story && Array.isArray(data.story.beats) ? data.story.beats : [];
+    const used = Array.isArray(state.story.used) ? state.story.used : [];
+    const lastFired = isObj(state.story.lastFired) ? state.story.lastFired : {};
+    for (const beat of beats) {
+      if (!isObj(beat) || typeof beat.id !== "string") continue;
+      if (beat.once !== false && used.indexOf(beat.id) !== -1) continue;
+      const last = lastFired[beat.id];
+      const cooldown = typeof beat.cooldown === "number" ? beat.cooldown : 0;
+      if (typeof last === "number" && state.tick - last < cooldown) continue;
+      if (!isObj(beat.when) || !hasOwn(beat.when, "place_any_of")) continue;
+      if (evaluateStoryConditions(data, state, beat)) return true;
+    }
+    return false;
+  }
+
+  function dueMatch(state) {
+    if (!state || state.ending || state.match) return null;
+    const bracket = isObj(state.bracket) ? state.bracket : {};
+    for (const entry of MATCH_SCHEDULE) {
+      if (state.tick >= entry.tick && bracket[entry.kind] === "pending") return entry.kind;
+    }
+    return null;
+  }
+
+  /**
+   * 現在開始できる試合種別を返す（予定 tick 到達・未消化・決勝は開始条件を満たす場合のみ）。
+   *
+   * @param {object} state ゲーム状態。
+   * @returns {("region"|"semi"|"final"|null)} 試合種別。無ければ null。
+   */
+  function needsMatch(state) {
+    const kind = dueMatch(state);
+    if (!kind) return null;
+    if (kind === "final" && !hasFlag(state, FINAL_START_FLAG)) return null;
+    return kind;
+  }
+
+  function supportIdsFor(data, state, kind) {
+    const ids = [];
+    for (const def of SUPPORT_DEFS) {
+      if (def.id === "akagi_spirit" && kind !== "final") continue;
+      const value = getRelationship(state, state.playerId, def.charId, def.axis);
+      if (value >= RULES.SUPPORT_MIN) ids.push(def.id);
+    }
+    return ids;
+  }
+
+  function supportEntry(def, chars) {
+    let detail = def.detail;
+    if (def.id === "akagi_spirit") {
+      detail = "決勝の power +" + RULES.SUPPORT_POWER_BONUS;
+    }
+    return {
+      id: def.id,
+      name: characterName(chars, def.charId) + "の" + def.label,
+      detail: detail
+    };
+  }
+
+  function startMatchInternal(data, content, state, kind) {
+    const next = clone(state);
+    const support = supportIdsFor(data, next, kind);
+    next.match = {
+      kind: kind,
+      strategy: null,
+      rounds: RULES.MATCH_ROUNDS[kind],
+      round: 0,
+      scores: [],
+      support: support,
+      rank: null,
+      power: null,
+      won: null
+    };
+    const meta =
+      content && isObj(content.matches) && isObj(content.matches[kind])
+        ? content.matches[kind]
+        : null;
+    const event = {
+      type: "match",
+      stage: "start",
+      kind: kind,
+      title: meta && typeof meta.title === "string" ? meta.title : "",
+      supports: support.slice()
+    };
+    return { state: next, event: event };
+  }
+
+  /**
+   * 試合を開始する（作戦選択待ちの match start イベントを返す）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態。
+   * @param {string} kind "region" | "semi" | "final"。
+   * @returns {{state: object, ok: boolean, event: (object|null), error: (string|undefined)}} 開始結果。
+   */
+  function startMatch(data, content, state, kind) {
+    const expected = needsMatch(state);
+    if (!expected || expected !== kind) {
+      return {
+        state: clone(state),
+        ok: false,
+        event: null,
+        error: "試合を開始できない状況です: " + String(kind)
+      };
+    }
+    const result = startMatchInternal(data, content, state, kind);
+    return { state: result.state, ok: true, event: result.event };
+  }
+
+  /**
+   * 試合の作戦を選ぶ（試合開始後・ラウンド開始前のみ）。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string} strategy "attack" | "guard" | "bond"。
+   * @returns {{state: object, ok: boolean, error: (string|undefined)}} 選択結果。
+   */
+  function chooseStrategy(state, strategy) {
+    if (!state || !isObj(state.match)) {
+      return { state: clone(state), ok: false, error: "試合中ではありません" };
+    }
+    if (["attack", "guard", "bond"].indexOf(strategy) === -1) {
+      return { state: clone(state), ok: false, error: "未知の作戦です: " + String(strategy) };
+    }
+    if (state.match.strategy !== null) {
+      return { state: clone(state), ok: false, error: "作戦は選択済みです" };
+    }
+    const next = clone(state);
+    next.match.strategy = strategy;
+    return { state: next, ok: true };
+  }
+
+  /**
+   * ラウンドのタイミング精度を記録する。
+   *
+   * @param {object} data ゲームデータ（現状は未使用）。
+   * @param {object} state ゲーム状態。
+   * @param {number} precision タイミング精度（0〜100 の有限数）。
+   * @returns {{state: object, ok: boolean, roundEvent: (object|null), error: (string|undefined)}} ラウンド結果。
+   */
+  function submitTiming(data, state, precision) {
+    const base = clone(state);
+    if (!isObj(base.match)) {
+      return { state: base, ok: false, roundEvent: null, error: "試合中ではありません" };
+    }
+    if (base.match.strategy === null) {
+      return { state: base, ok: false, roundEvent: null, error: "作戦が未選択です" };
+    }
+    if (base.match.round >= base.match.rounds) {
+      return { state: base, ok: false, roundEvent: null, error: "全ラウンド終了済みです" };
+    }
+    if (!isFiniteNumber(precision) || precision < 0 || precision > 100) {
+      return {
+        state: base,
+        ok: false,
+        roundEvent: null,
+        error: "precision は 0〜100 の有限数で指定してください"
+      };
+    }
+    const score = Math.round(precision);
+    base.match.scores.push(score);
+    base.match.round += 1;
+    const roundEvent = {
+      type: "match",
+      stage: "round",
+      kind: base.match.kind,
+      strategy: base.match.strategy,
+      round: base.match.round,
+      score: score,
+      scores: base.match.scores.slice()
+    };
+    return { state: base, ok: true, roundEvent: roundEvent };
+  }
+
+  function matchLabel(kind) {
+    if (kind === "region") return "地区予選";
+    if (kind === "semi") return "準決勝";
+    if (kind === "final") return "決勝";
+    return "試合";
+  }
+
+  /**
+   * 試合を集計して結果を状態へ反映する（power・rank・bracket・サポート・決勝フラグ）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態（全ラウンド記録済み・変更しない）。
+   * @returns {{state: object, event: (object|null), result: (object|null)}} 更新後状態・結果イベント・内訳。
+   */
+  function finishMatch(data, content, state) {
+    const base = clone(state);
+    const m = base.match;
+    if (!isObj(m)) return { state: base, event: null, result: null };
+    if (!m.strategy || !Array.isArray(m.scores) || m.scores.length !== m.rounds) {
+      return { state: base, event: null, result: null };
+    }
+    const kind = m.kind;
+    const chars = characterMap(data);
+    let scores = m.scores.slice();
+    const supportIds = Array.isArray(m.support) ? m.support.slice() : [];
+    if (supportIds.indexOf("minato_command") !== -1) {
+      scores = scores.map((value) => Math.max(value, 50));
+    }
+    if (supportIds.indexOf("sena_heal") !== -1) {
+      let minIndex = 0;
+      for (let i = 1; i < scores.length; i += 1) {
+        if (scores[i] < scores[minIndex]) minIndex = i;
+      }
+      let sum = 0;
+      for (const value of scores) sum += value;
+      scores[minIndex] = Math.round(sum / scores.length);
+    }
+    let timingSum = 0;
+    for (const value of scores) timingSum += value;
+    const avgTiming = scores.length > 0 ? timingSum / scores.length : 0;
+
+    const charsList = data && Array.isArray(data.characters) ? data.characters : [];
+    let bondSum = 0;
+    let bondCount = 0;
+    for (const c of charsList) {
+      if (!isObj(c) || typeof c.id !== "string" || c.id === base.playerId) continue;
+      bondSum +=
+        (getRelationship(base, base.playerId, c.id, "affinity") +
+          getRelationship(base, base.playerId, c.id, "trust")) /
+        2;
+      bondCount += 1;
+    }
+    const avgBond = bondCount > 0 ? bondSum / bondCount : 0;
+
+    const stats = isObj(base.stats) ? base.stats : {};
+    const skill = isFiniteNumber(stats.skill) ? stats.skill : 0;
+    const stamina = isFiniteNumber(stats.stamina) ? stats.stamina : 0;
+    const gearLv = isFiniteNumber(stats.gearLv) ? stats.gearLv : 0;
+    const strategyMod = m.strategy === "attack" ? 3 : m.strategy === "guard" ? -5 : 0;
+    const bondTerm = avgBond * 0.2 * (m.strategy === "bond" ? 1.5 : 1);
+    let power = Math.round(
+      skill * 0.5 +
+        avgTiming * 0.3 +
+        gearLv * 4 +
+        bondTerm +
+        (stamina >= 20 ? 5 : -5) +
+        strategyMod
+    );
+    if (kind === "final" && supportIds.indexOf("akagi_spirit") !== -1) {
+      power += RULES.SUPPORT_POWER_BONUS;
+    }
+    if (kind === "final" && isObj(base.decisions) && base.decisions.final !== null) {
+      power += RULES.FINAL_WORDS_BONUS;
+    }
+
+    const threshold = RULES.MATCH_THRESHOLDS[kind];
+    const won = power >= threshold;
+    let rank = null;
+    if (kind !== "region") {
+      if (power - threshold >= RULES.RANK_S_GAP) rank = "S";
+      else if (power - threshold >= RULES.RANK_A_GAP) rank = "A";
+      else rank = "B";
+    }
+
+    const supports = [];
+    for (const def of SUPPORT_DEFS) {
+      if (supportIds.indexOf(def.id) === -1) continue;
+      if (def.id === "akagi_spirit" && kind !== "final") continue;
+      supports.push(supportEntry(def, chars));
+    }
+
+    const applied = [];
+    if (kind === "semi" && rank) {
+      const rankDelta =
+        rank === "S"
+          ? { affinity: 2, trust: 3 }
+          : rank === "A"
+            ? { affinity: 1, trust: 2 }
+            : { affinity: 0, trust: 1 };
+      applyEffect(data, base, base.playerId, "akagi", "affinity", rankDelta.affinity, applied);
+      applyEffect(data, base, base.playerId, "akagi", "trust", rankDelta.trust, applied);
+    }
+
+    const eventTick = base.tick;
+    base.match = null;
+    base.matchCount = (isInt(base.matchCount) ? base.matchCount : 0) + 1;
+    if (!isObj(base.bracket)) {
+      base.bracket = { region: "pending", semi: "pending", final: "pending" };
+    }
+    base.bracket[kind] = kind === "final" ? (won ? "won" : "lost") : "won";
+    if (kind === "final" && won) ensureFlag(base, FINAL_WIN_FLAG);
+    const used = Array.isArray(base.supportUsed) ? base.supportUsed.slice() : [];
+    for (const id of supportIds) used.push(id);
+    base.supportUsed = used;
+    pushLastEffects(base, applied);
+    base.forceStory = true;
+    base.tick = Math.min(TICK_LIMIT, eventTick + 1);
+    const text =
+      matchLabel(kind) +
+      " 結果: power " +
+      power +
+      " / しきい値 " +
+      threshold +
+      (rank ? " / rank " + rank : "") +
+      (won ? " / 勝利" : " / 敗北");
+    pushLog(base, eventTick, "match", text);
+
+    const result = {
+      power: power,
+      threshold: threshold,
+      rank: rank,
+      won: won,
+      supports: supports.map((s) => ({ id: s.id, name: s.name, detail: s.detail })),
+      avgTiming: avgTiming,
+      avgBond: avgBond
+    };
+    const event = {
+      type: "match",
+      stage: "result",
+      kind: kind,
+      strategy: m.strategy,
+      scores: scores.slice(),
+      power: power,
+      threshold: threshold,
+      rank: rank,
+      won: won,
+      supports: result.supports
+    };
+    return { state: base, event: event, result: result };
+  }
+
+  function relationCard(data, state) {
+    const chars = data && Array.isArray(data.characters) ? data.characters : [];
+    const axes = axesList(data);
+    const playerId = state.playerId;
+    const finalChoice =
+      state.decisions && typeof state.decisions.final === "string"
+        ? FINAL_CHOICE_TO_CHAR[state.decisions.final]
+        : null;
+    const candidates = [];
+    let anyChanged = false;
+    let order = 0;
+    for (const c of chars) {
+      if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
+      let rawScore = 0;
+      let initialScore = 0;
+      let trust = 0;
+      for (const ax of axes) {
+        if (!isObj(ax) || typeof ax.key !== "string") continue;
+        const value = getRelationship(state, playerId, c.id, ax.key);
+        const initial = isFiniteNumber(ax.initial) ? ax.initial : 50;
+        rawScore += value;
+        initialScore += initial;
+        if (ax.key === "trust") trust = value;
+      }
+      if (rawScore !== initialScore) anyChanged = true;
+      const score = rawScore + (finalChoice === c.id ? FINAL_CARD_BONUS : 0);
+      candidates.push({ id: c.id, score: score, trust: trust, order: order });
+      order += 1;
+    }
+    if (!anyChanged || candidates.length === 0) return "epi_none";
+    candidates.sort((x, y) => {
+      if (x.score !== y.score) return y.score - x.score;
+      if (x.trust !== y.trust) return y.trust - x.trust;
+      return x.order - y.order;
+    });
+    const winner = candidates[0].id;
+    if (winner === "sena") {
+      const romance = getRelationship(state, playerId, "sena", "romance");
+      if (romance >= ROMANCE_CARD_MIN && hasFlag(state, "ユキに本音")) return "epi_sena_romance";
+      return "epi_sena";
+    }
+    if (winner === "minato") return "epi_minato";
+    if (winner === "akagi") return "epi_akagi";
+    if (winner === "kurogane_jr") return "epi_kurogane";
+    return "epi_none";
+  }
+
+  function buildEnding(data, content, state, beatId) {
+    const clear = hasFlag(state, "勝利")
+      ? true
+      : hasFlag(state, "敗北")
+        ? false
+        : /win/i.test(String(beatId));
+    const cardId = relationCard(data, state);
+    const titles = content && isObj(content.titles) ? content.titles : {};
+    const outcomeTitle =
+      typeof titles[clear ? "win" : "lose"] === "string" ? titles[clear ? "win" : "lose"] : "";
+    const relationMap = isObj(titles.relation) ? titles.relation : {};
+    const relationTitle = typeof relationMap[cardId] === "string" ? relationMap[cardId] : "";
+    return {
+      clear: clear,
+      outcomeTitle: outcomeTitle,
+      relationTitle: relationTitle,
+      cardId: cardId,
+      beatId: beatId === undefined ? null : beatId
+    };
+  }
+
+  function epilogueSummary(content, cardId) {
+    const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
+    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : null;
+    const text = epi && typeof epi.text === "string" ? epi.text : "";
+    const normalized = text.replace(/\s+/g, " ").trim();
+    if (normalized.length <= 60) return normalized;
+    return normalized.slice(0, 60) + "…";
+  }
+
+  function endingEventFromState(data, content, state) {
+    const ending = state && isObj(state.ending) ? state.ending : null;
+    if (!ending) return null;
+    const titles = content && isObj(content.titles) ? content.titles : {};
+    const fallbackOutcome =
+      typeof titles[ending.clear ? "win" : "lose"] === "string"
+        ? titles[ending.clear ? "win" : "lose"]
+        : "";
+    const outcome =
+      typeof ending.outcomeTitle === "string" && ending.outcomeTitle.length > 0
+        ? ending.outcomeTitle
+        : fallbackOutcome;
+    const relationMap = isObj(titles.relation) ? titles.relation : {};
+    const fallbackRelation =
+      typeof relationMap[ending.cardId] === "string" ? relationMap[ending.cardId] : "";
+    const relation =
+      typeof ending.relationTitle === "string" && ending.relationTitle.length > 0
+        ? ending.relationTitle
+        : fallbackRelation;
+    const title = relation.length > 0 ? outcome + "・" + relation : outcome;
+    return {
+      type: "ending",
+      clear: ending.clear === true,
+      rank: outcome,
+      tagline: epilogueSummary(content, ending.cardId),
+      card: ending.cardId,
+      title: title
+    };
+  }
+
+  function toEndingIfNeeded(data, content, result) {
+    if (result && result.event && result.event.kind === "ending") {
+      const event = endingEventFromState(data, content, result.state);
+      if (event && result.event.lines !== undefined) event.lines = result.event.lines;
+      return { state: result.state, event: event };
+    }
+    return result;
+  }
+
+  /**
+   * エンディング表示用の情報を返す（終了判定は state.ending を正とする）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態。
+   * @param {object} [collection] コレクション（表示要約の参照用）。
+   * @returns {{ended: boolean, clear: (boolean|null), rank: string, tagline: string, card: (string|null), title: string}} 表示情報。
+   */
+  function getEndingInfo(data, content, state, collection) {
+    if (!state || !isObj(state.ending)) {
+      return { ended: false, clear: null, rank: "", tagline: "", card: null, title: "" };
+    }
+    const event = endingEventFromState(data, content, state);
+    return {
+      ended: true,
+      clear: event.clear,
+      rank: event.rank,
+      tagline: event.tagline,
+      card: event.card,
+      title: event.title
+    };
+  }
+
+  /**
+   * エンディングの後日談カードを返す（2周目は既収集カードに隠し台詞を1行追加）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態。
+   * @param {object} [collection] コレクション。
+   * @returns {(object|null)} {id, title, text}。未終了なら null。
+   */
+  function epilogueFor(data, content, state, collection) {
+    if (!state || !isObj(state.ending)) return null;
+    const cardId = state.ending.cardId;
+    const epilogues = content && isObj(content.epilogues) ? content.epilogues : {};
+    const epi = isObj(epilogues[cardId]) ? epilogues[cardId] : {};
+    const already =
+      collection && Array.isArray(collection.cards) && collection.cards.indexOf(cardId) !== -1;
+    let text = typeof epi.text === "string" ? epi.text : "";
+    if (already && typeof epi.hidden === "string" && epi.hidden.length > 0) {
+      text = text.length > 0 ? text + "\n" + epi.hidden : epi.hidden;
+    }
+    return {
+      id: cardId,
+      title: typeof epi.title === "string" ? epi.title : "",
+      text: text
+    };
+  }
+
+  function emptyCollection() {
+    return { cards: [], titles: [], clears: 0 };
+  }
+
+  /**
+   * コレクションの保存文字列を検証して復元する（不正は空コレクション）。
+   *
+   * @param {(string|null)} raw 保存文字列。
+   * @returns {{cards: string[], titles: string[], clears: number}} コレクション。
+   */
+  function parseCollection(raw) {
+    if (typeof raw !== "string") return emptyCollection();
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return emptyCollection();
+    }
+    if (!isObj(parsed)) return emptyCollection();
+    const cards = parsed.cards;
+    const titles = parsed.titles;
+    const clears = parsed.clears;
+    if (!Array.isArray(cards) || cards.length > 100) return emptyCollection();
+    if (!Array.isArray(titles) || titles.length > 100) return emptyCollection();
+    if (!isInt(clears) || clears < 0 || clears > 10000) return emptyCollection();
+    const cardSeen = {};
+    for (const card of cards) {
+      if (typeof card !== "string" || card.length === 0 || card.length > 100) {
+        return emptyCollection();
+      }
+      if (CARD_ID_SET[card] !== true) return emptyCollection();
+      if (cardSeen[card]) return emptyCollection();
+      cardSeen[card] = true;
+    }
+    const titleSeen = {};
+    for (const title of titles) {
+      if (typeof title !== "string" || title.length === 0 || title.length > 100) {
+        return emptyCollection();
+      }
+      if (titleSeen[title]) return emptyCollection();
+      titleSeen[title] = true;
+    }
+    return { cards: cards.slice(), titles: titles.slice(), clears: clears };
+  }
+
+  /**
+   * エンディング結果をコレクションへ統合する（入力は変更しない）。
+   *
+   * @param {object} collection 既存コレクション。
+   * @param {object} ending ending state または ending イベント。
+   * @returns {{collection: object, newCard: (string|null), newTitle: (string|null)}} 統合結果。
+   */
+  function mergeCollection(collection, ending) {
+    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    const cards = base.cards.slice();
+    const titles = base.titles.slice();
+    let cardId = null;
+    let title = null;
+    let clear = false;
+    if (isObj(ending)) {
+      if (typeof ending.cardId === "string") cardId = ending.cardId;
+      else if (typeof ending.card === "string") cardId = ending.card;
+      if (typeof ending.title === "string") {
+        title = ending.title;
+      } else {
+        const outcome =
+          typeof ending.outcomeTitle === "string"
+            ? ending.outcomeTitle
+            : typeof ending.rank === "string"
+              ? ending.rank
+              : "";
+        const relation = typeof ending.relationTitle === "string" ? ending.relationTitle : "";
+        title = relation.length > 0 ? outcome + "・" + relation : outcome;
+      }
+      clear = ending.clear === true;
+    }
+    let newCard = null;
+    let newTitle = null;
+    if (cardId && CARD_ID_SET[cardId] === true && cards.indexOf(cardId) === -1) {
+      cards.push(cardId);
+      newCard = cardId;
+    }
+    if (typeof title === "string" && title.length > 0 && titles.indexOf(title) === -1) {
+      titles.push(title);
+      newTitle = title;
+    }
+    return {
+      collection: { cards: cards, titles: titles, clears: base.clears + (clear ? 1 : 0) },
+      newCard: newCard,
+      newTitle: newTitle
+    };
+  }
+
+  /**
+   * コレクションを保存文字列へ変換する。
+   *
+   * @param {object} collection コレクション。
+   * @returns {string} JSON 文字列。
+   */
+  function serializeCollection(collection) {
+    const base = parseCollection(JSON.stringify(collection === undefined ? null : collection));
+    return JSON.stringify(base);
+  }
+
+  function decisionError(state, message) {
+    return { state: isObj(state) ? clone(state) : state, event: null, ok: false, error: message };
+  }
+
+  /**
+   * 決断を1回だけ選び、効果を適用する（時点の提示は UI 契約）。
+   *
+   * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態。
+   * @param {string} decisionId "semi" | "yuki" | "final"。
+   * @param {string} optionId 選択肢 ID。
+   * @returns {{state: object, event: (object|null), ok: boolean, error: (string|undefined)}} 選択結果。
+   */
+  function chooseDecision(data, content, state, decisionId, optionId) {
+    if (!state || state.ending) return decisionError(state, "ゲームは終了しています");
+    if (!hasOwn(DECISION_OPTIONS, decisionId)) {
+      return decisionError(state, "未知の決断です: " + String(decisionId));
+    }
+    if (DECISION_OPTIONS[decisionId].indexOf(optionId) === -1) {
+      return decisionError(state, "未知の選択肢です: " + String(optionId));
+    }
+    if (isObj(state.decisions) && state.decisions[decisionId] !== null && state.decisions[decisionId] !== undefined) {
+      return decisionError(state, "すでに選択済みです: " + decisionId);
+    }
+    const next = clone(state);
+    if (!isObj(next.decisions)) next.decisions = { semi: null, yuki: null, final: null };
+    next.decisions[decisionId] = optionId;
+    const playerId = next.playerId;
+    const applied = [];
+    if (decisionId === "semi") {
+      if (optionId === "cheer") {
+        applyEffect(data, next, playerId, "akagi", "affinity", 3, applied);
+        applyEffect(data, next, playerId, "akagi", "trust", 2, applied);
+      } else if (optionId === "provoke") {
+        applyEffect(data, next, playerId, "akagi", "affinity", 1, applied);
+        applyEffect(data, next, playerId, "akagi", "trust", 3, applied);
+      } else {
+        applyEffect(data, next, playerId, "akagi", "trust", 1, applied);
+      }
+    } else if (decisionId === "yuki") {
+      if (optionId === "honest") {
+        applyEffect(data, next, playerId, "sena", "affinity", 4, applied);
+        applyEffect(data, next, playerId, "sena", "romance", 3, applied);
+        ensureFlag(next, "ユキに本音");
+      } else {
+        applyEffect(data, next, playerId, "sena", "affinity", -2, applied);
+      }
+    }
+    pushLastEffects(next, applied);
+    const contentDecision =
+      content && isObj(content.decisions) && isObj(content.decisions[decisionId])
+        ? content.decisions[decisionId]
+        : null;
+    const optionContent =
+      contentDecision && isObj(contentDecision.options) && isObj(contentDecision.options[optionId])
+        ? contentDecision.options[optionId]
+        : null;
+    const rawLines = optionContent && Array.isArray(optionContent.lines) ? optionContent.lines : [];
+    const lines = [];
+    for (const text of rawLines) lines.push({ speaker: "narrator", text: String(text) });
+    const event = {
+      type: "decision",
+      decisionId: decisionId,
+      optionId: optionId,
+      title: contentDecision && typeof contentDecision.title === "string" ? contentDecision.title : "",
+      lines: lines,
+      effects: applied
+    };
+    pushLog(next, next.tick, "decision", decisionId + ": " + optionId);
+    return { state: next, event: event, ok: true };
   }
 
   function sceneNeedsC(scene) {
@@ -889,19 +1982,36 @@
   }
 
   function actionError(state, message) {
-    return { state: clone(state), ok: false, error: message };
+    return { state: isObj(state) ? clone(state) : state, ok: false, error: message };
+  }
+
+  function ensureChapterGoals(state) {
+    if (!isObj(state.chapterGoals)) state.chapterGoals = { talk: 0, practice: 0, gear: 0 };
+    for (const key of ["talk", "practice", "gear"]) {
+      if (!isInt(state.chapterGoals[key])) state.chapterGoals[key] = 0;
+    }
+  }
+
+  function actionTitle(content, type) {
+    if (content && isObj(content.actions) && typeof content.actions[type] === "string") {
+      return content.actions[type];
+    }
+    return ACTION_TITLES[type] || type;
   }
 
   /**
-   * 日常行動を実行する（practice / rest / gear / work / talk）。
+   * 日常行動を実行する（practice / rest / gear / work / talk）。tick を1進める。
    *
    * @param {object} data ゲームデータ。
+   * @param {object} content ゲームコンテンツ。
    * @param {object} state 現在のゲーム状態（変更しない）。
-   * @param {{type: string, place?: string, precision?: number}} action 実行する行動。
+   * @param {{type: string, menu?: string, place?: string, precision?: number}} action 実行する行動。
    * @returns {{state: object, ok: boolean, event?: object, error?: string}} 実行結果。
    */
-  function performAction(data, state, action) {
+  function performAction(data, content, state, action) {
     if (!isObj(action)) return actionError(state, "action オブジェクトが不正です");
+    if (state && state.ending) return actionError(state, "ゲームは終了しています");
+    if (state && state.match) return actionError(state, "試合中は行動できません");
     const type = action.type;
     if (["practice", "rest", "gear", "work", "talk"].indexOf(type) === -1) {
       return actionError(state, "未知の action.type です: " + String(type));
@@ -921,16 +2031,30 @@
         return actionError(state, "precision は 0〜100 の有限数で指定してください");
       }
     }
+    let placeInput = action.place;
     if (type === "talk") {
+      if (placeInput === undefined) placeInput = action.placeId;
       const places = data && Array.isArray(data.places) ? data.places : [];
-      if (typeof action.place !== "string" || places.indexOf(action.place) === -1) {
-        return actionError(state, "場所が不正です: " + String(action.place));
+      if (typeof placeInput !== "string" || places.indexOf(placeInput) === -1) {
+        return actionError(state, "場所が不正です: " + String(placeInput));
+      }
+    }
+    let menu = "suguri";
+    const menuInput = action.menu !== undefined ? action.menu : action.menuId;
+    if (type === "practice" && menuInput !== undefined) {
+      if (typeof menuInput !== "string") {
+        return actionError(state, "練習メニューが不正です");
+      }
+      menu = menuInput;
+      if (content && isObj(content.practice) && !hasOwn(content.practice, menu)) {
+        return actionError(state, "未知の練習メニューです: " + menu);
       }
     }
 
     const next = clone(state);
     if (!isObj(next.locations)) next.locations = {};
     if (!isObj(next.stats)) next.stats = { skill: 20, stamina: 80, funds: 2000, gearLv: 0 };
+    ensureChapterGoals(next);
     syncLocations(data, next);
     const playerId = next.playerId;
     const tick = next.tick;
@@ -945,9 +2069,17 @@
       const newStamina = Math.max(0, oldStamina - RULES.PRACTICE_STAMINA_COST);
       next.stats.skill = newSkill;
       next.stats.stamina = newStamina;
+      next.chapterGoals.practice += 1;
       const statChanges = { skill: newSkill - oldSkill, stamina: newStamina - oldStamina };
+      const menuContent =
+        content && isObj(content.practice) && isObj(content.practice[menu])
+          ? content.practice[menu]
+          : null;
+      const menuName =
+        menuContent && typeof menuContent.name === "string" ? menuContent.name : ACTION_TITLES.practice;
       const text =
-        "練習した。実力 " +
+        menuName +
+        "をこなした。実力 " +
         formatDelta(statChanges.skill) +
         "、体力 " +
         formatDelta(statChanges.stamina) +
@@ -955,7 +2087,8 @@
       const event = {
         type: "action",
         actionType: "practice",
-        title: ACTION_TITLES.practice,
+        menu: menu,
+        title: menuName,
         lines: [{ speaker: "narrator", text: text }],
         effects: [],
         statChanges: statChanges,
@@ -993,6 +2126,7 @@
       const oldGear = next.stats.gearLv;
       next.stats.funds = oldFunds - RULES.GEAR_COST;
       next.stats.gearLv = oldGear + 1;
+      next.chapterGoals.gear += 1;
       const statChanges = {
         funds: next.stats.funds - oldFunds,
         gearLv: next.stats.gearLv - oldGear
@@ -1038,7 +2172,7 @@
       return { state: next, ok: true, event: event };
     }
 
-    const requestedPlace = action.place;
+    const requestedPlace = placeInput;
     next.locations[playerId] = requestedPlace;
     const timeText = slotLabel(data, next);
     const candidates = collectTalkCandidates(data, next, requestedPlace, timeText, playerId);
@@ -1095,6 +2229,7 @@
     recordParticipantsHistory(next, participants, tick, requestedPlace, summary);
     if (!isObj(next.sceneLastUsed)) next.sceneLastUsed = {};
     next.sceneLastUsed[pKey + "|" + scene.id] = tick;
+    next.chapterGoals.talk += 1;
     pushLastEffects(next, applied);
     const event = {
       type: "fieldTalk",
@@ -1113,377 +2248,138 @@
     return { state: next, ok: true, event: event };
   }
 
-  function validateTimingScores(timingScores) {
-    if (!Array.isArray(timingScores)) {
-      throw new TypeError("timingScores は長さ3の配列で指定してください");
-    }
-    if (timingScores.length !== 3) {
-      throw new RangeError("timingScores は長さ3の配列で指定してください");
-    }
-    for (let i = 0; i < timingScores.length; i += 1) {
-      const value = timingScores[i];
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        throw new TypeError("timingScores の要素は有限数で指定してください");
-      }
-      if (value < 0 || value > 100) {
-        throw new RangeError("timingScores の要素は 0〜100 で指定してください");
-      }
-    }
+  function decisionUnset(value) {
+    return value === null || value === undefined;
   }
 
-  /**
-   * 決勝戦の勝敗と数値を計算する（状態は変更しない）。
-   *
-   * @param {object} data ゲームデータ。
-   * @param {object} state ゲーム状態。
-   * @param {number[]} timingScores タイミング精度3回分（各 0〜100 の有限数）。
-   * @returns {{power: number, threshold: number, won: boolean, avgTiming: number, avgBond: number}} 計算結果。
-   */
-  function finalBattleResult(data, state, timingScores) {
-    validateTimingScores(timingScores);
-    const avgTiming = (timingScores[0] + timingScores[1] + timingScores[2]) / 3;
-    const playerId = state.playerId;
-    const chars = data && Array.isArray(data.characters) ? data.characters : [];
-    let bondSum = 0;
-    let bondCount = 0;
-    for (const c of chars) {
-      if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
-      const affinity = getRelationship(state, playerId, c.id, "affinity");
-      const trust = getRelationship(state, playerId, c.id, "trust");
-      bondSum += (affinity + trust) / 2;
-      bondCount += 1;
-    }
-    const avgBond = bondCount > 0 ? bondSum / bondCount : 0;
-    const stats = isObj(state.stats) ? state.stats : {};
-    const skill = isFiniteNumber(stats.skill) ? stats.skill : 0;
-    const stamina = isFiniteNumber(stats.stamina) ? stats.stamina : 0;
-    const gearLv = isFiniteNumber(stats.gearLv) ? stats.gearLv : 0;
-    const power = Math.round(
-      skill * 0.5 +
-        avgTiming * 0.3 +
-        gearLv * 4 +
-        avgBond * 0.2 +
-        (stamina >= 20 ? 5 : -5)
-    );
-    const threshold = RULES.FINAL_THRESHOLD;
-    return {
-      power: power,
-      threshold: threshold,
-      won: power >= threshold,
-      avgTiming: avgTiming,
-      avgBond: avgBond
-    };
+  function pendingDecisionId(state) {
+    if (!isObj(state.decisions)) return null;
+    const matchKind = dueMatch(state);
+    if (matchKind === "semi" && decisionUnset(state.decisions.semi)) return "semi";
+    if (state.tick >= YUKI_DECISION_TICK && decisionUnset(state.decisions.yuki)) return "yuki";
+    if (matchKind === "final" && decisionUnset(state.decisions.final)) return "final";
+    return null;
   }
 
-  /**
-   * 決勝戦の結果を状態へ反映する。
-   *
-   * @param {object} data ゲームデータ。
-   * @param {object} state 現在のゲーム状態（変更しない）。
-   * @param {number[]} timingScores タイミング精度3回分（各 0〜100 の有限数）。
-   * @returns {{state: object, event: object, result: object}} 更新後状態・イベント・計算結果。
-   */
-  function applyFinalBattle(data, state, timingScores) {
-    const result = finalBattleResult(data, state, timingScores);
-    const next = clone(state);
-    if (!isObj(next.story)) {
-      next.story = { flags: [], used: [], lastFired: {}, finished: false };
-    }
-    const eventTick = next.tick;
-    const place = next.locations ? next.locations[next.playerId] : undefined;
-    next.finalDone = true;
-    next.tick = Math.max(eventTick, FINAL_BATTLE_TICK);
-    if (result.won) {
-      const flags = Array.isArray(next.story.flags) ? next.story.flags.slice() : [];
-      if (flags.indexOf(FINAL_WIN_FLAG) === -1) flags.push(FINAL_WIN_FLAG);
-      next.story.flags = flags;
-    }
-    const name = characterName(characterMap(data), next.playerId);
-    const text = result.won
-      ? "日本一決定戦、勝利！ " + name + "が日本一の頂点に立った！"
-      : "日本一決定戦、敗北……。" + name + "は頂点にあと一歩届かなかった。";
-    const event = {
-      type: "finalBattle",
-      actionType: "final",
-      title: "日本一決定戦",
-      lines: [{ speaker: "narrator", text: text }],
-      effects: [],
-      statChanges: {},
-      place: place,
-      tick: eventTick,
-      result: {
-        power: result.power,
-        threshold: result.threshold,
-        won: result.won,
-        avgTiming: result.avgTiming,
-        avgBond: result.avgBond
+  function decisionPromptEvent(content, decisionId) {
+    const decisions = content && isObj(content.decisions) ? content.decisions : {};
+    const def = isObj(decisions[decisionId]) ? decisions[decisionId] : null;
+    const options = [];
+    if (def && isObj(def.options)) {
+      for (const id of Object.keys(def.options)) {
+        const option = def.options[id];
+        options.push({
+          id: id,
+          label: option && typeof option.label === "string" ? option.label : id
+        });
       }
-    };
-    pushLog(next, eventTick, "finalBattle", text);
-    return { state: next, event: event, result: result };
-  }
-
-  /**
-   * 現在状態のエンディング情報を返す。
-   *
-   * @param {object} data ゲームデータ。
-   * @param {object} state ゲーム状態。
-   * @returns {{ended: boolean, clear: (boolean|null), beatId: (string|null), rank: string, tagline: string}} エンディング表示用情報。
-   */
-  function getEndingInfo(data, state) {
-    const story = state && isObj(state.story) ? state.story : {};
-    const ended = story.finished === true;
-    const used = Array.isArray(story.used) ? story.used : [];
-    const beats =
-      data && data.story && Array.isArray(data.story.beats) ? data.story.beats : [];
-    let beatId = null;
-    for (const beat of beats) {
-      if (isObj(beat) && beat.kind === "ending" && used.indexOf(beat.id) !== -1) {
-        beatId = beat.id;
-        break;
-      }
-    }
-    if (beatId === null) {
-      if (used.indexOf("p1_13_ending_win") !== -1) beatId = "p1_13_ending_win";
-      else if (used.indexOf("p1_14_ending_lose") !== -1) beatId = "p1_14_ending_lose";
-    }
-    let isWin = false;
-    let isLose = false;
-    if (beatId === "p1_13_ending_win") isWin = true;
-    else if (beatId === "p1_14_ending_lose") isLose = true;
-    else if (beatId !== null) {
-      if (/win/i.test(beatId)) isWin = true;
-      else if (/lose/i.test(beatId)) isLose = true;
-    }
-    let clear = null;
-    let rank = "";
-    let tagline = "";
-    if (isWin) {
-      clear = true;
-      rank = "日本一の新人";
-      tagline = "弱小チームの新人が日本一に輝いた！";
-    } else if (isLose) {
-      clear = false;
-      rank = "あと一歩";
-      tagline = "決勝の扉は目前で閉じた。次はきっと掴める。";
     }
     return {
-      ended: ended,
-      clear: clear,
-      beatId: beatId,
-      rank: rank,
-      tagline: tagline
+      type: "decision",
+      decisionId: decisionId,
+      title: def && typeof def.title === "string" ? def.title : "",
+      prompt: def && typeof def.prompt === "string" ? def.prompt : "",
+      options: options
     };
   }
 
-  function isStrArray(value) {
-    if (!Array.isArray(value)) return false;
-    for (const item of value) {
-      if (typeof item !== "string") return false;
+  function forceFinish(data, content, state) {
+    const s = clone(state);
+    s.tick = TICK_LIMIT;
+    if (!isObj(s.bracket)) {
+      s.bracket = { region: "pending", semi: "pending", final: "pending" };
     }
-    return true;
-  }
-
-  function isNonEmptyStrArray(value) {
-    if (!Array.isArray(value)) return false;
-    for (const item of value) {
-      if (typeof item !== "string" || item.length === 0) return false;
+    if (s.bracket.final === "pending") {
+      return startMatchInternal(data, content, s, "final");
     }
-    return true;
-  }
-
-  function validateAndCloneState(data, rawState) {
-    if (!isObj(rawState)) return null;
-    if (rawState.version !== STATE_VERSION) return null;
-    const requiredKeys = [
-      "version",
-      "seed",
-      "tick",
-      "playerId",
-      "locations",
-      "feelings",
-      "pairFlags",
-      "pairHistory",
-      "sceneLastUsed",
-      "story",
-      "stats",
-      "finalDone",
-      "lastEffects",
-      "log"
-    ];
-    for (const key of requiredKeys) {
-      if (!hasOwn(rawState, key)) return null;
+    const used = isObj(s.story) && Array.isArray(s.story.used) ? s.story.used : [];
+    if (s.bracket.final === "won") {
+      ensureFlag(s, FINAL_WIN_FLAG);
+      if (used.indexOf("p1_10_victory") === -1) ensureFlag(s, FINAL_START_FLAG);
+    } else if (used.indexOf("p1_11_defeat") === -1) {
+      ensureFlag(s, FINAL_START_FLAG);
     }
-
-    const chars = data && Array.isArray(data.characters) ? data.characters : [];
-    const charSet = {};
-    const playerCharIds = [];
-    for (const c of chars) {
-      if (!isObj(c) || typeof c.id !== "string") continue;
-      charSet[c.id] = true;
-      if (c.isPlayer) playerCharIds.push(c.id);
-    }
-    const charIds = Object.keys(charSet);
-    const placeSet = {};
-    const places = data && Array.isArray(data.places) ? data.places : [];
-    for (const p of places) {
-      if (typeof p === "string") placeSet[p] = true;
-    }
-    const axisSet = {};
-    for (const ax of axesList(data)) {
-      if (isObj(ax) && typeof ax.key === "string") axisSet[ax.key] = true;
-    }
-
-    if (!isFiniteNumber(rawState.seed)) return null;
-    if (!(isInt(rawState.tick) && rawState.tick >= 0)) return null;
-    if (typeof rawState.playerId !== "string" || charSet[rawState.playerId] !== true) return null;
-    if (playerCharIds.length > 0 && playerCharIds.indexOf(rawState.playerId) === -1) return null;
-
-    const locations = rawState.locations;
-    if (!isObj(locations)) return null;
-    if (Object.keys(locations).length !== charIds.length) return null;
-    for (const id of charIds) {
-      if (!hasOwn(locations, id)) return null;
-      if (typeof locations[id] !== "string" || placeSet[locations[id]] !== true) return null;
-    }
-
-    const feelings = rawState.feelings;
-    if (!isObj(feelings)) return null;
-    for (const key of Object.keys(feelings)) {
-      const parts = key.split("|");
-      if (parts.length !== 3) return null;
-      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
-      if (parts[0] === parts[1]) return null;
-      if (axisSet[parts[2]] !== true) return null;
-      const value = feelings[key];
-      if (!(isInt(value) && value >= 0 && value <= 100)) return null;
-    }
-
-    const pairFlags = rawState.pairFlags;
-    if (!isObj(pairFlags)) return null;
-    for (const key of Object.keys(pairFlags)) {
-      const parts = key.split("|");
-      if (parts.length !== 2) return null;
-      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
-      if (parts[0] === parts[1]) return null;
-      if (!isStrArray(pairFlags[key])) return null;
-    }
-
-    const pairHistory = rawState.pairHistory;
-    if (!isObj(pairHistory)) return null;
-    for (const key of Object.keys(pairHistory)) {
-      const parts = key.split("|");
-      if (parts.length !== 2) return null;
-      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
-      if (parts[0] === parts[1]) return null;
-      const entries = pairHistory[key];
-      if (!Array.isArray(entries)) return null;
-      for (const entry of entries) {
-        if (!isObj(entry)) return null;
-        if (!(isInt(entry.tick) && entry.tick >= 0)) return null;
-        if (typeof entry.place !== "string" || placeSet[entry.place] !== true) return null;
-        if (typeof entry.summary !== "string") return null;
-      }
-    }
-
-    const sceneLastUsed = rawState.sceneLastUsed;
-    if (!isObj(sceneLastUsed)) return null;
-    for (const key of Object.keys(sceneLastUsed)) {
-      const parts = key.split("|");
-      if (parts.length !== 3) return null;
-      if (charSet[parts[0]] !== true || charSet[parts[1]] !== true) return null;
-      if (parts[0] === parts[1]) return null;
-      if (parts[2].length === 0) return null;
-      const value = sceneLastUsed[key];
-      if (!(isInt(value) && value >= 0)) return null;
-    }
-
-    const story = rawState.story;
-    if (!isObj(story)) return null;
-    for (const key of ["flags", "used", "lastFired", "finished"]) {
-      if (!hasOwn(story, key)) return null;
-    }
-    if (!isNonEmptyStrArray(story.flags)) return null;
-    if (!isNonEmptyStrArray(story.used)) return null;
-    if (!isObj(story.lastFired)) return null;
-    for (const key of Object.keys(story.lastFired)) {
-      if (key.length === 0) return null;
-      const value = story.lastFired[key];
-      if (!(isInt(value) && value >= 0)) return null;
-    }
-    if (typeof story.finished !== "boolean") return null;
-
-    const stats = rawState.stats;
-    if (!isObj(stats)) return null;
-    for (const key of ["skill", "stamina", "funds", "gearLv"]) {
-      if (!hasOwn(stats, key)) return null;
-    }
-    if (!(isInt(stats.skill) && stats.skill >= 0 && stats.skill <= RULES.STAT_MAX)) return null;
-    if (!(isInt(stats.stamina) && stats.stamina >= 0 && stats.stamina <= RULES.STAT_MAX)) return null;
-    if (!(isInt(stats.funds) && stats.funds >= 0)) return null;
-    if (!(isInt(stats.gearLv) && stats.gearLv >= 0 && stats.gearLv <= RULES.GEAR_MAX)) return null;
-
-    if (typeof rawState.finalDone !== "boolean") return null;
-
-    const lastEffects = rawState.lastEffects;
-    if (!Array.isArray(lastEffects)) return null;
-    for (const rec of lastEffects) {
-      if (!isObj(rec)) return null;
-      if (typeof rec.from !== "string" || charSet[rec.from] !== true) return null;
-      if (typeof rec.to !== "string" || charSet[rec.to] !== true) return null;
-      if (typeof rec.axis !== "string" || axisSet[rec.axis] !== true) return null;
-      if (!isFiniteNumber(rec.delta)) return null;
-      if (!(isFiniteNumber(rec.before) && rec.before >= 0 && rec.before <= 100)) return null;
-      if (!(isFiniteNumber(rec.after) && rec.after >= 0 && rec.after <= 100)) return null;
-    }
-
-    const logs = rawState.log;
-    if (!Array.isArray(logs)) return null;
-    for (const entry of logs) {
-      if (!isObj(entry)) return null;
-      if (!(isInt(entry.tick) && entry.tick >= 0)) return null;
-      if (typeof entry.type !== "string") return null;
-      if (typeof entry.text !== "string") return null;
-    }
-
-    try {
-      return clone(rawState);
-    } catch (err) {
-      return null;
-    }
+    const r = pumpStory(data, s, content);
+    r.state.tick = TICK_LIMIT;
+    if (r.event) return toEndingIfNeeded(data, content, r);
+    const cardId = relationCard(data, r.state);
+    const titles = content && isObj(content.titles) ? content.titles : {};
+    const outcomeTitle = typeof titles.lose === "string" ? titles.lose : "";
+    const relationMap = isObj(titles.relation) ? titles.relation : {};
+    const relationTitle = typeof relationMap[cardId] === "string" ? relationMap[cardId] : "";
+    r.state.ending = {
+      clear: false,
+      outcomeTitle: outcomeTitle,
+      relationTitle: relationTitle,
+      cardId: cardId,
+      beatId: null
+    };
+    return { state: r.state, event: endingEventFromState(data, content, r.state) };
   }
 
   /**
-   * シリアライズ済みの状態（JSON 文字列またはオブジェクト）を検証して復元する。
+   * 1 tick 分を解決する（試合予定→ストーリー→自由行動待ち）。
    *
    * @param {object} data ゲームデータ。
-   * @param {string|object} raw JSON 文字列または state オブジェクト。
-   * @returns {{ok: boolean, state?: object}} 検証成功時は deep clone の state を返す。
+   * @param {object} content ゲームコンテンツ。
+   * @param {object} state ゲーム状態（変更しない）。
+   * @returns {{state: object, event: (object|null)}} 新しい状態とイベント（無ければ自由行動待ち）。
    */
-  function deserializeState(data, raw) {
-    try {
-      let parsed;
-      if (typeof raw === "string") {
-        try {
-          parsed = JSON.parse(raw);
-        } catch (err) {
-          return { ok: false };
+  function resolveTick(data, content, state) {
+    const s = clone(state);
+    if (s.ending) return { state: s, event: null };
+    if (s.match) return { state: s, event: null };
+    const ch = chapterForTick(s.tick);
+    if (ch !== s.chapter) {
+      s.chapter = ch;
+      s.chapterGoals = { talk: 0, practice: 0, gear: 0 };
+      const info = chapterInfo(s);
+      const chapterContent =
+        content && isObj(content.chapters) && isObj(content.chapters[String(ch)])
+          ? content.chapters[String(ch)]
+          : null;
+      const text = chapterContent && typeof chapterContent.text === "string" ? chapterContent.text : "";
+      return {
+        state: s,
+        event: {
+          type: "chapter",
+          chapter: ch,
+          title: info.title,
+          text: text,
+          goals: info.goals
         }
-      } else if (isObj(raw)) {
-        try {
-          parsed = JSON.parse(JSON.stringify(raw));
-        } catch (err) {
-          return { ok: false };
-        }
-      } else {
-        return { ok: false };
-      }
-      const state = validateAndCloneState(data, parsed);
-      if (!state) return { ok: false };
-      return { ok: true, state: state };
-    } catch (err) {
-      return { ok: false };
+      };
     }
+    if (s.tick >= TICK_LIMIT) return forceFinish(data, content, s);
+    const decisionId = pendingDecisionId(s);
+    if (decisionId) {
+      return { state: s, event: decisionPromptEvent(content, decisionId) };
+    }
+    const kind = dueMatch(s);
+    if (kind) {
+      if (kind === "final" && !hasFlag(s, FINAL_START_FLAG)) {
+        const r = pumpStory(data, s, content);
+        if (r.event) return toEndingIfNeeded(data, content, r);
+        return startMatchInternal(data, content, r.state, kind);
+      }
+      return startMatchInternal(data, content, s, kind);
+    }
+    const windowEnd = s.chapter * CHAPTER_SIZE - 1;
+    const chapterStart = s.tick === (s.chapter - 1) * CHAPTER_SIZE;
+    const shouldPump =
+      chapterGoalsMet(s) ||
+      s.tick === windowEnd ||
+      chapterStart ||
+      placeBeatAvailable(data, s) ||
+      s.forceStory;
+    if (shouldPump) {
+      const r = pumpStory(data, s, content);
+      if (r.event) {
+        r.state.forceStory = false;
+        return toEndingIfNeeded(data, content, r);
+      }
+    }
+    return { state: s, event: null };
   }
 
   return {
@@ -1492,14 +2388,24 @@
     slotLabel: slotLabel,
     dayLabel: dayLabel,
     getRelationship: getRelationship,
-    pumpStory: pumpStory,
-    needsFinalBattle: needsFinalBattle,
-    performAction: performAction,
-    finalBattleResult: finalBattleResult,
-    applyFinalBattle: applyFinalBattle,
-    getEndingInfo: getEndingInfo,
     moodOf: moodOf,
     serializeState: serializeState,
-    deserializeState: deserializeState
+    deserializeState: deserializeState,
+    resolveTick: resolveTick,
+    pumpStory: pumpStory,
+    needsMatch: needsMatch,
+    performAction: performAction,
+    chapterGoalsMet: chapterGoalsMet,
+    chapterInfo: chapterInfo,
+    startMatch: startMatch,
+    chooseStrategy: chooseStrategy,
+    submitTiming: submitTiming,
+    finishMatch: finishMatch,
+    chooseDecision: chooseDecision,
+    parseCollection: parseCollection,
+    mergeCollection: mergeCollection,
+    serializeCollection: serializeCollection,
+    getEndingInfo: getEndingInfo,
+    epilogueFor: epilogueFor
   };
 });

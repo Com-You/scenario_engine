@@ -32,6 +32,7 @@ _DEFAULT_STORY_PATH = Path(__file__).resolve().parents[2] / "data" / "part1_stor
 _INLINE_TARGETS: tuple[tuple[str, str, str], ...] = (
     ('<link rel="stylesheet" href="src/styles.css">', "style", "src/styles.css"),
     ('<script src="src/game_data.js"></script>', "script", "src/game_data.js"),
+    ('<script src="src/game_content.js"></script>', "script", "src/game_content.js"),
     ('<script src="src/engine.js"></script>', "script", "src/engine.js"),
     ('<script src="src/main.js"></script>', "script", "src/main.js"),
 )
@@ -387,12 +388,21 @@ def _assert_no_external_references(html: str) -> None:
             raise ValueError(f"単一HTMLに外部参照が残っています（{label}）: {excerpt!r}")
 
 
+def _assert_inline_closing_tag_absent(wrapper: str, rel_path: str, content: str) -> None:
+    """インライン化する内容が wrapper の終了タグを含まないことを検証する。"""
+    closing = f"</{wrapper}"
+    if closing in content.lower():
+        raise ValueError(f"インライン化する内容に終了タグ {closing!r} が含まれています: {rel_path}")
+
+
 def build_single_html(source_dir: str | Path, *, output: str | Path | None = None) -> str:
     """開発用ソース一式を単一HTMLへインライン化する。
 
     ``source_dir/index.html`` 内の開発用参照タグ（styles.css / game_data.js /
-    engine.js / main.js）をそれぞれ ``<style>`` / ``<script>`` へ置換し、
-    外部参照が残っていないことを検証する。
+    game_content.js / engine.js / main.js）をそれぞれ ``<style>`` /
+    ``<script>`` へ置換し、外部参照が残っていないことを検証する。
+    インライン化する内容が wrapper の終了タグ（script は ``</script``、
+    style は ``</style``。大小文字非依存）を含む場合は拒否する。
 
     Args:
         source_dir: 開発用ソースのディレクトリ（index.html と src/ を含む）。
@@ -404,14 +414,15 @@ def build_single_html(source_dir: str | Path, *, output: str | Path | None = Non
 
     Raises:
         OSError: index.html または src 配下のファイルを読み込めない場合。
-        ValueError: 置換対象タグが 1 箇所に存在しない場合、外部参照
+        ValueError: 置換対象タグが 1 箇所に存在しない場合、インライン化
+            する内容が wrapper の終了タグを含む場合、外部参照
             （http(s)・プロトコル相対 ``//``）が残っている場合、または
             ファイルが UTF-8 として不正な場合。
     """
     root = Path(source_dir)
     html = _read_utf8(root / "index.html")
-    counts = [(tag, html.count(tag)) for tag, _wrapper, _rel_path in _INLINE_TARGETS]
-    for tag, count in counts:
+    for tag, _wrapper, _rel_path in _INLINE_TARGETS:
+        count = html.count(tag)
         if count == 0:
             raise ValueError(f"index.html に必要な参照 {tag!r} が見つかりません")
         if count > 1:
@@ -420,6 +431,7 @@ def build_single_html(source_dir: str | Path, *, output: str | Path | None = Non
             )
     for tag, wrapper, rel_path in _INLINE_TARGETS:
         content = _read_utf8(root / rel_path)
+        _assert_inline_closing_tag_absent(wrapper, rel_path, content)
         inline = f"<{wrapper}>\n{content}\n</{wrapper}>"
         html = html.replace(tag, inline, 1)
     _assert_no_external_references(html)

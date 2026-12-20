@@ -7,96 +7,287 @@
 <link rel="stylesheet" href="src/styles.css">
 </head>
 <body data-screen="title" data-place="部室">
-<div id="app" class="app">
+<div id="app" class="app" data-phase="title">
+
   <section id="title-screen" class="screen screen-title" aria-labelledby="game-title">
+    <div id="title-stage-bg" class="stage-bg stage-bg-decor" data-place="部室" data-slot="午後" aria-hidden="true"></div>
     <div class="title-hero">
       <p class="title-kicker">scenario-engine サンプルゲーム</p>
       <h1 id="game-title" class="game-title">
         <span class="game-title-main">鉄屑の戦記</span>
         <span class="game-title-sub">第1部 日本一編</span>
       </h1>
-      <p class="title-tagline">機甲バトルが eスポーツになった世界で、弱小チームの新人が日本一を目指す。</p>
+      <p class="title-tagline">機甲バトルが eスポーツになった世界。5日間の大会キャンプで仲間と過ごし、日本一を目指す。</p>
     </div>
     <div class="title-card">
-      <p class="title-desc">日常の行動を選び、仲間と過ごし、場所を訪れて会話しよう。積み重ねた関係値と選択が、決勝の舞台であなたの力になる。物語は全16ビート、フィールド会話は33場面。</p>
+      <p class="title-desc">朝の作戦ボードで予定を確認し、練習・バイト・整備・交流で一日を過ごす。舞台の仲間を直接クリックして話しかけよう。積み重ねた関係値と選択が、試合のパワーになる。</p>
       <div class="title-actions">
         <button id="btn-new-game" type="button" class="btn btn-primary btn-large">はじめから</button>
         <button id="btn-continue" type="button" class="btn btn-secondary btn-large" disabled>つづきから</button>
       </div>
       <p id="title-save-info" class="title-save-info">セーブデータはありません。</p>
-      <div class="title-howto">
-        <h2>あそびかた</h2>
+      <p id="title-collection" class="title-collection"></p>
+      <details class="title-howto">
+        <summary>あそびかた</summary>
         <ul>
-          <li><strong>行動を選ぶ</strong>: 練習・バイト・休む・整備・交流。1行動で1時間帯が進みます。</li>
-          <li><strong>交流</strong>: 行き先を選んで、同じ場所にいる仲間とフィールド会話。関係値が動きます。</li>
-          <li><strong>ストーリー</strong>: 条件を満たすとイベントが自動で発生。会話は「次へ」または Enter / Space で進みます。</li>
-          <li><strong>決勝</strong>: 日本一決定戦では3回のタイミング勝負。練習・整備・絆の積み重ねが勝敗を分けます。</li>
-          <li><strong>セーブ</strong>: 進行は自動でブラウザに保存されます。「つづきから」で再開できます。</li>
+          <li><strong>朝ボード</strong>: 今日の目標・同席予報・固定イベントを確認してから行動開始。</li>
+          <li><strong>舞台とミニマップ</strong>: 場所をクリックすると移動して交流。同席している仲間は舞台にも立ち、直接クリックできる。</li>
+          <li><strong>行動</strong>: 練習（3メニュー）・バイト・休む・整備・交流。1行動で1時間帯が進む。</li>
+          <li><strong>試合</strong>: ブラケットを勝ち上がり、作戦とタイミングで決める。関係値が高い仲間はサポートとして参戦。</li>
+          <li><strong>決断と周回</strong>: 選択は記録され、後日談・称号・回収帳に残る。セーブは自動。</li>
         </ul>
-        <p class="title-controls">操作: マウス / タッチ / キーボード（Enter・Space で会話送り・ミニゲームのストップ）</p>
-      </div>
+      </details>
+      <p class="title-controls">操作: マウス / タッチ / キーボード（Enter・Space で会話送り・ゲージ停止、数字キーで行動、Esc でメニュー）</p>
     </div>
     <p class="title-footer">実行時に外部通信・LLM は使用しません。すべての進行は決定論的なプログラムで計算されます。</p>
   </section>
+
   <section id="main-screen" class="screen screen-main" hidden aria-label="ゲーム画面">
     <header class="game-header">
       <div class="hdr-item hdr-time" aria-label="日付と時間帯">
-        <span class="hdr-icon" aria-hidden="true">🕒</span>
-        <span id="hdr-day"></span> <span id="hdr-slot"></span>
+        <span id="hdr-day" class="hdr-day"></span>
+        <span id="hdr-slot" class="hdr-slot"></span>
       </div>
-      <div class="hdr-item hdr-place">
+      <div class="hdr-item">
         <span class="hdr-label">現在地</span>
         <span id="hdr-place" class="hdr-value"></span>
+      </div>
+      <div class="hdr-item hdr-chapter-item">
+        <span class="hdr-label">章</span>
+        <span id="hdr-chapter" class="hdr-value"></span>
       </div>
       <div class="hdr-item hdr-goal">
         <span class="hdr-label">目標</span>
         <span id="hdr-goal" class="hdr-value"></span>
       </div>
-      <button id="btn-title" type="button" class="btn btn-ghost btn-small hdr-title-btn">タイトルへ</button>
+      <div class="hdr-buttons">
+        <button id="btn-mute" type="button" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="サウンドのオン・オフ">🔊</button>
+        <button id="btn-title" type="button" class="btn btn-ghost btn-small">タイトルへ</button>
+      </div>
     </header>
+
     <div class="game-layout">
       <div class="game-col-main">
-        <section class="panel stage-panel" aria-labelledby="stage-heading">
-          <div class="panel-head">
-            <h2 id="stage-heading">キャラクター</h2>
-            <span class="panel-legend">関係バー: 上段 あなた→相手 ／ 下段 相手→あなた</span>
+        <section class="stage-wrap" aria-label="舞台">
+          <div id="stage" class="stage" data-place="部室" data-slot="午前">
+            <div id="stage-bg" class="stage-bg" aria-hidden="true"></div>
+            <div id="stage-npcs" class="stage-npcs"></div>
+            <div id="stage-float-layer" class="stage-float-layer" aria-hidden="true"></div>
+            <div class="stage-caption">
+              <span id="stage-place-name" class="stage-place-name"></span>
+              <span id="stage-slot-name" class="stage-slot-name"></span>
+            </div>
           </div>
-          <div id="character-stage" class="character-stage"></div>
+          <p id="stage-scene-desc" class="stage-scene-desc"></p>
         </section>
+
+        <section id="morning-board" class="panel board-panel board-morning" hidden aria-labelledby="morning-title">
+          <div class="panel-head">
+            <h2 id="morning-title">朝ボード</h2>
+            <span class="panel-legend">今日の作戦を確認</span>
+          </div>
+          <div id="morning-chapter" class="board-chapter"></div>
+          <div class="board-grid">
+            <div class="board-block">
+              <h3>今日の目標</h3>
+              <div id="morning-goals" class="board-list"></div>
+            </div>
+            <div class="board-block">
+              <h3>同席予報</h3>
+              <div id="morning-company" class="board-list"></div>
+            </div>
+            <div class="board-block">
+              <h3>今日の固定イベント</h3>
+              <div id="morning-events" class="board-list"></div>
+            </div>
+          </div>
+          <div class="board-actions">
+            <button id="btn-morning-start" type="button" class="btn btn-primary btn-large">行動を始める</button>
+          </div>
+        </section>
+
+        <section id="night-board" class="panel board-panel board-night" hidden aria-labelledby="night-title">
+          <div class="panel-head">
+            <h2 id="night-title">夜の振り返り</h2>
+            <span class="panel-legend">今日の成果を確認</span>
+          </div>
+          <div class="board-grid board-grid-night">
+            <div class="board-block board-block-wide">
+              <h3>今日の出来事</h3>
+              <div id="night-log" class="board-list night-log"></div>
+            </div>
+            <div class="board-block">
+              <h3>関係値の動き</h3>
+              <div id="night-effects" class="board-list"></div>
+            </div>
+            <div class="board-block">
+              <h3>現在のステータス</h3>
+              <div id="night-stats" class="board-list"></div>
+            </div>
+          </div>
+          <div class="board-actions">
+            <button id="btn-night-next" type="button" class="btn btn-primary btn-large">夜を過ごす</button>
+          </div>
+        </section>
+
+        <section id="action-section" class="panel action-section" aria-labelledby="action-heading">
+          <div class="panel-head">
+            <h2 id="action-heading">行動</h2>
+            <span id="action-tick" class="panel-legend"></span>
+          </div>
+          <div id="action-panel" class="action-panel"></div>
+        </section>
+
+        <section id="work-panel" class="panel work-panel" hidden aria-labelledby="work-title">
+          <div class="panel-head">
+            <h2 id="work-title">バイト — タイミング</h2>
+            <span class="panel-legend">中央に近いほど報酬アップ</span>
+          </div>
+          <div class="gauge-wrap">
+            <div id="work-gauge" class="gauge" role="img" aria-label="タイミングゲージ。中央ほど高精度">
+              <div class="gauge-zone" aria-hidden="true"></div>
+              <div id="work-marker" class="gauge-marker" aria-hidden="true"></div>
+            </div>
+            <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+          </div>
+          <p id="work-result" class="work-result" aria-live="polite"></p>
+          <div class="work-actions">
+            <button id="work-stop" type="button" class="btn btn-primary btn-large">ストップ</button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="game-col-side">
+        <section class="panel relations-panel" aria-labelledby="relations-heading">
+          <div class="panel-head">
+            <h2 id="relations-heading">関係値</h2>
+            <span id="relations-note" class="panel-legend"></span>
+          </div>
+          <div id="axis-tabs" class="axis-tabs" role="tablist" aria-label="関係値の軸"></div>
+          <div id="relations-dashboard" class="relations-dashboard"></div>
+        </section>
+
         <section class="panel status-panel" aria-labelledby="status-heading">
           <h2 id="status-heading">ステータス</h2>
           <div id="status-panel" class="status-grid"></div>
         </section>
-        <section class="panel action-section" aria-labelledby="action-heading">
-          <h2 id="action-heading">行動</h2>
-          <div id="action-panel" class="action-panel"></div>
+
+        <section class="panel minimap-panel" aria-labelledby="minimap-heading">
+          <div class="panel-head">
+            <h2 id="minimap-heading">ミニマップ</h2>
+            <span class="panel-legend">クリックで移動＋交流</span>
+          </div>
+          <svg id="minimap-svg" class="minimap" viewBox="0 0 220 176" role="group" aria-label="ミニマップ。5つの場所を選んで移動できます">
+            <g id="minimap-links" class="map-links"></g>
+            <g id="minimap-nodes" class="map-nodes"></g>
+          </svg>
         </section>
-      </div>
-      <div class="game-col-side">
+
         <section class="panel timeline-panel" aria-labelledby="timeline-heading">
-          <h2 id="timeline-heading">タイムライン</h2>
+          <div class="panel-head">
+            <h2 id="timeline-heading">記録</h2>
+            <span class="panel-legend">直近の出来事</span>
+          </div>
           <div id="timeline" class="timeline" aria-live="polite"></div>
-          <div class="subblock">
-            <h3>直近の関係値変化</h3>
-            <div id="relation-changes" class="relation-changes"></div>
-          </div>
-          <div class="subblock">
-            <h3>NPCの動き <span class="muted-small">（見ていないところで）</span></h3>
-            <div id="npc-ticker" class="npc-ticker" aria-label="NPCの移動ティッカー"></div>
-          </div>
         </section>
-      </div>
+      </aside>
     </div>
   </section>
 
+  <section id="match-screen" class="screen screen-match" hidden aria-labelledby="match-title">
+    <header class="match-header">
+      <div class="match-header-main">
+        <p class="match-kicker">機甲バトル 公式戦</p>
+        <h1 id="match-title" class="match-title">試合</h1>
+        <span id="match-kind" class="match-kind"></span>
+      </div>
+      <div id="match-bracket" class="match-bracket" aria-label="ブラケット"></div>
+    </header>
+
+    <div class="match-arena">
+      <div class="match-fighter match-fighter-opponent">
+        <div id="match-opponent-visual" class="match-visual"></div>
+        <p id="match-opponent-name" class="match-fighter-name"></p>
+        <span class="match-fighter-side">対戦相手</span>
+      </div>
+      <div class="match-vs" aria-hidden="true"><span>V</span><span>S</span></div>
+      <div class="match-fighter match-fighter-player">
+        <div id="match-player-visual" class="match-visual"></div>
+        <p id="match-player-name" class="match-fighter-name"></p>
+        <span class="match-fighter-side">あなた</span>
+      </div>
+    </div>
+
+    <div class="match-info">
+      <span id="match-round" class="match-round"></span>
+      <span id="match-score-list" class="match-score-list"></span>
+    </div>
+    <p id="match-commentary" class="match-commentary" aria-live="polite"></p>
+
+    <section id="match-strategy-panel" class="match-strategy-panel" aria-labelledby="match-strategy-title">
+      <h2 id="match-strategy-title">作戦を選ぶ</h2>
+      <div id="match-strategies" class="match-strategies"></div>
+      <ul id="match-tips" class="match-tips"></ul>
+    </section>
+
+    <section id="match-gauge-panel" class="match-gauge-panel" aria-labelledby="match-gauge-title" hidden>
+      <h2 id="match-gauge-title">タイミング</h2>
+      <div class="gauge-wrap">
+        <div id="match-gauge" class="gauge gauge-match" role="img" aria-label="タイミングゲージ。中央のゾーンで止めると高精度">
+          <div class="gauge-zone" aria-hidden="true"></div>
+          <div id="match-marker" class="gauge-marker" aria-hidden="true"></div>
+        </div>
+        <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+      </div>
+      <p id="match-timing-result" class="match-timing-result" aria-live="polite"></p>
+      <div class="match-gauge-actions">
+        <button id="match-stop" type="button" class="btn btn-primary btn-large">ストップ</button>
+      </div>
+    </section>
+
+    <section id="match-result" class="match-result" aria-labelledby="match-result-title" hidden>
+      <h2 id="match-result-title">結果</h2>
+      <div class="match-result-grid">
+        <div class="match-stat">
+          <span class="match-stat-label">パワー</span>
+          <span id="match-power" class="match-stat-value">-</span>
+        </div>
+        <div class="match-stat">
+          <span class="match-stat-label">基準</span>
+          <span id="match-threshold" class="match-stat-value">-</span>
+        </div>
+        <div class="match-stat">
+          <span class="match-stat-label">ランク</span>
+          <span id="match-rank" class="match-stat-value">-</span>
+        </div>
+      </div>
+      <div class="match-supports-block">
+        <h3>発動サポート</h3>
+        <ul id="match-supports" class="match-supports"></ul>
+      </div>
+      <div class="match-result-actions">
+        <button id="match-continue" type="button" class="btn btn-primary btn-large">次へ</button>
+      </div>
+    </section>
+  </section>
+
   <section id="ending-screen" class="screen screen-ending" hidden aria-labelledby="ending-headline">
-    <div class="ending-card">
-      <p class="ending-kicker">日本一決定戦 終了</p>
+    <div id="ending-stage-bg" class="stage-bg stage-bg-decor" data-place="アリーナ控室" data-slot="夕方" aria-hidden="true"></div>
+    <div id="ending-card" class="ending-card">
+      <p class="ending-kicker">日本一編 終幕</p>
       <div class="ending-headline-row">
         <h1 id="ending-headline" class="ending-headline">CLEAR</h1>
         <p id="ending-rank" class="ending-rank"></p>
       </div>
+      <p id="ending-title" class="ending-title"></p>
       <p id="ending-tagline" class="ending-tagline"></p>
+
+      <section class="epilogue-card" aria-labelledby="ending-epilogue-title">
+        <span class="epilogue-kicker">後日談</span>
+        <h2 id="ending-epilogue-title" class="epilogue-title"></h2>
+        <p id="ending-epilogue-text" class="epilogue-text"></p>
+      </section>
+
       <div class="ending-summary">
         <section class="ending-block" aria-labelledby="ending-stats-heading">
           <h2 id="ending-stats-heading">最終ステータス</h2>
@@ -106,55 +297,61 @@
           <h2 id="ending-relations-heading">関係値の記録</h2>
           <div id="ending-relations" class="ending-relations"></div>
         </section>
+        <section class="ending-block" aria-labelledby="ending-collection-heading">
+          <h2 id="ending-collection-heading">回収帳</h2>
+          <div id="ending-collection" class="ending-collection"></div>
+        </section>
       </div>
+
       <div class="ending-actions">
-        <button id="btn-restart" type="button" class="btn btn-primary btn-large">もう一度あそぶ</button>
+        <button id="btn-restart" type="button" class="btn btn-primary btn-large">もう一度</button>
         <button id="btn-ending-title" type="button" class="btn btn-secondary btn-large">タイトルへ</button>
       </div>
     </div>
   </section>
-</div>
-<div id="dialogue-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogue-title" hidden>
-  <div class="dialogue-panel">
-    <header class="dialogue-head">
-      <div class="dialogue-head-main">
-        <h2 id="dialogue-title" class="dialogue-title"></h2>
-        <span id="dialogue-place" class="dialogue-place"></span>
+
+  <div id="menu-overlay" class="overlay" hidden>
+    <div class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <h2 id="menu-title">メニュー</h2>
+      <p class="menu-note">進行は自動でセーブされています。</p>
+      <div class="menu-actions">
+        <button id="btn-menu-resume" type="button" class="btn btn-primary btn-large">つづける</button>
+        <button id="btn-menu-title" type="button" class="btn btn-secondary btn-large">タイトルへ</button>
       </div>
-      <span id="dialogue-progress" class="dialogue-progress"></span>
-    </header>
-    <div id="dialogue-lines" class="dialogue-lines"></div>
-    <div id="dialogue-effects" class="dialogue-effects" hidden></div>
-    <footer class="dialogue-foot">
-      <span class="dialogue-hint">Enter / Space でも進めます</span>
-      <button id="dialogue-next" type="button" class="btn btn-primary">次へ</button>
-    </footer>
+    </div>
   </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <section id="dialogue-overlay" class="dialogue-dock" role="dialog" aria-modal="false" aria-labelledby="dialogue-title" hidden>
+    <div class="dialogue-panel">
+      <header class="dialogue-head">
+        <div class="dialogue-head-main">
+          <h2 id="dialogue-title" class="dialogue-title"></h2>
+          <span id="dialogue-place" class="dialogue-place"></span>
+        </div>
+        <span id="dialogue-progress" class="dialogue-progress"></span>
+      </header>
+      <div id="dialogue-lines" class="dialogue-lines"></div>
+      <div id="dialogue-effects" class="dialogue-effects" hidden></div>
+      <div id="dialogue-choices" class="dialogue-choices" hidden></div>
+      <footer class="dialogue-foot">
+        <span class="dialogue-hint">クリック / Enter / Space で進む</span>
+        <button id="dialogue-next" type="button" class="btn btn-primary">次へ</button>
+      </footer>
+    </div>
+  </section>
+
 </div>
 
-<div id="minigame-overlay" class="overlay overlay-minigame" role="dialog" aria-modal="true" aria-labelledby="minigame-title" hidden>
-  <div class="minigame-panel">
-    <header class="minigame-head">
-      <h2 id="minigame-title" class="minigame-title">タイミング勝負</h2>
-      <span id="minigame-round" class="minigame-round"></span>
-    </header>
-    <p id="minigame-desc" class="minigame-desc"></p>
-    <div id="minigame-status" class="minigame-status" aria-live="polite"></div>
-    <div class="gauge-wrap">
-      <div id="minigame-gauge" class="gauge" role="img" aria-label="タイミングゲージ。中央のゾーンでストップすると高精度">
-        <div class="gauge-zone" aria-hidden="true"></div>
-        <div id="minigame-marker" class="gauge-marker" aria-hidden="true"></div>
-      </div>
-      <div class="gauge-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
-    </div>
-    <div id="minigame-result" class="minigame-result" aria-live="polite"></div>
-    <div class="minigame-actions">
-      <button id="minigame-stop" type="button" class="btn btn-primary btn-large minigame-stop">ストップ</button>
-    </div>
-  </div>
-</div>
+<section id="fatal-error" class="fatal-error" role="alert" hidden>
+  <h1 class="fatal-title">読み込みエラー</h1>
+  <p id="fatal-message" class="fatal-message"></p>
+</section>
+
 <noscript><p class="noscript-message">このゲームを遊ぶには JavaScript を有効にしてください。</p></noscript>
 <script src="src/game_data.js"></script>
+<script src="src/game_content.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/main.js"></script>
 </body>
