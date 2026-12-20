@@ -131,3 +131,12 @@
 - 独立テスト（実装非参照）: `tests/test_generation.py` に 14 本/18 ケース追加（269→287）。既定/明示 env、stdout 1 MiB ちょうど/+1/無限出力/早期終了、`write_work_config`・承認保存のハードリンク先不変、timeout 透過・例外型のみ判定、24 KiB ちょうど境界、`max_items` 直接拒否、CLI `cli_flags` 厳密6キー、`CastMember` 空 `forbidden` 拒否等。
 - 文書同期: spec / design に env 既定・stdout 上限・一意一時ファイル＋`os.replace`・`write_work_config` を反映。README 859 passed。
 - 実装ゲート R1: 4ペルソナ全員承認（[重大]0 / [警告]0、分離:可・サブエージェント審査）。最終検証: verify 859 passed / architecture Tier1 0 exit 0 / generation テスト 301 passed / 両デモ OK。Retro `docs/loop/generation-hardening-retro.md`、cost `docs/loop/cost/runs/generation-hardening__20261220-140743.json`。loop-spec は 2026-12-20 のユーザー閉loop承認後に `status: done` へ更新した。
+
+## Cycle 16（2026-12-20）: part1-sample-game-rework（L4）
+
+- ユーザー指示「複数のサブエージェントから企画段階から詰めなおして今のシナリオ制作基盤はそのままにやり直して私がプレイして満足できるレベルまでブラッシュアップしてください」により、サンプルゲームを全面再設計（`sample-game-scenes` は未着手のまま統合）。
+- 3つの企画サブエージェント（ゲームデザイン・プレイヤー体験・物語/コンテンツ）の提案を統合し、「5日間の大会キャンプ」の spec（AC-G20〜G33）/ design を確定。設計ゲートは R1〜R4 で4ペルソナ承認。
+- 実装を4担当（エンジン v2・UI 舞台/演出・コンテンツ・export 5資産化）に分離。独立テストは実装非参照で v2 契約へ書き直し（Node engine 68・dom_wiring 13・Python export 47）。
+- 実ブラウザで通し確認し、表示不具合3点（第0章・試合結果欄残留・コレクション未記録）を修正・再確認。コンソールエラー0。
+- 並行セッションの完了済み作業（台詞改訂・3D音声OFF・field talk）はユーザー判断により独立コミット `cab6877` で採用・整理。
+- 実装ゲート: 4ペルソナ承認（[重大]/[警告]0）。最終 verify 910 passed / architecture Tier1 0 exit 0。Retro `docs/loop/part1-sample-game-rework-retro.md`、cost `docs/loop/cost/runs/part1-sample-game-rework__20261220-185529.json`。ローカルコミット `70cb02f`（実装）・`e798da4`（テスト）・`caf70cb`（文書）。ユーザー承認で閉loop（status: done）。

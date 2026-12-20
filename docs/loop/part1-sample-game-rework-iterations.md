@@ -40,6 +40,7 @@
   実ブラウザ通し確認済み（コンソールエラー0）。
 - 記録: Retro `docs/loop/part1-sample-game-rework-retro.md`、cost
   `docs/loop/cost/runs/part1-sample-game-rework__20261220-185529.json`、ボード判定ログ、タスク README。
-- 閉loop: 完了条件を満たした。loop-spec の `status: approved→done` 更新は人間の閉loop承認後に実行する。
+- 閉loop: 完了条件を満たした。2026-12-20 にユーザーが閉loopを承認（「承認です」）したため、
+  `docs/loop/part1-sample-game-rework.md` の frontmatter を `status: approved→done` に更新した（閉loop）。
 
 LOOP_DONE

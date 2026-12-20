@@ -1,6 +1,6 @@
 ---
 goal: part1-sample-game-rework
-status: approved
+status: done
 level: L4
 max_iterations: 12
 no_progress_limit: 3

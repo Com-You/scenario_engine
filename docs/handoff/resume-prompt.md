@@ -1,7 +1,7 @@
 # 引き継ぎプロンプト（新セッション用）
 
 新しいセッションに下のブロックをそのまま貼る。状態は 2026-12-20 時点
-（generation-pipeline・generation-hardening・part1-sample-game・sample-game-hardening・residual-hardening は閉loop済み、part1-sample-game-rework は閉loop承認待ち）。
+（記録済みの全ループは閉loop済み。approved のまま残っているループはなし）。
 
 ```text
 AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ「検証」）の続きを L4 ループで進めてください。
@@ -40,7 +40,7 @@ AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ�
     4ペルソナ実装ゲート承認（[重大]/[警告]0。R1 の指摘は並行セッション分の整理コミットと dom_wiring 拡張で解消）。
     Retro: docs/loop/part1-sample-game-rework-retro.md、cost: docs/loop/cost/runs/part1-sample-game-rework__20261220-185529.json。
     iterations: docs/loop/part1-sample-game-rework-iterations.md（末行 LOOP_DONE）。
-    loop-spec は status: approved のまま（**閉loop承認待ち**。人間承認後に status: done へ）。
+    loop-spec はユーザー閉loop承認（2026-12-20）により status: done。
 - 保留:
   - シナリオ仕上げ: M1〜M15 一巡済み（docs/tasks/scenario-polish/iterations.md・roadmap.md）。
     残りは再検討条件付き保留（M11b データ適用、L-1 variant 回避、time タグ拡充、累積レビュー予約項目）。
@@ -60,8 +60,6 @@ AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ�
 
 ## 最初にやることの推奨
 1. 上記の検証を再実行して現状を確認する。
-2. part1-sample-game-rework の閉loop承認を求め、承認後に docs/loop/part1-sample-game-rework.md の
-   frontmatter status を approved→done に更新する（「ループ再開」では閉loop待ちに分類される）。
-3. 次に進める作業をユーザーに選ばせる（サンプルゲームのさらに先の作り込み、シナリオ仕上げの
-   保留項目、generation 残余 [提案] の硬化、別テーマ）。
+2. 次に進める作業をユーザーに選ばせる（サンプルゲームのさらに先の作り込み、シナリオ仕上げの
+   保留項目、generation 残余 [提案] の硬化、別テーマ）。「ループ再開」対象の approved ループは現状なし。
 ```
