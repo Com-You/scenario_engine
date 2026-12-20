@@ -1,13 +1,13 @@
 # 引き継ぎプロンプト（新セッション用）
 
 新しいセッションに下のブロックをそのまま貼る。状態は 2026-12-20 時点
-（generation-pipeline・generation-hardening・part1-sample-game は閉loop済み、sample-game-hardening は閉loop承認待ち）。
+（generation-pipeline・generation-hardening・part1-sample-game・sample-game-hardening は閉loop済み、residual-hardening は閉loop承認待ち）。
 
 ```text
 AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ「検証」）の続きを L4 ループで進めてください。
 
 ## 現在の状態（2026-12-20 時点）
-- 検証: powershell -File tools/agent/verify.ps1 → inspectionStatus=passed（899 passed）。
+- 検証: powershell -File tools/agent/verify.ps1 → inspectionStatus=passed（903 passed）。
   review-architecture.ps1 -FailOn warning → Tier1 0 / exit 0。
 - 完了済み（docs/loop/ と docs/tasks/ に記録）:
   - M1-core（候補プール・条件評価・選択）: docs/tasks/m1-core/
@@ -27,9 +27,13 @@ AGENTS.md を読み、このプロジェクト（scenario-engine / フォルダ�
     正本: docs/spec/part1-sample-game.md / docs/design/part1-sample-game.md、遊び方: sample_game/part1_japan1/README.md。
     iterations: docs/loop/part1-sample-game-iterations.md（末行 LOOP_DONE）。
   - sample-game-hardening: RULES の一本化、sample_game_export の層宣言、外部参照検出・story 境界、
-    DOM 結線の静的監査。4ペルソナ実装ゲート承認（[重大]/[警告]0）。
+    DOM 結線の静的監査。4ペルソナ実装ゲート承認（[重大]/[警告]0）、閉loop済み（status: done）。
     Retro: docs/loop/sample-game-hardening-retro.md、cost: docs/loop/cost/runs/sample-game-hardening__20261220-155709.json。
     iterations: docs/loop/sample-game-hardening-iterations.md（末行 LOOP_DONE）。
+  - residual-hardening: run_cli のドレイン join 未完了検出・明示 env 注意喚起・load_part1_story の stat 先判定・
+    DOM 監査拡張。4ペルソナ実装ゲート承認（[重大]/[警告]0）。
+    Retro: docs/loop/residual-hardening-retro.md、cost: docs/loop/cost/runs/residual-hardening__20261220-162333.json。
+    iterations: docs/loop/residual-hardening-iterations.md（末行 LOOP_DONE）。
     loop-spec は status: approved のまま（**閉loop承認待ち**。人間承認後に status: done へ）。
 - 保留:
   - シナリオ仕上げ: M1〜M15 一巡済み（docs/tasks/scenario-polish/iterations.md・roadmap.md）。

@@ -44,6 +44,8 @@
 - 最終検証: `verify.ps1` → `inspectionStatus=passed`（**903 passed**、ruff check/format/mypy OK）。
   `review-architecture.ps1 -FailOn warning` → Tier1 0 / exit 0。
 - Retro: `docs/loop/residual-hardening-retro.md`。cost: `docs/loop/cost/runs/residual-hardening__20261220-162333.json`。
-- 閉loop: 完了条件を満たした。loop-spec の `status: approved→done` 更新は人間の閉loop承認後に実行する。
+- 閉loop: 完了条件を満たした。2026-12-20 にユーザーが「閉じる許可も複数のサブエージェントでチェックして問題なければそのまま閉じて」と指示し、
+  2名の読み取り専用監査（ループ規約/記録・検証/文書）が「閉loop可（条件付き OK）」と判定。指摘された README のループ列挙と
+  resume-prompt の陳腐化を修正したため、`docs/loop/residual-hardening.md` の frontmatter を `status: approved→done` に更新した（閉loop）。
 
 LOOP_DONE

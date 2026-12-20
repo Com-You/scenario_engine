@@ -9,7 +9,7 @@
 - M1-core 完了: 候補プール・条件評価・選択ポリシー（`src/scenario_engine/pool/`、`src/scenario_engine/selection/`。`docs/tasks/m1-core/`）。
 - M2 完了: ストーリービート層（共通シーン→日常→特別シーン→エンディング。`src/scenario_engine/story/`、`WorldSimulator` 統合。`docs/spec/story-layer.md`、`docs/tasks/story-layer/`）。
 - 候補プールの WorldSimulator 統合を実装: ペア文脈での絞り込み→選択→effects→pending。状態は snapshot/保存に統合（`docs/spec/pool-integration.md`、`docs/tasks/pool-integration/`）。
-- 自律ループは `docs/loop/` 配下（`scenario-engine.md`、`m2-hardening.md`、`pool-integration.md`、`generation-pipeline.md`、`generation-hardening.md`、`part1-sample-game.md`、`sample-game-hardening.md`）。L4 運用はユーザー指示による（`allow_*` は全 false）。
+- 自律ループは `docs/loop/` 配下（`scenario-engine.md`、`m2-hardening.md`、`pool-integration.md`、`generation-pipeline.md`、`generation-hardening.md`、`part1-sample-game.md`、`sample-game-hardening.md`、`residual-hardening.md`）。L4 運用はユーザー指示による（`allow_*` は全 false）。
 - 1部シナリオ磨き上げ（polish ロードマップ M1〜M15）: 台詞データ33場面、帯域表・時間帯タグ・片思い/群像の場面群、c スロット、フラグDAG 検査。golden は M1〜M15 期間中不変。記録は `docs/tasks/scenario-polish/`。最新 verify は 903 passed。
 - generation-pipeline 実装完了: オフライン生成パイプライン（列挙・生成・検証・意味チェック・承認ストア・人の操作 CLI・独立テスト。`src/scenario_engine/generation/`、`scripts/generation_cli.py`、`tests/test_generation.py`。仕様 `docs/spec/generation-pipeline.md`、設計 `docs/design/generation-pipeline.md`、タスク `docs/tasks/generation-pipeline/`）。数値は LLM に決めさせず専用の effect table からプログラムが合成し、自動入庫はしない。
 - 1部 日本一編 サンプルゲーム実装: scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、単一HTMLで遊べる「鉄屑の戦記 第1部 日本一編」（`sample_game/part1_japan1/dist/part1_japan1.html`）を作成。日常行動・NPC自律配置・フィールド会話・ストーリービート・関係値/フラグ・決勝ミニゲーム・勝敗エンディング・セーブを実行時LLMなしで提供。仕様 `docs/spec/part1-sample-game.md`、設計 `docs/design/part1-sample-game.md`、説明 `sample_game/part1_japan1/README.md`。
