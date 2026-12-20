@@ -2283,3 +2283,164 @@ test("deserializeState は不正データを例外なしで ok:false と state:u
   assertDeserializeRejected(data, stateWithMutation(state, (s) => { s.log = {}; }));
   assert.equal(JSON.stringify(data), dataSnapshot);
 });
+
+// --- AC-G9: role-based direction selection (synthetic scenes) ---
+
+test("aRole が npc だけ一致する場面は [npc, player] 向きに反転して選ばれる", () => {
+  const data = dataWithSyntheticScene({
+    id: "role_a_only_npc",
+    aRole: "マネージャー",
+    lines: [
+      { speaker: "a", text: "{a}" },
+      { speaker: "b", text: "{b}" },
+    ],
+    effects: { primary: 2, secondary: 1 },
+    effectsByAxis: {},
+  });
+  const cfg = configSenaSoloClub();
+  const state = engine.createNewGame(data, cfg.seed);
+  state.tick = cfg.tick;
+  const snapshot = clone(state);
+  const result = engine.performAction(data, state, { type: "talk", place: "部室" });
+  assert.equal(result.ok, true);
+  assert.equal(result.event.type, "fieldTalk");
+  assert.equal(result.event.sceneId, "role_a_only_npc");
+  assert.deepEqual(result.event.pair, ["sena", "player"]);
+  assert.deepEqual(result.event.lines, [
+    { speaker: "sena", text: "瀬名ユキ" },
+    { speaker: "player", text: "蒼井ハヤト" },
+  ]);
+  assertEffectsMatch(
+    result.event.effects,
+    expectedFieldTalkEffects(data, snapshot, data.scenes[0], "sena", "player"),
+  );
+});
+
+test("aRole と bRole が両方の向きで満たせる場合と未指定の場合は [player, npc] を優先する", () => {
+  const cfg = configSenaSoloClub();
+  const defaultData = dataWithSyntheticScene({ id: "role_default" });
+  const defaultResult = talkAtConfig(defaultData, cfg, "部室");
+  assert.equal(defaultResult.ok, true);
+  assert.equal(defaultResult.event.type, "fieldTalk");
+  assert.equal(defaultResult.event.sceneId, "role_default");
+  assert.deepEqual(defaultResult.event.pair, ["player", "sena"]);
+
+  const bothData = dataWithSyntheticScene({ id: "role_both", aRole: "選手", bRole: "選手" });
+  const sena = bothData.characters.find((character) => character.id === "sena");
+  assert.ok(sena);
+  sena.role = "選手";
+  const bothResult = talkAtConfig(bothData, cfg, "部室");
+  assert.equal(bothResult.ok, true);
+  assert.equal(bothResult.event.type, "fieldTalk");
+  assert.equal(bothResult.event.sceneId, "role_both");
+  assert.deepEqual(bothResult.event.pair, ["player", "sena"]);
+});
+
+test("bRole は b 側の役割で判定され一致時は選ばれ不一致時は選ばれない", () => {
+  const cfg = configSenaSoloClub();
+  const matchData = dataWithSyntheticScene({ id: "role_b_match", bRole: "マネージャー" });
+  const match = talkAtConfig(matchData, cfg, "部室");
+  assert.equal(match.ok, true);
+  assert.equal(match.event.type, "fieldTalk");
+  assert.equal(match.event.sceneId, "role_b_match");
+  assert.deepEqual(match.event.pair, ["player", "sena"]);
+
+  const mismatchData = dataWithSyntheticScene({ id: "role_b_mismatch", bRole: "監督" });
+  const mismatchState = engine.createNewGame(mismatchData, cfg.seed);
+  mismatchState.tick = cfg.tick;
+  const mismatch = engine.performAction(mismatchData, mismatchState, {
+    type: "talk",
+    place: "部室",
+  });
+  assert.equal(mismatch.ok, true);
+  assert.equal(mismatch.event.type, "action");
+  assert.equal(mismatch.event.sceneId, null);
+  assert.equal(mismatch.state.tick, cfg.tick + 1);
+  assert.deepEqual(mismatch.state.feelings, mismatchState.feelings);
+
+  const reverseData = dataWithSyntheticScene({ id: "role_b_reverse", bRole: "選手" });
+  const reverse = talkAtConfig(reverseData, cfg, "部室");
+  assert.equal(reverse.ok, true);
+  assert.equal(reverse.event.type, "fieldTalk");
+  assert.equal(reverse.event.sceneId, "role_b_reverse");
+  assert.deepEqual(reverse.event.pair, ["sena", "player"]);
+});
+
+test("fresh の直近窓は tick=last+3 では非fresh、tick=last+4 では fresh になる", () => {
+  const data = dataWithScenes(["greeting_warm", "tease"]);
+  const cfg = cachedConfig(
+    "senaSoloClubAtTick10",
+    (locations) => locations.sena === "部室" && locations.minato !== "部室",
+    [10],
+  );
+  const nonFreshState = engine.createNewGame(data, cfg.seed);
+  nonFreshState.tick = cfg.tick;
+  nonFreshState.sceneLastUsed = {
+    "player|sena|greeting_warm": cfg.tick - 3,
+    "player|sena|tease": 0,
+  };
+  const nonFresh = engine.performAction(data, nonFreshState, { type: "talk", place: "部室" });
+  assert.equal(nonFresh.ok, true);
+  assert.equal(nonFresh.event.type, "fieldTalk");
+  assert.equal(nonFresh.event.sceneId, "tease");
+  assert.equal(nonFresh.state.sceneLastUsed["player|sena|tease"], cfg.tick);
+  assert.equal(nonFresh.state.sceneLastUsed["player|sena|greeting_warm"], cfg.tick - 3);
+
+  const freshState = engine.createNewGame(data, cfg.seed);
+  freshState.tick = cfg.tick;
+  freshState.sceneLastUsed = {
+    "player|sena|greeting_warm": cfg.tick - 4,
+    "player|sena|tease": cfg.tick,
+  };
+  const fresh = engine.performAction(data, freshState, { type: "talk", place: "部室" });
+  assert.equal(fresh.ok, true);
+  assert.equal(fresh.event.type, "fieldTalk");
+  assert.equal(fresh.event.sceneId, "greeting_warm");
+  assert.equal(fresh.state.sceneLastUsed["player|sena|greeting_warm"], cfg.tick);
+  assert.equal(fresh.state.sceneLastUsed["player|sena|tease"], cfg.tick);
+});
+
+test("c_role が無くても話者 c や {c} トークンがある場面は c を必要と判定する", () => {
+  const solo = configSenaSoloClub();
+  const speakerCData = dataWithSyntheticScene({
+    id: "c_speaker_no_role",
+    lines: [
+      { speaker: "a", text: "{a}" },
+      { speaker: "c", text: "{c}" },
+    ],
+  });
+  const speakerCSolo = talkAtConfig(speakerCData, solo, "部室");
+  assert.equal(speakerCSolo.ok, true);
+  assert.equal(speakerCSolo.event.type, "action");
+  assert.equal(speakerCSolo.event.sceneId, null);
+  assert.equal(speakerCSolo.state.tick, solo.tick + 1);
+
+  const tokenCData = dataWithSyntheticScene({
+    id: "c_token_no_role",
+    lines: [{ speaker: "a", text: "{a}は{c}を呼んだ" }],
+  });
+  const tokenCSolo = talkAtConfig(tokenCData, solo, "部室");
+  assert.equal(tokenCSolo.ok, true);
+  assert.equal(tokenCSolo.event.type, "action");
+  assert.equal(tokenCSolo.event.sceneId, null);
+
+  const baselineData = dataWithSyntheticScene({ id: "c_baseline" });
+  const baseline = talkAtConfig(baselineData, solo, "部室");
+  assert.equal(baseline.ok, true);
+  assert.equal(baseline.event.type, "fieldTalk");
+  assert.equal(baseline.event.sceneId, "c_baseline");
+
+  const together = configSenaMinatoClub();
+  const speakerCTogether = talkAtConfig(speakerCData, together, "部室");
+  assert.equal(speakerCTogether.ok, true);
+  assert.equal(speakerCTogether.event.type, "fieldTalk");
+  assert.equal(speakerCTogether.event.sceneId, "c_speaker_no_role");
+  assert.equal(speakerCTogether.event.pair[0], "player");
+  assert.equal(speakerCTogether.event.lines.length, 2);
+  assert.equal(speakerCTogether.event.lines[0].speaker, "player");
+  assert.equal(speakerCTogether.event.lines[0].text, "蒼井ハヤト");
+  const cSpeaker = speakerCTogether.event.lines[1].speaker;
+  assert.ok(cSpeaker === "minato" || cSpeaker === "sena");
+  assert.equal(speakerCTogether.event.pair.includes(cSpeaker), false);
+  assert.equal(speakerCTogether.event.lines[1].text, charName(speakerCData, cSpeaker));
+});
