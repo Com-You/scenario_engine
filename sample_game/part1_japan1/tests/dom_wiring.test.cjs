@@ -300,6 +300,44 @@ test("styles.css の .btn は min-height 44px 以上を持つ", () => {
   );
 });
 
+test("index.html にウォッチモードの操作要素と pause の aria-pressed が存在する", () => {
+  const indexIds = collectIndexIds(indexHtml);
+  for (const id of [
+    "btn-watch",
+    "watch-controls",
+    "btn-watch-pause",
+    "btn-watch-speed",
+    "btn-watch-exit",
+  ]) {
+    assert.ok(indexIds.has(id), `index.html に #${id} が存在する`);
+  }
+  const openTags = indexHtml.match(/<[^>]+>/g) || [];
+  const pauseTag = openTags.find((tag) => /id=["']btn-watch-pause["']/.test(tag));
+  assert.ok(pauseTag, "index.html に #btn-watch-pause の要素がある");
+  assert.equal(/aria-pressed\s*=/.test(pauseTag), true, "#btn-watch-pause が aria-pressed を持つ");
+});
+
+test("main.js は data-watch を設定しウォッチ操作 ID をすべて参照し aria-pressed を更新する", () => {
+  const setsWatch =
+    /\.dataset\.watch\s*=/.test(mainSource) ||
+    /setAttribute\s*\(\s*["']data-watch["']\s*,/.test(mainSource);
+  assert.equal(setsWatch, true, "main.js が dataset.watch または data-watch を設定する");
+  const referencedIds = collectReferencedIds(mainSource);
+  for (const id of [
+    "btn-watch",
+    "watch-controls",
+    "btn-watch-pause",
+    "btn-watch-speed",
+    "btn-watch-exit",
+  ]) {
+    assert.ok(referencedIds.has(id), `main.js が #${id} を参照する`);
+  }
+  assert.ok(
+    /setAttribute\s*\(\s*["']aria-pressed["']\s*,/.test(mainSource),
+    "main.js が aria-pressed を更新する（pause の状態表示）",
+  );
+});
+
 test("engine.js に Math.random と Date.now が含まれない", () => {
   // main.js の Date.now は演出フォールバックのみ許可し、決定論を担う engine.js は禁止する。
   assert.equal(engineSource.includes("Math.random"), false, "engine.js に Math.random が無い");

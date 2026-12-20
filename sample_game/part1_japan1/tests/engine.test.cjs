@@ -3818,42 +3818,87 @@ test("getEndingInfo は endingKey と ctx から ended/clear/rank/tagline/card/t
   assert.equal(trueInfo.rank, CONTENT.ui.endingOutcome.true);
 });
 
-test("epilogueFor は未終了で null、終了済みで {id,title,text,hidden} を返し hidden を text に連結しない", () => {
+function endingPartVariants(content, category, key) {
+  const group = content.endingParts && content.endingParts[category];
+  if (!group) return [];
+  const value = Array.isArray(group) ? group : key === undefined ? null : group[key];
+  if (!Array.isArray(value)) return [];
+  return value.filter((item) => typeof item === "string" && item.length > 0);
+}
+
+function decisionPartVariants(content, decisionId) {
+  const group = content.endingParts && content.endingParts.decision;
+  const options = group && group[decisionId];
+  if (!options || typeof options !== "object") return [];
+  return Object.values(options).flatMap((variants) =>
+    Array.isArray(variants)
+      ? variants.filter((item) => typeof item === "string" && item.length > 0)
+      : [],
+  );
+}
+
+function fullCompositionState() {
+  return championState((state) => {
+    state.feelings["player|sena|affinity"] = 80;
+    state.feelings["player|sena|trust"] = 80;
+    state.feelings["player|sena|romance"] = 60;
+    state.decisions = { semi: "cheer", yuki: "honest", final: "minato" };
+    state.arcs = { minato: 1, sena: 3, akagi: 2, kurogane_jr: 0 };
+    state.world.log = [1, 2, 3].map((id) => ({
+      id,
+      tick: 0,
+      pairKey: "akagi|minato",
+      place: null,
+      kind: "daily",
+      summaryKey: `witness_log_${id}`,
+      witnessMask: 1,
+      knowMask: 1,
+    }));
+  });
+}
+
+test("epilogueFor は未終了で null、終了済みで合成カード {id,title,text,hidden:''} を返す", () => {
   const ctx = freshCtx();
   assert.equal(engine.epilogueFor(ctx, newGame(ctx)), null);
   const champion = engine.resolveEnding(ctx, championState());
+  assert.equal(champion.key, "END-champion-none");
   const card = ENDINGS.cards.epi_none;
+  const content = ctx.content;
   const base = engine.epilogueFor(ctx, champion.state);
-  assert.deepEqual(base, {
-    id: "epi_none",
-    title: card.title,
-    text: card.text,
-    hidden: card.hidden,
-  });
-  assert.ok(base.title.length > 0);
-  assert.ok(base.text.length > 0);
-  assert.ok(base.hidden.length > 0);
-  assert.equal(base.text.includes(card.hidden), false, "hidden は text に連結されない");
+  assert.equal(base.id, "epi_none");
+  assert.equal(base.title, card.title);
+  assert.equal(base.hidden, "");
+  const parts = base.text.split("\n\n");
+  assert.equal(parts.length, 2);
+  assert.ok(endingPartVariants(content, "outcome", "champion").includes(parts[0]));
+  assert.ok(endingPartVariants(content, "relationship", "epi_none").includes(parts[1]));
+  assert.equal(base.text, parts.join("\n\n"));
+
   const collectedCtx = buildCtx({ meta: parseMeta({ cards: ["epi_none"] }) });
   const collected = engine.epilogueFor(collectedCtx, champion.state);
-  assert.deepEqual(collected, base);
-  assert.equal(collected.text, card.text, "収集済みでも text は変わらない");
-  assert.equal(collected.hidden, card.hidden, "hidden は別フィールドで返る");
-  assert.equal(collected.text.includes(collected.hidden), false);
+  assert.equal(collected.id, base.id);
+  assert.equal(collected.title, base.title);
+  assert.equal(collected.hidden, "");
+  const collectedParts = collected.text.split("\n\n");
+  assert.equal(collectedParts.length, 3);
+  assert.deepEqual(collectedParts.slice(0, 2), parts);
+  assert.ok(endingPartVariants(content, "hidden").includes(collectedParts[2]));
+  assert.notEqual(collected.text, base.text);
 });
 
-test("epilogueFor は新エンディングカードでも endings.cards の title/text を返す", () => {
+test("epilogueFor は新エンディングカードでも合成本文と endings.cards の title・hidden 空を返す", () => {
   const ctx = freshCtx();
-  const badState = newGame(ctx);
-  badState.story.flags.push("燃え尽き");
+  const badState = endingBaseState((state) => {
+    state.story.flags.push("燃え尽き");
+  });
   const bad = engine.resolveEnding(ctx, badState);
   assert.equal(bad.key, "END-bad-burnout");
   const badEpilogue = engine.epilogueFor(ctx, bad.state);
   assert.equal(badEpilogue.id, "epi_bad_burnout");
   assert.equal(badEpilogue.title, ENDINGS.cards.epi_bad_burnout.title);
-  assert.equal(badEpilogue.text, ENDINGS.cards.epi_bad_burnout.text);
-  assert.ok(badEpilogue.title.length > 0);
-  assert.ok(badEpilogue.text.length > 0);
+  assert.equal(badEpilogue.hidden, "");
+  assert.ok(endingPartVariants(ctx.content, "outcome", "bad_burnout").includes(badEpilogue.text));
+  assert.notEqual(badEpilogue.text, ENDINGS.cards.epi_bad_burnout.text);
 
   const trueCtx = buildCtx({ meta: parseMeta({ clears: 1 }) });
   const trueResult = engine.resolveEnding(trueCtx, championState());
@@ -3861,7 +3906,297 @@ test("epilogueFor は新エンディングカードでも endings.cards の titl
   const trueEpilogue = engine.epilogueFor(trueCtx, trueResult.state);
   assert.equal(trueEpilogue.id, "epi_true");
   assert.equal(trueEpilogue.title, ENDINGS.cards.epi_true.title);
-  assert.ok(trueEpilogue.text.length > 0);
+  assert.equal(trueEpilogue.hidden, "");
+  assert.ok(endingPartVariants(trueCtx.content, "outcome", "true").includes(trueEpilogue.text));
+  assert.notEqual(trueEpilogue.text, ENDINGS.cards.epi_true.text);
+});
+
+test("合成エンディングは同一 state・同一 content で epilogueFor の text が完全一致する", () => {
+  const ctx = freshCtx();
+  const state = engine.resolveEnding(ctx, fullCompositionState()).state;
+  const first = engine.epilogueFor(ctx, state);
+  const second = engine.epilogueFor(ctx, state);
+  assert.equal(first.text, second.text);
+  assert.deepEqual(first, second);
+  const metaCtx = { ...ctx, meta: parseMeta({ cards: [first.id] }) };
+  const withHiddenFirst = engine.epilogueFor(metaCtx, state);
+  const withHiddenSecond = engine.epilogueFor(metaCtx, state);
+  assert.equal(withHiddenFirst.text, withHiddenSecond.text);
+  assert.deepEqual(withHiddenFirst, withHiddenSecond);
+  assert.notEqual(withHiddenFirst.text, "");
+});
+
+test("合成エンディングは outcome→relationship→romance→decision→arc→witness→hidden の順で連結される", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const resolved = engine.resolveEnding(ctx, fullCompositionState());
+  assert.equal(resolved.key, "END-champion-sena-romance");
+  const state = resolved.state;
+  const base = engine.epilogueFor(ctx, state);
+  assert.equal(base.id, ENDINGS.registry[resolved.key].cardId);
+  assert.equal(base.title, ENDINGS.cards[base.id].title);
+  assert.equal(base.hidden, "");
+  const parts = base.text.split("\n\n");
+  assert.equal(parts.length, 6);
+  assert.ok(endingPartVariants(content, "outcome", "champion").includes(parts[0]));
+  assert.ok(endingPartVariants(content, "relationship", base.id).includes(parts[1]));
+  assert.ok(endingPartVariants(content, "romance").includes(parts[2]));
+  assert.ok(content.endingParts.decision.final.minato.includes(parts[3]));
+  assert.ok(endingPartVariants(content, "arc", "sena").includes(parts[4]));
+  assert.ok(endingPartVariants(content, "witness").includes(parts[5]));
+  assert.equal(base.text, parts.join("\n\n"));
+
+  const metaCtx = { ...ctx, meta: parseMeta({ cards: [base.id] }) };
+  const withHidden = engine.epilogueFor(metaCtx, state);
+  assert.equal(withHidden.id, base.id);
+  assert.equal(withHidden.title, base.title);
+  assert.equal(withHidden.hidden, "");
+  const allParts = withHidden.text.split("\n\n");
+  assert.equal(allParts.length, 7);
+  assert.deepEqual(allParts.slice(0, 6), parts);
+  assert.ok(endingPartVariants(content, "hidden").includes(allParts[6]));
+  assert.equal(withHidden.text, allParts.join("\n\n"));
+});
+
+test("合成パート romance は最上位相手の romance 40 以上、decision は final→yuki→semi の優先1つだけを出す", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const withSenaRomance = (value) =>
+    championState((state) => {
+      state.feelings["player|sena|affinity"] = 80;
+      state.feelings["player|sena|trust"] = 80;
+      state.feelings["player|sena|romance"] = value;
+    });
+  const lowState = engine.resolveEnding(ctx, withSenaRomance(39)).state;
+  const lowEpilogue = engine.epilogueFor(ctx, lowState);
+  const lowParts = lowEpilogue.text.split("\n\n");
+  assert.equal(lowParts.length, 2);
+  assert.equal(lowEpilogue.text.includes(content.endingParts.romance[0]), false);
+  assert.equal(
+    content.endingParts.romance.some((variant) => lowEpilogue.text.includes(variant)),
+    false,
+  );
+  const atState = engine.resolveEnding(ctx, withSenaRomance(40)).state;
+  const atEpilogue = engine.epilogueFor(ctx, atState);
+  const atParts = atEpilogue.text.split("\n\n");
+  assert.equal(atParts.length, 3);
+  assert.ok(endingPartVariants(content, "romance").includes(atParts[2]));
+  assert.deepEqual(atParts.slice(0, 2), lowParts);
+
+  const decisionCases = [
+    { decisions: { semi: null, yuki: null, final: null }, expected: null },
+    { decisions: { semi: "cheer", yuki: null, final: null }, expected: ["semi", "cheer"] },
+    { decisions: { semi: "cheer", yuki: "honest", final: null }, expected: ["yuki", "honest"] },
+    {
+      decisions: { semi: "cheer", yuki: "honest", final: "minato" },
+      expected: ["final", "minato"],
+    },
+  ];
+  for (const { decisions, expected } of decisionCases) {
+    const state = engine.resolveEnding(
+      ctx,
+      championState((s) => {
+        s.decisions = decisions;
+      }),
+    ).state;
+    const epilogue = engine.epilogueFor(ctx, state);
+    const parts = epilogue.text.split("\n\n");
+    if (!expected) {
+      assert.equal(parts.length, 2);
+      const allDecisionVariants = [
+        ...decisionPartVariants(content, "semi"),
+        ...decisionPartVariants(content, "yuki"),
+        ...decisionPartVariants(content, "final"),
+      ];
+      assert.equal(parts.some((part) => allDecisionVariants.includes(part)), false);
+    } else {
+      assert.equal(parts.length, 3);
+      const [decisionId, optionId] = expected;
+      assert.ok(content.endingParts.decision[decisionId][optionId].includes(parts[2]));
+    }
+  }
+});
+
+test("合成パート arc は最大段階 3 のときだけ最大段階のキャラの文面を出し 2 以下では出さない", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const allArcVariants = Object.values(content.endingParts.arc).flat();
+  const belowState = engine.resolveEnding(
+    ctx,
+    championState((state) => {
+      state.arcs = { minato: 2, sena: 2, akagi: 1, kurogane_jr: 0 };
+    }),
+  ).state;
+  const below = engine.epilogueFor(ctx, belowState).text.split("\n\n");
+  assert.equal(below.length, 2);
+  assert.equal(below.some((part) => allArcVariants.includes(part)), false);
+
+  const atState = engine.resolveEnding(
+    ctx,
+    championState((state) => {
+      state.arcs = { minato: 1, sena: 3, akagi: 2, kurogane_jr: 0 };
+    }),
+  ).state;
+  const at = engine.epilogueFor(ctx, atState).text.split("\n\n");
+  assert.equal(at.length, 3);
+  assert.ok(endingPartVariants(content, "arc", "sena").includes(at[2]));
+  assert.deepEqual(at.slice(0, 2), below);
+});
+
+test("合成パート witness はプレイヤー目撃が 3 件以上のときだけ入り 2 件以下や他人のみでは入らない", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const makeLogs = (masks) =>
+    masks.map((mask, index) => ({
+      id: index + 1,
+      tick: 0,
+      pairKey: "akagi|minato",
+      place: null,
+      kind: "daily",
+      summaryKey: `witness_case_${index}`,
+      witnessMask: mask,
+      knowMask: mask,
+    }));
+  const cases = [
+    { masks: [1, 1], present: false },
+    { masks: [1, 1, 2], present: false },
+    { masks: [2, 2, 2], present: false },
+    { masks: [1, 1, 1], present: true },
+  ];
+  for (const { masks, present } of cases) {
+    const state = engine.resolveEnding(
+      ctx,
+      championState((s) => {
+        s.world.log = makeLogs(masks);
+      }),
+    ).state;
+    const parts = engine.epilogueFor(ctx, state).text.split("\n\n");
+    if (present) {
+      assert.equal(parts.length, 3);
+      assert.ok(endingPartVariants(content, "witness").includes(parts[2]));
+    } else {
+      assert.equal(parts.length, 2);
+      assert.equal(
+        content.endingParts.witness.some((variant) => parts.includes(variant)),
+        false,
+      );
+    }
+  }
+});
+
+test("合成パート hidden は meta.cards に cardId があるときだけ入り 条件を外すと消える", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const state = engine.resolveEnding(ctx, championState()).state;
+  const base = engine.epilogueFor(ctx, state);
+  assert.equal(base.id, "epi_none");
+  assert.equal(base.text.split("\n\n").length, 2);
+
+  const otherCtx = { ...ctx, meta: parseMeta({ cards: ["epi_minato"] }) };
+  const other = engine.epilogueFor(otherCtx, state);
+  assert.equal(other.text, base.text);
+  assert.equal(other.text.split("\n\n").length, 2);
+
+  const enabledCtx = { ...ctx, meta: parseMeta({ cards: [base.id] }) };
+  const enabled = engine.epilogueFor(enabledCtx, state);
+  assert.equal(enabled.hidden, "");
+  const enabledParts = enabled.text.split("\n\n");
+  assert.equal(enabledParts.length, 3);
+  assert.deepEqual(enabledParts.slice(0, 2), base.text.split("\n\n"));
+  assert.ok(endingPartVariants(content, "hidden").includes(enabledParts[2]));
+  assert.equal(engine.epilogueFor(ctx, state).text, base.text);
+});
+
+test("合成パートは型不正・欠落・空でも例外なくスキップし 有効なパートだけを残す", () => {
+  const normalCtx = freshCtx();
+  const state = engine.resolveEnding(normalCtx, championState()).state;
+  const badContent = freshContent();
+  badContent.endingParts = {
+    outcome: null,
+    relationship: {},
+    romance: "oops",
+    decision: {
+      final: { minato: [null, "", 42] },
+      yuki: [],
+      semi: {},
+    },
+    arc: { sena: "not-array" },
+    witness: [null, "", 3],
+    hidden: undefined,
+  };
+  const badCtx = buildCtx({ content: badContent });
+  let badResult;
+  assert.doesNotThrow(() => {
+    badResult = engine.epilogueFor(badCtx, state);
+  });
+  assert.deepEqual(badResult, {
+    id: "epi_none",
+    title: ENDINGS.cards.epi_none.title,
+    text: "",
+    hidden: "",
+  });
+
+  const partialContent = freshContent();
+  partialContent.endingParts = {
+    ...badContent.endingParts,
+    outcome: { champion: ["有効な結果"] },
+    relationship: { epi_none: ["有効な関係"] },
+  };
+  const partialCtx = buildCtx({ content: partialContent });
+  const partial = engine.epilogueFor(partialCtx, state);
+  assert.deepEqual(partial, {
+    id: "epi_none",
+    title: ENDINGS.cards.epi_none.title,
+    text: "有効な結果\n\n有効な関係",
+    hidden: "",
+  });
+});
+
+test("endingParts の無い content では epilogueFor は従来のカード本文へフォールバックする", () => {
+  const ctx = freshCtx();
+  delete ctx.content.endingParts;
+  const state = engine.resolveEnding(freshCtx(), championState()).state;
+  const result = engine.epilogueFor(ctx, state);
+  const card = ENDINGS.cards.epi_none;
+  assert.deepEqual(result, {
+    id: "epi_none",
+    title: card.title,
+    text: card.text,
+    hidden: card.hidden,
+  });
+  assert.ok(result.text.length > 0);
+  assert.ok(result.hidden.length > 0);
+});
+
+test("合成エンディングは seed 1〜10 のいずれかで少なくとも1パートの選択バリアントが変わる", () => {
+  const ctx = freshCtx();
+  const content = ctx.content;
+  const resolved = engine.resolveEnding(ctx, fullCompositionState());
+  assert.equal(resolved.key, "END-champion-sena-romance");
+  const selectedBySeed = [];
+  for (let seed = 1; seed <= 10; seed++) {
+    const state = clone(resolved.state);
+    state.seed = seed;
+    const epilogue = engine.epilogueFor(ctx, state);
+    const parts = epilogue.text.split("\n\n");
+    assert.equal(parts.length, 6);
+    assert.ok(endingPartVariants(content, "outcome", "champion").includes(parts[0]));
+    assert.ok(endingPartVariants(content, "relationship", epilogue.id).includes(parts[1]));
+    assert.ok(endingPartVariants(content, "romance").includes(parts[2]));
+    assert.ok(content.endingParts.decision.final.minato.includes(parts[3]));
+    assert.ok(endingPartVariants(content, "arc", "sena").includes(parts[4]));
+    assert.ok(endingPartVariants(content, "witness").includes(parts[5]));
+    selectedBySeed.push(parts);
+  }
+  const variedPartIndexes = [];
+  for (let partIndex = 0; partIndex < 6; partIndex++) {
+    const variants = new Set(selectedBySeed.map((parts) => parts[partIndex]));
+    if (variants.size > 1) variedPartIndexes.push(partIndex);
+  }
+  assert.ok(
+    variedPartIndexes.length > 0,
+    "seed 1〜10 のいずれかで選択バリアントが変わる（hash 選択の検証）",
+  );
 });
 
 test("NG+ は ctx.meta の7項目を外部に保持したまま数値・関係値・試合結果・arcs・routeFlags を初期化する", () => {
