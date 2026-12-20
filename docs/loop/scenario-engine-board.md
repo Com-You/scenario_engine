@@ -130,3 +130,8 @@ created: 2026-12-19
 | 2026-12-20 | 実装ゲート: generation-hardening R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 859 passed・arch exit 0 | [重大]/[警告]なし。DAG不変・run_cli後始末・atomic書込・後方互換・docs一致を確認 |
 | 2026-12-20 | 実装ゲート: generation-hardening R1 | QAリード | 承認 | 分離:可・サブエージェント審査 / test_generation 287 + smoke 14 = 301 passed | [重大]/[警告]なし。追加18ケースの検知力・既存表明維持を確認 |
 | 2026-12-20 | 実装ゲート: generation-hardening R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 859 passed・独立プローブで境界再実測 | [重大]/[警告]なし。env許可リスト・stdout有界捕捉・一時ファイル安全書込を確認 |
+| 2026-12-20 | 実装ゲート: part1-sample-game R1 | 依頼者 | 承認 | 分離:可・サブエージェント審査 / verify 895 passed・単一HTML実ブラウザ確認 | [重大]/[警告]なし。scenario-engine 1部データの単一HTMLサンプル作為のゴールと価値を確認 |
+| 2026-12-20 | 実装ゲート: part1-sample-game R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 895 passed・arch exit 0 | [重大]/[警告]なし。export→engine/UI→単一HTMLの一方向依存・決定性・再現性を確認 |
+| 2026-12-20 | 実装ゲート: part1-sample-game R1 | QAリード | 条件付き承認 | 分離:可・サブエージェント審査 / pytest 36 + node 49 passed | [重大]0。[警告]1: a_role/b_role の向き選択テスト未表明 → 追加5テスト後にR2承認（54 passed） |
+| 2026-12-20 | 実装ゲート: part1-sample-game R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / verify 895 passed・dist外部通信なし実測 | [重大]/[警告]なし。境界検証・インライン化安全性・textContent 描画・秘密なしを確認 |
+| 2026-12-20 | 実装ゲート: part1-sample-game R2 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 54 passed・pytest 36 passed | [重大]/[警告]なし。R1警告（aRole/bRole向き選択・fresh窓・c必須判定）解消確認 |

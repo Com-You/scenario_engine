@@ -53,3 +53,4 @@
 | 承認ストア | `ApprovalStore`。`approvals.json` を正本に生成候補を pending / approved / rejected で管理し、人の操作を冪等に記録する | `data/generated/<run_id>/approvals.json`。承認済み chunk は派生データ |
 | chunk | 承認済み候補を ID 昇順に 1 ファイル ≤1 MiB へ分割した `approved_candidates-000.json` 以降の連番ファイル | `load_approved_candidates` が連番順に連結。approvals.json と不一致は `GenerationError` |
 | redaction | ログ出力前に `*_KEY` / `*_TOKEN` / `*_SECRET` / `*_PASSWORD` 環境変数の値を全文字列フィールドから `***` へマスクする処理 | 大小文字非依存。`log.jsonl` の秘密漏洩を防ぐ |
+| 1部 日本一編 サンプルゲーム | scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、日常行動→フィールド会話→ストーリー→決勝→エンディングを単一HTML・実行時LLMなしで遊べるサンプル | `sample_game/part1_japan1/`。正本は `docs/spec/part1-sample-game.md` / `docs/design/part1-sample-game.md` |

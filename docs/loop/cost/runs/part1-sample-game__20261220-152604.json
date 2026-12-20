@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "part1-sample-game",
+  "level": "L4",
+  "observed_at": "2026-12-20T15:26:04+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 63,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/part1-sample-game.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "export/build・JSエンジン・UIの実装（3サブエージェント）と結合・ブラウザ確認", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト作成（Python 36 passed / Node 49 passed）・全体 verify 895 passed・architecture exit 0", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装ゲート4ペルソナ承認（QA [警告] のテスト追加→54 passed→再確認）・Retro・cost・git履歴", "verify": "OK", "cost_note": null }
+  ]
+}

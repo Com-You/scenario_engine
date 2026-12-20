@@ -10,8 +10,9 @@
 - M2 完了: ストーリービート層（共通シーン→日常→特別シーン→エンディング。`src/scenario_engine/story/`、`WorldSimulator` 統合。`docs/spec/story-layer.md`、`docs/tasks/story-layer/`）。
 - 候補プールの WorldSimulator 統合を実装: ペア文脈での絞り込み→選択→effects→pending。状態は snapshot/保存に統合（`docs/spec/pool-integration.md`、`docs/tasks/pool-integration/`）。
 - 自律ループは `docs/loop/` 配下（`scenario-engine.md`、`m2-hardening.md`、`pool-integration.md`）。L4 運用はユーザー指示による（`allow_*` は全 false）。
-- 1部シナリオ磨き上げ（polish ロードマップ M1〜M15）: 台詞データ33場面、帯域表・時間帯タグ・片思い/群像の場面群、c スロット、フラグDAG 検査。golden は M1〜M15 期間中不変。記録は `docs/tasks/scenario-polish/`。最新 verify は 859 passed。
+- 1部シナリオ磨き上げ（polish ロードマップ M1〜M15）: 台詞データ33場面、帯域表・時間帯タグ・片思い/群像の場面群、c スロット、フラグDAG 検査。golden は M1〜M15 期間中不変。記録は `docs/tasks/scenario-polish/`。最新 verify は 895 passed。
 - generation-pipeline 実装完了: オフライン生成パイプライン（列挙・生成・検証・意味チェック・承認ストア・人の操作 CLI・独立テスト。`src/scenario_engine/generation/`、`scripts/generation_cli.py`、`tests/test_generation.py`。仕様 `docs/spec/generation-pipeline.md`、設計 `docs/design/generation-pipeline.md`、タスク `docs/tasks/generation-pipeline/`）。数値は LLM に決めさせず専用の effect table からプログラムが合成し、自動入庫はしない。
+- 1部 日本一編 サンプルゲーム実装: scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、単一HTMLで遊べる「鉄屑の戦記 第1部 日本一編」（`sample_game/part1_japan1/dist/part1_japan1.html`）を作成。日常行動・NPC自律配置・フィールド会話・ストーリービート・関係値/フラグ・決勝ミニゲーム・勝敗エンディング・セーブを実行時LLMなしで提供。仕様 `docs/spec/part1-sample-game.md`、設計 `docs/design/part1-sample-game.md`、説明 `sample_game/part1_japan1/README.md`。
 
 ## 組み込み先ゲーム基盤
 
@@ -37,6 +38,7 @@
 - ストーリービート層 仕様 / 設計 / タスク: `docs/spec/story-layer.md` / `docs/design/story-layer.md` / `docs/tasks/story-layer/`
 - 候補プール統合 仕様 / 設計 / タスク: `docs/spec/pool-integration.md` / `docs/design/pool-integration.md` / `docs/tasks/pool-integration/`
 - オフライン生成パイプライン 仕様 / 設計 / タスク / CLI: `docs/spec/generation-pipeline.md` / `docs/design/generation-pipeline.md` / `docs/tasks/generation-pipeline/` / `scripts/generation_cli.py`
+- 1部 日本一編 サンプルゲーム 仕様 / 設計 / タスク / 遊び方: `docs/spec/part1-sample-game.md` / `docs/design/part1-sample-game.md` / `docs/tasks/part1-sample-game/` / `sample_game/part1_japan1/README.md`（単一HTML: `sample_game/part1_japan1/dist/part1_japan1.html`）
 - 1部シナリオ磨き上げ: `docs/tasks/scenario-polish/roadmap.md`（M1〜M15）・`iterations.md`（実施）・`decisions.md`（協議）・`loop-log.md`（回転ログ）
 - 1部ゲーム接続: `docs/tasks/part1-game-integration/README.md`
 - デモ: `scripts/story_demo.py`、`scripts/pool_demo.py`、golden: `tests/fixtures/golden_pool_none.json`
@@ -71,6 +73,9 @@ python -m pytest -q
 python scripts/story_demo.py
 python scripts/pool_demo.py
 python -m pytest tests/test_generation.py -q
+python scripts/export_part1_sample_game.py
+python scripts/build_part1_sample_game.py
+node --test sample_game/part1_japan1/tests/engine.test.cjs
 powershell -File tools/agent/review-architecture.ps1 -FailOn warning
 python scripts/generation_cli.py --help
 # 実 LLM を呼ばない生成確認（--generator template は意味チェック常に OFF。--seed / --max-requests 必須）
