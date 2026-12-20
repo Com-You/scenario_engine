@@ -173,13 +173,19 @@ def run_cli(
     標準出力は ``STDOUT_BYTES_MAX`` を上限として有界捕捉し、超過時は
     子プロセスを終了して ``GeneratorError`` を送出する。stderr はパイプ
     詰まりを避けるため破棄しながら読み続ける。
+    子プロセス終了後もドレインスレッドが ``_THREAD_JOIN_TIMEOUT`` 内に
+    終わらない場合（孫プロセスがパイプを保持している等）は、部分出力を
+    成功として返さず ``GeneratorError`` を送出する。
 
     Args:
         exe: 実行ファイル。
         args: 引数配列（シェル文字列ではない）。
         timeout: タイムアウト秒（正の有限数）。
         cwd: 子プロセスの作業ディレクトリ。
-        env: 子プロセスの環境変数（None は許可リストのみを渡す）。
+        env: 子プロセスの環境変数。None は許可リストのみを渡す。明示した
+            マッピングは許可リストを通さずそのまま子プロセスへ渡すため、
+            ``os.environ`` を直接渡すと秘密系環境変数も継承される。製品
+            コードでは ``build_child_env(os.environ)`` を使うこと。
 
     Returns:
         標準出力（UTF-8 デコード済み）。
@@ -187,7 +193,9 @@ def run_cli(
     Raises:
         GeneratorTimeoutError: 実行がタイムアウトした場合。
         GeneratorError: 起動失敗・非0終了・出力の文字コード不正・出力が
-            ``STDOUT_BYTES_MAX`` を超えた場合。
+            ``STDOUT_BYTES_MAX`` を超えた場合・出力のドレインが完了しない
+            場合。タイムアウト・出力超過・非0終了・文字コード不正が既に
+            判明している場合は、それらを優先して送出する。
     """
     try:
         executable = os.fspath(exe)
@@ -236,6 +244,7 @@ def run_cli(
     stdout_thread.start()
     stderr_thread.start()
     timed_out = False
+    drain_incomplete = False
     try:
         deadline = time.monotonic() + limit
         while True:
@@ -257,6 +266,7 @@ def run_cli(
             _stop_process(proc)
         stdout_thread.join(timeout=_THREAD_JOIN_TIMEOUT)
         stderr_thread.join(timeout=_THREAD_JOIN_TIMEOUT)
+        drain_incomplete = stdout_thread.is_alive() or stderr_thread.is_alive()
         _close_pipe(stdout_pipe)
         _close_pipe(stderr_pipe)
     if timed_out:
@@ -269,6 +279,8 @@ def run_cli(
         raise GeneratorError("CLI の出力を UTF-8 として解釈できません") from exc
     if proc.returncode != 0:
         raise GeneratorError(f"CLI が非0で終了しました: returncode={proc.returncode}")
+    if drain_incomplete:
+        raise GeneratorError("CLI の出力を読み切れませんでした")
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 

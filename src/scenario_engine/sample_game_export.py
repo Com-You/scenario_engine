@@ -238,6 +238,7 @@ def load_part1_story(path: str | Path | None = None) -> BeatPack:
     既定パスはリポジトリルートの ``data/part1_story.json`` で、
     実行時のカレントディレクトリに依存せずパッケージ基準で解決する。
     入力は BOM なし UTF-8・最大 ``STORY_JSON_MAX_BYTES`` に限定し、
+    1 MiB 超過は読込前に ``stat`` で拒否する（読込時のサイズ再確認も行う）。
     NaN / Infinity や過深なネストも拒否する。
 
     Args:
@@ -247,13 +248,22 @@ def load_part1_story(path: str | Path | None = None) -> BeatPack:
         検証済みの BeatPack。
 
     Raises:
-        OSError: ファイルを読み込めない場合。
+        OSError: ファイルの情報取得・読み込みに失敗した場合。
         ValueError: ファイルサイズが上限を超える場合、BOM 付き UTF-8 の場合、
             JSON として不正な場合（非有限数・過深なネストを含む）、または
             BeatPack の検証に失敗した場合（``json.JSONDecodeError`` /
             ``StoryError`` を含む）。
     """
     target = _DEFAULT_STORY_PATH if path is None else Path(path)
+    try:
+        size = target.stat().st_size
+    except OSError as exc:
+        raise OSError(f"読み込めません: {target} ({exc})") from exc
+    if size > STORY_JSON_MAX_BYTES:
+        raise ValueError(
+            f"ストーリーファイルが大きすぎます（上限 {STORY_JSON_MAX_BYTES} bytes）: "
+            f"{size} bytes: {target}"
+        )
     try:
         raw = target.read_bytes()
     except OSError as exc:
