@@ -1,0 +1,18 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "horror-trilogy",
+  "level": "L4",
+  "observed_at": "2026-12-21T18:02:27+09:00",
+  "iterations_used": 2,
+  "wall_time_minutes": 67.1,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/horror-trilogy.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "5サブエージェント並列（基盤アンソロジー化・新作3本 ja/en 執筆・既存作 EN 翻訳）＋エンジン一般化・メタ同期", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "テスト4ファイル更新（Node 65・pytest 4）・verify passed・architecture exit 0・4ブラウザ確認・実装ゲート", "verify": "OK", "cost_note": null }
+  ]
+}

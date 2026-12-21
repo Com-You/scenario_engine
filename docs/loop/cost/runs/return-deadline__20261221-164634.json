@@ -1,0 +1,20 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "return-deadline",
+  "level": "L4",
+  "observed_at": "2026-12-21T16:46:34+09:00",
+  "iterations_used": 4,
+  "wall_time_minutes": 148.8,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/return-deadline.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "3企画サブエージェントの提案統合と bible / game_design の確定", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "実装3担当（エンジン・コンテンツ・UI）と build.py / README", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "結合修正（ctx 規約・表示4点・重複行・4:44 換算）と実ブラウザ確認", "verify": "OK", "cost_note": null },
+    { "n": 4, "at": null, "task": "独立テスト（engine 33・content 10・dom_wiring 10・pytest 4）と verify / architecture / 実装ゲート", "verify": "OK", "cost_note": null }
+  ]
+}
