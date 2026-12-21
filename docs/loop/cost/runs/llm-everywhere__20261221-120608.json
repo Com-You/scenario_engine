@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "llm-everywhere",
+  "level": "L4",
+  "observed_at": "2026-12-21T12:06:08+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 37.3,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/llm-everywhere.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "基盤 LM Studio アダプタ・server 選択、ゲーム外部意図注入、UI LLM 意図モード", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト（偽HTTPサーバー・engine・dom_wiring）と verify/architecture", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "実装ゲート4ペルソナと [警告] 対応", "verify": "OK", "cost_note": null }
+  ]
+}

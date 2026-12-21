@@ -59,6 +59,13 @@
 
 いずれの段でも、分類結果は「応答候補ID」であり、状態の数値は候補の effects 経由でしか変わらない。
 
+## 5.5 LLM 境界のアダプタ（ローカル LLM）
+
+- 行動選択は `OpenCodeCLIActor`（opencode CLI）に加え、OpenAI 互換 HTTP API を使う `OpenAICompatibleActor`（LM Studio 等のローカルサーバー、既定 `http://127.0.0.1:1234/v1`）を選べる。`server.py` の LLM モードは opencode CLI が無ければこちらを使う。
+- オフライン生成は `OpenCodeCLIGenerator` に加え `OpenAICompatibleGenerator`（同じ HTTP 境界）を選べる。
+- 設定は環境変数 `SCENARIO_LLM_BASE_URL` / `SCENARIO_LLM_MODEL` / `SCENARIO_LLM_TIMEOUT`（既定 60 秒）/ `SCENARIO_LLM_API_KEY`（設定時のみ Authorization ヘッダ。値はログ・例外に出さない）。応答は 256 KiB 上限で、失敗時はテンプレート役へフォールバックする。
+- 文脈は従来どおりキャラ本人のものだけを渡す（`build_context`）。ゲーム側の相当機能は `buildIntentContexts` / `setExternalIntents`（`docs/tasks/llm-everywhere/README.md`）。
+
 ## 6. ライブラリ選定についての注意
 
 LangChain/LangGraph等のフレームワークは、現在の規模（標準ライブラリ中心の検証プロトタイプ）では過剰である。状態遷移が複雑化し、複数の自律ループが絡む段階になってから再評価する。現時点では「マネージャー＋キャラエージェント＋構造化契約」を素のプログラムで持ち、同じ境界をフレームワークへ移せる形を保つ。

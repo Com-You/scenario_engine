@@ -156,6 +156,10 @@ created: 2026-12-19
 | 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | アーキテクト | 承認（R2） | 分離:可・サブエージェント審査 / verify 932 passed・arch exit 0 | R1重大（旧 v3 セーブ失効）を移行実装後に解消確認。design 同期済み |
 | 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 135 pass・pytest 329 passed | [重大]/[警告]なし。境界・golden・22/22到達を確認 |
 | 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / dist外部通信/eval 0・intents検証確認 | [重大]/[警告]なし。外部入力検証・textContent・秘密なしを確認 |
+| 2026-12-21 | 実装ゲート: llm-everywhere R1〜R2 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / verify passed・文書同期確認 | R1警告（正本未同期）を docs 同期後に解消 |
+| 2026-12-21 | 実装ゲート: llm-everywhere R1〜R2 | アーキテクト | 承認（R2） | 分離:可・サブエージェント審査 / distバイト一致・arch exit 0 | R1警告（同一tick再送・UI検証不一致）を修正後に解消 |
+| 2026-12-21 | 実装ゲート: llm-everywhere R1〜R2 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 142 pass | R1警告（CSP loopback未表明）を dom_wiring 19件への拡張で解消 |
+| 2026-12-21 | 実装ゲート: llm-everywhere R1 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / dist loopbackのみ・eval 0・キー非漏洩 | [重大]/[警告]なし。外部意図の二重検証・CSP・資源上限を確認 |
 | 2026-12-20 | 設計ゲート: part1-sample-game-rework R4 | ボード | 承認 | 分離:可・サブエージェント審査 / docs/spec/part1-sample-game.md・docs/design/part1-sample-game.md | 依頼者R2・セキュリティR2・アーキテクトR4・QAR4で全員承認（tick終端・試合式・決断観測値・強制終了・スキーマを順次確定） |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / verify 910 passed | R1 [重大] は並行セッション分の独立コミット `cab6877` 採用で解消（ユーザー判断）。他 [重大]/[警告] なし |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・arch exit 0 | [重大]/[警告]なし。契約整合・層境界・export安全性・決定性を確認 |

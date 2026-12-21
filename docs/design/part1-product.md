@@ -3,7 +3,7 @@
 - ステータス: approved（2026-12-20 ユーザー指示「骨格じゃないで本気で製品版レベルでやってください」）
 - 関係: 基盤サンプルの契約は `docs/spec/part1-sample-game.md` / `docs/design/part1-sample-game.md`。本書は製品版の契約で、サンプル契約のうちエンジン API・state・UI の詳細を置き換える。export/build の外部契約（5資産→7資産に拡張）は本書で更新する。
 - ループ: `docs/loop/part1-product-build.md`（L4）
-- 不変条件: 単一HTML・実行時 LLM なし・外部アセットなし（CSS/インラインSVG/Web Audio 合成のみ）・オフライン・依存追加なし・基盤 `src/scenario_engine/{domain,pool,selection,story,world,generation}` と `data/*.json` は変更しない・ゲームロジックは決定的（`hash(seed, tick, key)` のみ。`Math.random`/`Date.now` をロジックに使わない）。
+- 不変条件: 単一HTML・実行時 LLM なし（LLM 意図モードは任意 ON の例外で、既定は OFF・オフライン）・外部アセットなし（CSS/インラインSVG/Web Audio 合成のみ）・オフライン・依存追加なし・基盤 `src/scenario_engine/{domain,pool,selection,story,world,generation}` と `data/*.json` は変更しない・ゲームロジックは決定的（`hash(seed, tick, key)` のみ。`Math.random`/`Date.now` をロジックに使わない）。
 
 ## 1. 製品目標（計測可能）
 
@@ -171,6 +171,7 @@ v2 の全公開関数（`createNewGame`, `slotLabel`, `dayLabel`, `getRelationsh
 - **効果音**: Web Audio 合成のみ（UI・文字音・関係値・試合・章・エンディング）。マスター音量・ミュートを設定に保存。メロディ付き BGM は作らない。
 - **モバイル**: ≤720px で舞台上部固定・下部タブ（舞台 / 仲間 / 記録 / メニュー）、主要ターゲット 44px 以上。
 - **キーボード**: Enter/Space 送り・停止、数字キー行動、B バックログ、A オート、S 既読スキップ、Esc で最上位モーダルを閉じる。モーダル中は背後ショートカット無効。
+- **LLM 意図モード（任意・既定 OFF）**: 設定で ON にしたときだけ、各 NPC の文脈（`buildIntentContexts`: 本人の性格・関係値・目撃した直近イベント）を LM Studio 等の OpenAI 互換ローカル API へ送り、返った意図を `setExternalIntents` で注入する。全員分が揃わなければ従来の決定的意図で進め、失敗はトースト後に 3 tick 再試行しない。CSP の `connect-src` は loopback（`http://127.0.0.1:*` / `ws://127.0.0.1:*`）のみを許可し、OFF では通信しない。詳細は `docs/tasks/llm-everywhere/README.md`、AC は AC-G37。
 - **機械可読な DOM 契約**（dom_wiring の対象）: `#app[data-phase]`、`#stage[data-place][data-slot]`、`#btn-mute[aria-pressed]`、`#match-power` / `#match-threshold` / `#match-rank` / `#match-supports`、`#minimap-svg [data-place]`、`#gallery-screen`、`#gallery-list [data-ending-id]`、`#settings-modal`、`#backlog-modal`、`#character-modal`、`#relationship-map`、`#save-slots [data-slot]`、`#diary-panel`、`#rumor-feed`、`#ending-sequence`。`.btn` は `min-height: 44px` 以上。
 
 ## 10. テスト方針
