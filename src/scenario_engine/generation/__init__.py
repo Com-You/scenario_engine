@@ -7,7 +7,7 @@
     load_pack / load_effect_table: 外部 JSON の検証付き読込。
     GeneratorError / GeneratorTimeoutError / Generator / run_cli /
     build_child_env / write_work_config / OpenCodeCLIGenerator /
-    extract_text_events: 生成境界（LLM CLI 実行）。
+    OpenAICompatibleGenerator / extract_text_events: 生成境界（LLM 実行）。
     GenerationSettings / GenerationReport / GenerationPipeline / LogWriter /
     PromptTooLongError: パイプライン実行・設定・集計・ログ。
     TemplateGenerator / enumerate_requests / build_prompt / extract_raw_result /
@@ -23,6 +23,7 @@ from scenario_engine.generation.llm_cli import (
     Generator,
     GeneratorError,
     GeneratorTimeoutError,
+    OpenAICompatibleGenerator,
     OpenCodeCLIGenerator,
     build_child_env,
     extract_text_events,
@@ -75,6 +76,7 @@ __all__ = [
     "GeneratorError",
     "GeneratorTimeoutError",
     "LogWriter",
+    "OpenAICompatibleGenerator",
     "OpenCodeCLIGenerator",
     "OpenCodeCLISemanticChecker",
     "PackEffectTable",

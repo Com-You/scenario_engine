@@ -1824,6 +1824,67 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   .npc-intent { font-size: 0.58rem; max-width: 120px; }
 }
 
+/* ---------- LLM 連携 ---------- */
+
+.intent-ticker-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.intent-llm-badge {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+}
+.intent-ticker-pending {
+  flex: 0 0 auto;
+  color: var(--gold);
+  font-weight: 700;
+  animation: intentPulse 1.2s ease-in-out infinite;
+}
+
+.setting-group {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(17, 24, 34, 0.55);
+}
+.setting-group-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+.setting-row input[type="text"] {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.85rem;
+}
+.setting-row input[type="text"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.setting-note-llm { color: var(--muted-2); }
+
+@keyframes intentPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+
 
 /* ---------- Watch mode（自動再生） ---------- */
 

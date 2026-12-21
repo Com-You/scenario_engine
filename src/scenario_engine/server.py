@@ -16,10 +16,13 @@ from urllib.parse import urlparse
 from scenario_engine.world import SettingsError, WorldOrchestrator, part1_preset
 from scenario_engine.world.actors import (
     CharacterAgent,
+    OpenAICompatibleActor,
     OpenCodeCLIActor,
     OpenCodeCLILineWriter,
     TemplateActor,
     char_seed,
+    resolve_llm_config,
+    resolve_opencode_cli,
 )
 from scenario_engine.world.sim import WorldSettings
 
@@ -36,13 +39,28 @@ def _make_line_writer() -> OpenCodeCLILineWriter | None:
 
 
 def _make_agents(settings: WorldSettings, mode: str) -> dict[str, CharacterAgent]:
-    """キャラごとに専用エージェントを作る（モデル指定はキャラ設定から）。"""
+    """キャラごとに専用エージェントを作る（モデル指定はキャラ設定から）。
+
+    llm モードは opencode CLI があれば従来の CLI 役、無ければ
+    OpenAI 互換 API（LM Studio 等）の役をキャラごとに作る。
+    """
     agents: dict[str, CharacterAgent] = {}
+    has_cli = mode == "llm" and resolve_opencode_cli() is not None
     for ch in settings.characters:
+        backend: TemplateActor | OpenCodeCLIActor | OpenAICompatibleActor
         if mode == "llm":
-            backend: TemplateActor | OpenCodeCLIActor = OpenCodeCLIActor(
-                TemplateActor(random.Random(char_seed(settings.seed + 999, ch.id)))
-            )
+            fallback = TemplateActor(random.Random(char_seed(settings.seed + 999, ch.id)))
+            if has_cli:
+                backend = OpenCodeCLIActor(fallback)
+            else:
+                config = resolve_llm_config()
+                backend = OpenAICompatibleActor(
+                    fallback,
+                    config["base_url"],
+                    config["model"],
+                    config["timeout_sec"],
+                    api_key=config["api_key"],
+                )
         else:
             backend = TemplateActor(random.Random(char_seed(settings.seed, ch.id)))
         agents[ch.id] = CharacterAgent(ch.id, backend, ch.model)

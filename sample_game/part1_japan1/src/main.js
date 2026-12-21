@@ -97,6 +97,20 @@
   };
   var ENCOUNTER_DISPLAY_MAX = 5;
 
+  /* LLM 連携。UI 固有設定は engine 所有の part1_settings_v1 と分けて保存する。 */
+  var UI_SETTINGS_KEY = "part1_ui_settings_v1";
+  var DEFAULT_LLM_ENDPOINT = "http://127.0.0.1:1234/v1";
+  var DEFAULT_LLM_MODEL = "local-model";
+  var LLM_TIMEOUT_MS = 15000;
+  var LLM_RETRY_TICKS = 3;
+  var LLM_RESPONSE_MAX_CHARS = 256 * 1024;
+  var INTENT_KINDS = ["seek", "support", "rival", "avoid", "practice", "rest"];
+  var INTENT_SYSTEM_PROMPT =
+    "あなたは次のキャラクターとして、この時間帯に何をするか1つ選んでください。" +
+    "出力はJSONのみ（例: {\"kind\":\"seek\",\"target\":\"sena\"}）。" +
+    "kind は seek/support/rival/avoid/practice/rest、target は他のNPC ID（practice/rest は null）。" +
+    "説明文は付けないでください。";
+
   /* 場所ごとの立ち位置スロット（x 位置 %）。同じ場所でも並びが変わる。 */
   var PLACE_STAGE_SLOTS = {
     "部室": [16, 50, 84],
@@ -158,6 +172,15 @@
   var lastTimelineAnnounce = "";
   var metaCorruptNotified = false;
   var watch = null;
+  var uiSettings = defaultUiSettings();
+  var llmRequestToken = 0;
+  var llmAbortController = null;
+  var llmCooldownUntilTick = -1;
+  var llmIntentsApplied = false;
+  var llmPending = false;
+  var llmBusy = false;
+  var llmCancelled = false;
+  var llmPreparedTick = -1;
 
   /* ---------- Small helpers ---------- */
 
@@ -643,6 +666,47 @@
     settings[key] = value;
     saveSettings();
     applySettings();
+  }
+
+  /* ---------- UI 固有設定（LLM 連携。engine の設定キーとは分離） ---------- */
+
+  function defaultUiSettings() {
+    return {
+      llmIntents: false,
+      llmEndpoint: DEFAULT_LLM_ENDPOINT,
+      llmModel: DEFAULT_LLM_MODEL
+    };
+  }
+
+  function normalizeUiSettings(raw) {
+    var out = defaultUiSettings();
+    if (!isPlainObject(raw)) return out;
+    if (typeof raw.llmIntents === "boolean") out.llmIntents = raw.llmIntents;
+    if (typeof raw.llmEndpoint === "string" && raw.llmEndpoint.trim()) {
+      out.llmEndpoint = raw.llmEndpoint.trim().slice(0, 200);
+    }
+    if (typeof raw.llmModel === "string" && raw.llmModel.trim()) {
+      out.llmModel = raw.llmModel.trim().slice(0, 100);
+    }
+    return out;
+  }
+
+  function readUiSettings() {
+    var raw = readRawStorage(UI_SETTINGS_KEY);
+    if (!raw) return defaultUiSettings();
+    try {
+      return normalizeUiSettings(JSON.parse(raw));
+    } catch (err) {
+      return defaultUiSettings();
+    }
+  }
+
+  function saveUiSettings() {
+    try {
+      window.localStorage.setItem(UI_SETTINGS_KEY, JSON.stringify(uiSettings));
+    } catch (err) {
+      /* 保存できなくてもゲームは続ける */
+    }
   }
 
   /* ---------- Storage / save slots ---------- */
@@ -1458,9 +1522,9 @@
 
   function renderIntentTicker() {
     if (!dom.intentTicker) return;
+    clear(dom.intentTicker);
     if (!state) {
       dom.intentTicker.hidden = true;
-      dom.intentTicker.textContent = "";
       return;
     }
     var parts = [];
@@ -1469,15 +1533,267 @@
       if (!intent) return;
       parts.push(charName(id) + ": " + intentLabel(id, intent));
     });
-    if (!parts.length) {
+    if (!parts.length && !llmPending) {
       dom.intentTicker.hidden = true;
-      dom.intentTicker.textContent = "";
       dom.intentTicker.removeAttribute("data-tick");
       return;
     }
     dom.intentTicker.hidden = false;
     dom.intentTicker.setAttribute("data-tick", String(state.tick));
-    dom.intentTicker.textContent = parts.join(" ／ ");
+    if (llmPending || llmIntentsApplied) {
+      var badge = make("span", "intent-llm-badge", "LLM");
+      badge.setAttribute("aria-label", llmPending ? "LLM が意図を生成中" : "LLM が選んだ意図");
+      dom.intentTicker.appendChild(badge);
+    }
+    if (parts.length) {
+      dom.intentTicker.appendChild(make("span", "intent-ticker-text", parts.join(" ／ ")));
+    }
+    if (llmPending) {
+      dom.intentTicker.appendChild(make("span", "intent-ticker-pending", parts.length ? "考え中…" : "意図を生成中…"));
+    }
+  }
+
+  /* ---------- LLM intents (LM Studio / OpenAI-compatible) ---------- */
+
+  function normalizeLlmEndpoint(raw) {
+    var text = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
+    if (!text) return DEFAULT_LLM_ENDPOINT;
+    text = text.replace(/\/+$/, "");
+    try {
+      var url = new URL(text);
+      if (!url.pathname || url.pathname === "/") text += "/v1";
+    } catch (err) {
+      /* 不正な URL は接続失敗としてフォールバック */
+    }
+    return text;
+  }
+
+  function extractChoiceText(raw) {
+    if (typeof raw !== "string" || !raw) return "";
+    if (raw.length > LLM_RESPONSE_MAX_CHARS) return "";
+    var parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return raw;
+    }
+    if (!parsed || !Array.isArray(parsed.choices) || !parsed.choices.length) return raw;
+    var choice = parsed.choices[0] || {};
+    if (choice.message && typeof choice.message.content === "string") return choice.message.content;
+    if (typeof choice.text === "string") return choice.text;
+    return "";
+  }
+
+  function validateLlmIntent(raw, charId) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var kind = typeof raw.kind === "string" ? raw.kind : "";
+    if (INTENT_KINDS.indexOf(kind) === -1) return null;
+    var target = raw.target === undefined ? null : raw.target;
+    if (target !== null && typeof target !== "string") return null;
+    if (kind === "practice" || kind === "rest") {
+      return target === null ? { kind: kind, target: null } : null;
+    }
+    if (!target || target === charId) return null;
+    var targetChar = charById[target];
+    if (!targetChar || targetChar.isPlayer) return null;
+    return { kind: kind, target: target };
+  }
+
+  function parseIntentResponse(raw, charId) {
+    var text = extractChoiceText(raw);
+    if (!text) return null;
+    var start = text.lastIndexOf("{");
+    var end = text.lastIndexOf("}");
+    if (start === -1 || end <= start) return null;
+    var parsed = null;
+    try {
+      parsed = JSON.parse(text.slice(start, end + 1));
+    } catch (err) {
+      return null;
+    }
+    return validateLlmIntent(parsed, charId);
+  }
+
+  function invalidateLlmRequest() {
+    llmRequestToken += 1;
+    llmBusy = false;
+    llmPending = false;
+    llmCancelled = false;
+    llmPreparedTick = -1;
+    if (llmAbortController) {
+      try {
+        llmAbortController.abort();
+      } catch (err) {
+        /* 中断できなくても続行 */
+      }
+      llmAbortController = null;
+    }
+  }
+
+  function cancelLlmRequest() {
+    llmPreparedTick = -1;
+    if (!llmPending) return;
+    llmCancelled = true;
+    if (llmAbortController) {
+      try {
+        llmAbortController.abort();
+      } catch (err) {
+        /* 中断できなくても続行 */
+      }
+      llmAbortController = null;
+    }
+  }
+
+  function shouldUseLlmIntents() {
+    if (!uiSettings.llmIntents || !engineV3 || !state) return false;
+    if (typeof engine.buildIntentContexts !== "function" || typeof engine.setExternalIntents !== "function") return false;
+    if (state.world && state.world.lastTick === state.tick) return false;
+    if (llmPreparedTick === state.tick) return false;
+    return state.tick > llmCooldownUntilTick;
+  }
+
+  function noteLlmFailure(message) {
+    if (state) llmCooldownUntilTick = state.tick + LLM_RETRY_TICKS;
+    toast(message || "LLM に接続できないため、いつもの判断で進みます。", "bad");
+    sfx.fail();
+  }
+
+  function requestIntentFor(charId, context, token) {
+    return new Promise(function (resolve) {
+      if (token !== llmRequestToken) {
+        resolve(null);
+        return;
+      }
+      var payload = {
+        model: uiSettings.llmModel || DEFAULT_LLM_MODEL,
+        messages: [
+          { role: "system", content: INTENT_SYSTEM_PROMPT },
+          { role: "user", content: JSON.stringify(context) }
+        ],
+        temperature: 0.7,
+        max_tokens: 200
+      };
+      var controller = null;
+      try {
+        controller = new AbortController();
+      } catch (err) {
+        controller = null;
+      }
+      if (controller) llmAbortController = controller;
+      var settled = false;
+      var timer = window.setTimeout(function () {
+        if (settled) return;
+        if (controller) {
+          try {
+            controller.abort();
+          } catch (err) {
+            /* 中断できなくてもタイムアウト扱いにする */
+          }
+        }
+        done(null);
+      }, LLM_TIMEOUT_MS);
+      function done(intent) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (llmAbortController === controller) llmAbortController = null;
+        resolve(intent);
+      }
+      var options = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      };
+      if (controller) options.signal = controller.signal;
+      try {
+        fetch(normalizeLlmEndpoint(uiSettings.llmEndpoint) + "/chat/completions", options)
+          .then(function (response) {
+            if (!response || !response.ok) throw new Error("http");
+            return response.text();
+          })
+          .then(function (text) {
+            done(parseIntentResponse(text, charId));
+          })
+          .catch(function () {
+            done(null);
+          });
+      } catch (err) {
+        done(null);
+      }
+    });
+  }
+
+  function prepareLlmIntents() {
+    if (!shouldUseLlmIntents()) return Promise.resolve(false);
+    var contexts = null;
+    try {
+      contexts = engine.buildIntentContexts(makeCtx(), state);
+    } catch (err) {
+      contexts = null;
+    }
+    if (!contexts || typeof contexts !== "object") return Promise.resolve(false);
+    var allIds = npcIds();
+    var ids = allIds.filter(function (id) {
+      return contexts[id] && typeof contexts[id] === "object";
+    });
+    if (!ids.length || ids.length !== allIds.length) return Promise.resolve(false);
+
+    var token = ++llmRequestToken;
+    var collected = {};
+    var failed = false;
+    llmPreparedTick = state.tick;
+    llmCancelled = false;
+    llmBusy = true;
+    llmPending = true;
+    renderIntentTicker();
+
+    var chain = Promise.resolve();
+    ids.forEach(function (id) {
+      chain = chain.then(function () {
+        if (token !== llmRequestToken || failed) return null;
+        return requestIntentFor(id, contexts[id], token).then(function (intent) {
+          if (!intent) {
+            failed = true;
+            return;
+          }
+          collected[id] = intent;
+        });
+      });
+    });
+
+    return chain.then(function () {
+      if (token !== llmRequestToken) return null;
+      llmBusy = false;
+      llmPending = false;
+      if (llmCancelled) {
+        llmCancelled = false;
+        renderIntentTicker();
+        return false;
+      }
+      var complete = ids.every(function (id) { return !!collected[id]; });
+      if (!complete) {
+        noteLlmFailure("LLM から有効な意図が揃わなかったため、いつもの判断で進みます。");
+        renderIntentTicker();
+        return false;
+      }
+      var res = null;
+      try {
+        res = engine.setExternalIntents(state, collected);
+      } catch (err) {
+        res = null;
+      }
+      if (res && res.ok && res.state) {
+        state = res.state;
+        autoSave();
+        renderIntentTicker();
+        return true;
+      }
+      noteLlmFailure((res && res.error)
+        ? "LLM の意図を適用できませんでした: " + res.error
+        : "LLM の意図を適用できませんでした。");
+      renderIntentTicker();
+      return false;
+    });
   }
 
   /* ---------- Minimap ---------- */
@@ -3864,6 +4180,9 @@
     if (dom.settingSkipRead) dom.settingSkipRead.checked = settings.skipRead;
     if (dom.settingFontScale) dom.settingFontScale.value = settings.fontScale;
     if (dom.settingReducedMotion) dom.settingReducedMotion.value = settings.reducedMotion;
+    if (dom.settingLlmIntents) dom.settingLlmIntents.checked = uiSettings.llmIntents;
+    if (dom.settingLlmEndpoint) dom.settingLlmEndpoint.value = uiSettings.llmEndpoint;
+    if (dom.settingLlmModel) dom.settingLlmModel.value = uiSettings.llmModel;
   }
 
   function openSettings() {
@@ -3880,6 +4199,36 @@
       if (e.type === "change") sfx.ui();
       return;
     }
+    if (target.id === "setting-llm-intents") {
+      var nextLlm = !!target.checked;
+      if (nextLlm === uiSettings.llmIntents) return;
+      uiSettings.llmIntents = nextLlm;
+      saveUiSettings();
+      if (!uiSettings.llmIntents) cancelLlmRequest();
+      if (uiSettings.llmIntents && (!engineV3 || typeof engine.buildIntentContexts !== "function" || typeof engine.setExternalIntents !== "function")) {
+        toast("このエンジンは LLM 意図に未対応です。従来の判断で進みます。", "bad");
+      } else {
+        toast(uiSettings.llmIntents
+          ? "LLM 連携: オン。接続できないときは従来の判断で進みます。"
+          : "LLM 連携: オフ（通信しません）");
+      }
+      sfx.ui();
+      return;
+    }
+    if (target.id === "setting-llm-endpoint" || target.id === "setting-llm-model") {
+      if (e.type !== "change") return;
+      var raw = String(target.value || "").trim();
+      if (target.id === "setting-llm-endpoint") {
+        uiSettings.llmEndpoint = raw.slice(0, 200) || DEFAULT_LLM_ENDPOINT;
+        target.value = uiSettings.llmEndpoint;
+      } else {
+        uiSettings.llmModel = raw.slice(0, 100) || DEFAULT_LLM_MODEL;
+        target.value = uiSettings.llmModel;
+      }
+      saveUiSettings();
+      sfx.ui();
+      return;
+    }
     if (target.id === "setting-muted") updateSetting("muted", !!target.checked);
     else if (target.id === "setting-text-speed") updateSetting("textSpeed", target.value);
     else if (target.id === "setting-auto") updateSetting("auto", !!target.checked);
@@ -3893,7 +4242,10 @@
 
   function resetSettings() {
     settings = defaultSettings();
+    uiSettings = defaultUiSettings();
     saveSettings();
+    saveUiSettings();
+    invalidateLlmRequest();
     applySettings();
     renderSettings();
     sfx.success();
@@ -4289,6 +4641,8 @@
     lastTimelineAnnounce = "";
     stopEndingSequence();
     clearAdvanceTimers();
+    llmCooldownUntilTick = -1;
+    llmIntentsApplied = false;
     if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
     if (dom.workPanel) dom.workPanel.hidden = true;
   }
@@ -4308,6 +4662,7 @@
       window.clearTimeout(dialogue.timer);
       dialogue.timer = null;
     }
+    invalidateLlmRequest();
     clearAdvanceTimers();
     stopEndingSequence();
   }
@@ -4738,7 +5093,7 @@
   }
 
   function proceed() {
-    if (!state || busy) return;
+    if (!state || busy || llmBusy) return;
     if (dialogue || matchSession || workSession) return;
     if (hasEnded()) {
       showEnding(null);
@@ -4756,6 +5111,19 @@
         return;
       }
     }
+    if (shouldUseLlmIntents()) {
+      prepareLlmIntents().then(function (result) {
+        if (result === null || !state) return;
+        llmIntentsApplied = result === true;
+        runTick();
+      });
+      return;
+    }
+    llmIntentsApplied = false;
+    runTick();
+  }
+
+  function runTick() {
     var res = null;
     busy = true;
     try {
@@ -5380,6 +5748,9 @@
     dom.settingSkipRead = $("setting-skip-read");
     dom.settingFontScale = $("setting-font-scale");
     dom.settingReducedMotion = $("setting-reduced-motion");
+    dom.settingLlmIntents = $("setting-llm-intents");
+    dom.settingLlmEndpoint = $("setting-llm-endpoint");
+    dom.settingLlmModel = $("setting-llm-model");
     dom.settingsClose = $("settings-close");
     dom.settingsReset = $("settings-reset");
 
@@ -5543,6 +5914,7 @@
     meta = readMeta();
     migrateLegacyCollection();
     settings = readSettings();
+    uiSettings = readUiSettings();
     backlog = loadBacklog();
     cacheDom();
     applySettings();
@@ -5551,6 +5923,7 @@
         getState: function () { return state; },
         getMeta: function () { return meta; },
         getSettings: function () { return settings; },
+        getUiSettings: function () { return uiSettings; },
         data: data,
         engine: engine,
         content: content,

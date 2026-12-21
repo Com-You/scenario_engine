@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src http://127.0.0.1:* ws://127.0.0.1:*; form-action 'none'; base-uri 'none'">
 <title>鉄屑の戦記 第1部 日本一編 | scenario-engine サンプルゲーム</title>
 <style>
 /* 鉄屑の戦記 第1部 日本一編 — styles
@@ -1832,6 +1832,67 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   .npc-intent { font-size: 0.58rem; max-width: 120px; }
 }
 
+/* ---------- LLM 連携 ---------- */
+
+.intent-ticker-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.intent-llm-badge {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+}
+.intent-ticker-pending {
+  flex: 0 0 auto;
+  color: var(--gold);
+  font-weight: 700;
+  animation: intentPulse 1.2s ease-in-out infinite;
+}
+
+.setting-group {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(17, 24, 34, 0.55);
+}
+.setting-group-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+.setting-row input[type="text"] {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.85rem;
+}
+.setting-row input[type="text"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.setting-note-llm { color: var(--muted-2); }
+
+@keyframes intentPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+
 
 /* ---------- Watch mode（自動再生） ---------- */
 
@@ -1931,7 +1992,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       </details>
       <p class="title-controls">操作: マウス / タッチ / キーボード</p>
     </div>
-    <p class="title-footer">実行時に外部通信・LLM は使用しません。すべての進行は決定論的なプログラムで計算されます。</p>
+    <p class="title-footer">LLM 連携は既定で OFF。ON にしたときだけローカルの OpenAI 互換 API（127.0.0.1）へ接続します。通常の進行は決定論的なプログラムで計算されます。</p>
   </section>
 
   <section id="main-screen" class="screen screen-main" data-mobile-tab="stage" hidden aria-label="ゲーム画面">
@@ -2358,10 +2419,23 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
             <option value="off">通常</option>
           </select>
         </div>
+        <div class="setting-group" role="group" aria-labelledby="setting-llm-heading">
+          <h3 id="setting-llm-heading" class="setting-group-title">LLM 連携（任意）</h3>
+          <label class="setting-check"><input id="setting-llm-intents" type="checkbox"> NPC の行動を LLM に任せる</label>
+          <div class="setting-row">
+            <label for="setting-llm-endpoint">LLM 接続先</label>
+            <input id="setting-llm-endpoint" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:1234/v1" dir="ltr">
+          </div>
+          <div class="setting-row">
+            <label for="setting-llm-model">モデル名</label>
+            <input id="setting-llm-model" type="text" autocomplete="off" spellcheck="false" placeholder="local-model" dir="ltr">
+          </div>
+          <p class="setting-note setting-note-llm">LM Studio（OpenAI 互換 API）等のローカル接続用。127.0.0.1 以外へは接続できません（CSP）。OFF のときは一切通信しません。応答が無い場合は従来の判断で進みます。</p>
+        </div>
         <div class="setting-actions">
           <button id="settings-reset" type="button" class="btn btn-secondary">初期設定に戻す</button>
         </div>
-        <p class="setting-note">設定はこの端末に自動保存されます（外部送信なし）。</p>
+        <p class="setting-note">設定はこの端末に自動保存されます。LLM 連携を ON にしたときだけ、上記の接続先へローカル通信します。</p>
       </div>
     </div>
   </div>
@@ -9109,6 +9183,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     INTENT_PENALTY: 20,
     INTENT_REPEAT_PENALTY: 8,
     INTENT_JITTER: 7,
+    INTENT_CONTEXT_RECENT: 5,
     ENDING_REGISTRY_MIN: 18,
     SAVE_SLOTS: 3,
     READ_LINES_MAX: 5000,
@@ -10639,7 +10714,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       supportUsed: [],
       lastEffects: [],
       log: [],
-      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} },
+      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null },
       arcs: {},
       routeFlags: {},
       endingKey: null
@@ -11128,7 +11203,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
   function appendWorldLog(state, entry) {
     if (!isObj(state.world)) {
-      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
+      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null };
     }
     const log = Array.isArray(state.world.log) ? state.world.log : [];
     log.push(entry);
@@ -11320,6 +11395,121 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   }
 
   /**
+   * NPC ごとの意図決定用コンテキストを返す（本人が知っていることだけを含む）。
+   *
+   * self は本人の設定（goal/worry/secret はアーク段階で選ぶ）、others は自分→相手の
+   * 関係値のみ、recent は本人が witnessMask に入っている world イベントの summary
+   * （新しい順・最大 RULES.INTENT_CONTEXT_RECENT 件）。knowMask だけの噂は含めない。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @returns {Object<string, {self: object, traits: object, place: string, others: Array<object>, recent: string[]}>} コンテキスト。
+   */
+  function buildIntentContexts(ctx, state) {
+    requireCtx(ctx);
+    const { data, cast } = ctx;
+    const chars = characterMap(data);
+    const order = maskOrder(state, cast, data);
+    const npcIds = npcIdsOf(data, state.playerId);
+    const arcs = isObj(state.arcs) ? state.arcs : {};
+    const log = isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const contexts = {};
+    for (const charId of npcIds) {
+      const def = isObj(cast) && isObj(cast[charId]) ? cast[charId] : {};
+      const charDef = chars[charId];
+      const arcStage = isInt(arcs[charId]) ? arcs[charId] : 0;
+      const others = [];
+      for (const otherId of npcIds) {
+        if (otherId === charId) continue;
+        others.push({
+          id: otherId,
+          name: nameOf(cast, otherId, data) || characterName(chars, otherId),
+          place:
+            isObj(state.locations) && typeof state.locations[otherId] === "string"
+              ? state.locations[otherId]
+              : "",
+          affinity: getRelationship(state, charId, otherId, "affinity"),
+          trust: getRelationship(state, charId, otherId, "trust"),
+          romance: getRelationship(state, charId, otherId, "romance")
+        });
+      }
+      const recent = [];
+      for (
+        let i = log.length - 1;
+        i >= 0 && recent.length < RULES.INTENT_CONTEXT_RECENT;
+        i -= 1
+      ) {
+        const entry = log[i];
+        if (!isObj(entry)) continue;
+        if (!maskHas(entry.witnessMask, order, charId)) continue;
+        const summary = worldSummaryOf(cast, entry);
+        if (summary.length === 0) continue;
+        recent.push(summary);
+      }
+      contexts[charId] = {
+        self: {
+          id: charId,
+          name: nameOf(cast, charId, data) || characterName(chars, charId),
+          personality: charText(charDef, "personality"),
+          speech: charText(charDef, "speech"),
+          goal: stageText(def.goal, arcStage),
+          worry: stageText(def.worry, arcStage),
+          secret: stageText(def.secret, arcStage)
+        },
+        traits: isObj(def.traits) ? clone(def.traits) : {},
+        place:
+          isObj(state.locations) && typeof state.locations[charId] === "string"
+            ? state.locations[charId]
+            : "",
+        others: others,
+        recent: recent
+      };
+    }
+    return contexts;
+  }
+
+  /**
+   * 外部（LLM 等）が決めた意図を world.intents に固定する。
+   *
+   * 検証規則は world.intents と同じ（全 NPC 分・kind/target の2キーのみ・対象型は別 NPC・
+   * 非対象型は target null）。成功時は `world.intentsFixedTick = state.tick` を立て、
+   * advanceWorld が同一 tick で自前の意図選択をスキップする。不正時は state を変更しない。
+   *
+   * @param {object} state ゲーム状態（変更しない）。
+   * @param {object} intents {charId: {kind, target}}。
+   * @returns {{state: object, ok: boolean, error: (string|undefined)}} 設定結果。
+   */
+  function setExternalIntents(state, intents) {
+    if (!isObj(state)) return { state: state, ok: false, error: "state が必要です" };
+    if (!isInt(state.tick) || state.tick < 0 || state.tick > TICK_LIMIT) {
+      return { state: clone(state), ok: false, error: "tick が不正です" };
+    }
+    const locations = isObj(state.locations) ? Object.keys(state.locations) : [];
+    const npcIds = locations.filter((id) => id !== state.playerId);
+    if (!validateIntentMap(intents, npcIds)) {
+      return { state: clone(state), ok: false, error: "intents が不正です" };
+    }
+    const next = clone(state);
+    if (!isObj(next.world)) {
+      next.world = {
+        lastTick: -1,
+        log: [],
+        mood: 0,
+        pairCooldown: {},
+        intents: {},
+        intentsFixedTick: null
+      };
+    }
+    const normalized = {};
+    for (const id of npcIds) {
+      normalized[id] = { kind: intents[id].kind, target: intents[id].target };
+    }
+    next.world.intents = normalized;
+    next.world.intentsFixedTick = next.tick;
+    return { state: next, ok: true };
+  }
+
+  /**
    * 1 tick 分の世界更新を行う（同一 tick では冪等）。
    *
    * 手順: NPC の意図決定 → 意図に応じた移動 → 同場所の遭遇 → 噂の伝播 → ドラマ検出 → arc 進行 → 章の空気。
@@ -11334,7 +11524,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     const next = clone(state);
     const tick = isInt(next.tick) ? next.tick : 0;
     if (!isObj(next.world)) {
-      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
+      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null };
     }
     const world = next.world;
     if (!Array.isArray(world.log)) world.log = [];
@@ -11347,9 +11537,16 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     const npcIds = npcIdsOf(data, next.playerId);
     const keys = pairKeyList(npcIds);
 
-    world.intents = computeIntents(ctx, next, npcIds, tick);
+    const external =
+      isInt(world.intentsFixedTick) &&
+      world.intentsFixedTick === tick &&
+      isObj(world.intents);
+    if (!external) {
+      world.intents = computeIntents(ctx, next, npcIds, tick);
+    }
     applyIntentMovement(next, npcIds);
     resolveIntentEncounters(ctx, next, npcIds, tick, order);
+    if (external) world.intentsFixedTick = null;
 
     spreadRumors(next, tick, order, npcIds);
 
@@ -11457,12 +11654,25 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   function validateWorldShape(raw, charSet, placeSet, maskMax, charOrder, playerId) {
     if (!isObj(raw)) return false;
     const keys = Object.keys(raw);
-    if (keys.length !== 5) return false;
-    for (const key of ["lastTick", "log", "mood", "pairCooldown", "intents"]) {
+    if (keys.length !== 6) return false;
+    for (const key of [
+      "lastTick",
+      "log",
+      "mood",
+      "pairCooldown",
+      "intents",
+      "intentsFixedTick"
+    ]) {
       if (!hasOwn(raw, key)) return false;
     }
     if (!isInt(raw.lastTick) || raw.lastTick < -1 || raw.lastTick > TICK_LIMIT) return false;
     if (!isInt(raw.mood) || raw.mood < 0 || raw.mood >= RULES.DAY_MOODS) return false;
+    if (
+      raw.intentsFixedTick !== null &&
+      (!isInt(raw.intentsFixedTick) || raw.intentsFixedTick < 0 || raw.intentsFixedTick > TICK_LIMIT)
+    ) {
+      return false;
+    }
     if (!Array.isArray(raw.log) || raw.log.length > RULES.WORLD_LOG_MAX) return false;
     const ids = {};
     for (const entry of raw.log) {
@@ -11508,16 +11718,32 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     }
     if (!isObj(raw.intents)) return false;
     const npcIds = charOrder.filter((id) => id !== playerId);
+    if (!validateIntentMap(raw.intents, npcIds)) return false;
+    return true;
+  }
+
+  /**
+   * 意図マップ `{charId: {kind, target}}` を search 規則で検証する。
+   *
+   * キーは npcIds と完全一致し、各意図は kind/target の2キーのみ。
+   * target は対象型 kind なら別 NPC、非対象型なら null。
+   *
+   * @param {object} intents 意図マップ。
+   * @param {string[]} npcIds 対象 NPC ID。
+   * @returns {boolean} 妥当なら true。
+   */
+  function validateIntentMap(intents, npcIds) {
+    if (!isObj(intents) || !Array.isArray(npcIds)) return false;
     const npcSet = {};
     for (const id of npcIds) npcSet[id] = true;
-    const intentKeys = Object.keys(raw.intents);
+    const intentKeys = Object.keys(intents);
     if (intentKeys.length !== npcIds.length) return false;
     for (const id of intentKeys) {
       if (npcSet[id] !== true) return false;
     }
     for (const id of npcIds) {
-      if (!hasOwn(raw.intents, id)) return false;
-      const intent = raw.intents[id];
+      if (!hasOwn(intents, id)) return false;
+      const intent = intents[id];
       if (!isObj(intent)) return false;
       const intentFields = Object.keys(intent);
       if (intentFields.length !== 2) return false;
@@ -11789,7 +12015,14 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
             intents[c.id] = { kind: "rest", target: null };
           }
         }
-        migrated.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: intents };
+        migrated.world = {
+          lastTick: -1,
+          log: [],
+          mood: 0,
+          pairCooldown: {},
+          intents: intents,
+          intentsFixedTick: null
+        };
       } else if (key === "arcs") {
         const arcs = {};
         const chars = data && Array.isArray(data.characters) ? data.characters : [];
@@ -11836,11 +12069,11 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   }
 
   /**
-   * state 本体を v3 として復元する（v2 と、intents 追加前の v3 セーブを移行して受け入れる）。
+   * state 本体を v3 として復元する（v2 と、intents/intentsFixedTick 追加前の v3 セーブを移行して受け入れる）。
    *
    * version 3 で `world.intents` が「無い」場合のみ、各 NPC に
-   * `{kind: "rest", target: null}` を補完してから検証する（world の他キーはそのまま）。
-   * `intents` が存在して不正な場合は修復せず、検証で拒否する。
+   * `{kind: "rest", target: null}` を補完し、`world.intentsFixedTick` が無い場合は null を補完して
+   * から検証する（world の他キーはそのまま）。存在するが不正な値は修復せず、検証で拒否する。
    *
    * @param {object} data ゲームデータ。
    * @param {*} raw 検証対象。
@@ -11853,21 +12086,27 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       if (!legacy) return null;
       return validateStateV3(data, migrateV2State(data, legacy));
     }
-    if (raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intents")) {
+    const needsIntents = raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intents");
+    const needsFixedTick =
+      raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intentsFixedTick");
+    if (needsIntents || needsFixedTick) {
       let copy;
       try {
         copy = clone(raw);
       } catch (err) {
         return null;
       }
-      const intents = {};
-      const chars = data && Array.isArray(data.characters) ? data.characters : [];
-      for (const c of chars) {
-        if (!isObj(c) || typeof c.id !== "string") continue;
-        if (c.id === copy.playerId) continue;
-        intents[c.id] = { kind: "rest", target: null };
+      if (needsIntents) {
+        const intents = {};
+        const chars = data && Array.isArray(data.characters) ? data.characters : [];
+        for (const c of chars) {
+          if (!isObj(c) || typeof c.id !== "string") continue;
+          if (c.id === copy.playerId) continue;
+          intents[c.id] = { kind: "rest", target: null };
+        }
+        copy.world.intents = intents;
       }
-      copy.world.intents = intents;
+      if (needsFixedTick) copy.world.intentsFixedTick = null;
       return validateStateV3(data, copy);
     }
     return validateStateV3(data, raw);
@@ -14172,7 +14411,9 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     serializeSettings: serializeSettings,
     galleryEntries: galleryEntries,
     getTopicLines: getTopicLines,
-    endingReachable: endingReachable
+    endingReachable: endingReachable,
+    buildIntentContexts: buildIntentContexts,
+    setExternalIntents: setExternalIntents
   };
 });
 
@@ -14277,6 +14518,20 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   };
   var ENCOUNTER_DISPLAY_MAX = 5;
 
+  /* LLM 連携。UI 固有設定は engine 所有の part1_settings_v1 と分けて保存する。 */
+  var UI_SETTINGS_KEY = "part1_ui_settings_v1";
+  var DEFAULT_LLM_ENDPOINT = "http://127.0.0.1:1234/v1";
+  var DEFAULT_LLM_MODEL = "local-model";
+  var LLM_TIMEOUT_MS = 15000;
+  var LLM_RETRY_TICKS = 3;
+  var LLM_RESPONSE_MAX_CHARS = 256 * 1024;
+  var INTENT_KINDS = ["seek", "support", "rival", "avoid", "practice", "rest"];
+  var INTENT_SYSTEM_PROMPT =
+    "あなたは次のキャラクターとして、この時間帯に何をするか1つ選んでください。" +
+    "出力はJSONのみ（例: {\"kind\":\"seek\",\"target\":\"sena\"}）。" +
+    "kind は seek/support/rival/avoid/practice/rest、target は他のNPC ID（practice/rest は null）。" +
+    "説明文は付けないでください。";
+
   /* 場所ごとの立ち位置スロット（x 位置 %）。同じ場所でも並びが変わる。 */
   var PLACE_STAGE_SLOTS = {
     "部室": [16, 50, 84],
@@ -14338,6 +14593,15 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   var lastTimelineAnnounce = "";
   var metaCorruptNotified = false;
   var watch = null;
+  var uiSettings = defaultUiSettings();
+  var llmRequestToken = 0;
+  var llmAbortController = null;
+  var llmCooldownUntilTick = -1;
+  var llmIntentsApplied = false;
+  var llmPending = false;
+  var llmBusy = false;
+  var llmCancelled = false;
+  var llmPreparedTick = -1;
 
   /* ---------- Small helpers ---------- */
 
@@ -14823,6 +15087,47 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     settings[key] = value;
     saveSettings();
     applySettings();
+  }
+
+  /* ---------- UI 固有設定（LLM 連携。engine の設定キーとは分離） ---------- */
+
+  function defaultUiSettings() {
+    return {
+      llmIntents: false,
+      llmEndpoint: DEFAULT_LLM_ENDPOINT,
+      llmModel: DEFAULT_LLM_MODEL
+    };
+  }
+
+  function normalizeUiSettings(raw) {
+    var out = defaultUiSettings();
+    if (!isPlainObject(raw)) return out;
+    if (typeof raw.llmIntents === "boolean") out.llmIntents = raw.llmIntents;
+    if (typeof raw.llmEndpoint === "string" && raw.llmEndpoint.trim()) {
+      out.llmEndpoint = raw.llmEndpoint.trim().slice(0, 200);
+    }
+    if (typeof raw.llmModel === "string" && raw.llmModel.trim()) {
+      out.llmModel = raw.llmModel.trim().slice(0, 100);
+    }
+    return out;
+  }
+
+  function readUiSettings() {
+    var raw = readRawStorage(UI_SETTINGS_KEY);
+    if (!raw) return defaultUiSettings();
+    try {
+      return normalizeUiSettings(JSON.parse(raw));
+    } catch (err) {
+      return defaultUiSettings();
+    }
+  }
+
+  function saveUiSettings() {
+    try {
+      window.localStorage.setItem(UI_SETTINGS_KEY, JSON.stringify(uiSettings));
+    } catch (err) {
+      /* 保存できなくてもゲームは続ける */
+    }
   }
 
   /* ---------- Storage / save slots ---------- */
@@ -15638,9 +15943,9 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
   function renderIntentTicker() {
     if (!dom.intentTicker) return;
+    clear(dom.intentTicker);
     if (!state) {
       dom.intentTicker.hidden = true;
-      dom.intentTicker.textContent = "";
       return;
     }
     var parts = [];
@@ -15649,15 +15954,267 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       if (!intent) return;
       parts.push(charName(id) + ": " + intentLabel(id, intent));
     });
-    if (!parts.length) {
+    if (!parts.length && !llmPending) {
       dom.intentTicker.hidden = true;
-      dom.intentTicker.textContent = "";
       dom.intentTicker.removeAttribute("data-tick");
       return;
     }
     dom.intentTicker.hidden = false;
     dom.intentTicker.setAttribute("data-tick", String(state.tick));
-    dom.intentTicker.textContent = parts.join(" ／ ");
+    if (llmPending || llmIntentsApplied) {
+      var badge = make("span", "intent-llm-badge", "LLM");
+      badge.setAttribute("aria-label", llmPending ? "LLM が意図を生成中" : "LLM が選んだ意図");
+      dom.intentTicker.appendChild(badge);
+    }
+    if (parts.length) {
+      dom.intentTicker.appendChild(make("span", "intent-ticker-text", parts.join(" ／ ")));
+    }
+    if (llmPending) {
+      dom.intentTicker.appendChild(make("span", "intent-ticker-pending", parts.length ? "考え中…" : "意図を生成中…"));
+    }
+  }
+
+  /* ---------- LLM intents (LM Studio / OpenAI-compatible) ---------- */
+
+  function normalizeLlmEndpoint(raw) {
+    var text = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
+    if (!text) return DEFAULT_LLM_ENDPOINT;
+    text = text.replace(/\/+$/, "");
+    try {
+      var url = new URL(text);
+      if (!url.pathname || url.pathname === "/") text += "/v1";
+    } catch (err) {
+      /* 不正な URL は接続失敗としてフォールバック */
+    }
+    return text;
+  }
+
+  function extractChoiceText(raw) {
+    if (typeof raw !== "string" || !raw) return "";
+    if (raw.length > LLM_RESPONSE_MAX_CHARS) return "";
+    var parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return raw;
+    }
+    if (!parsed || !Array.isArray(parsed.choices) || !parsed.choices.length) return raw;
+    var choice = parsed.choices[0] || {};
+    if (choice.message && typeof choice.message.content === "string") return choice.message.content;
+    if (typeof choice.text === "string") return choice.text;
+    return "";
+  }
+
+  function validateLlmIntent(raw, charId) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var kind = typeof raw.kind === "string" ? raw.kind : "";
+    if (INTENT_KINDS.indexOf(kind) === -1) return null;
+    var target = raw.target === undefined ? null : raw.target;
+    if (target !== null && typeof target !== "string") return null;
+    if (kind === "practice" || kind === "rest") {
+      return target === null ? { kind: kind, target: null } : null;
+    }
+    if (!target || target === charId) return null;
+    var targetChar = charById[target];
+    if (!targetChar || targetChar.isPlayer) return null;
+    return { kind: kind, target: target };
+  }
+
+  function parseIntentResponse(raw, charId) {
+    var text = extractChoiceText(raw);
+    if (!text) return null;
+    var start = text.lastIndexOf("{");
+    var end = text.lastIndexOf("}");
+    if (start === -1 || end <= start) return null;
+    var parsed = null;
+    try {
+      parsed = JSON.parse(text.slice(start, end + 1));
+    } catch (err) {
+      return null;
+    }
+    return validateLlmIntent(parsed, charId);
+  }
+
+  function invalidateLlmRequest() {
+    llmRequestToken += 1;
+    llmBusy = false;
+    llmPending = false;
+    llmCancelled = false;
+    llmPreparedTick = -1;
+    if (llmAbortController) {
+      try {
+        llmAbortController.abort();
+      } catch (err) {
+        /* 中断できなくても続行 */
+      }
+      llmAbortController = null;
+    }
+  }
+
+  function cancelLlmRequest() {
+    llmPreparedTick = -1;
+    if (!llmPending) return;
+    llmCancelled = true;
+    if (llmAbortController) {
+      try {
+        llmAbortController.abort();
+      } catch (err) {
+        /* 中断できなくても続行 */
+      }
+      llmAbortController = null;
+    }
+  }
+
+  function shouldUseLlmIntents() {
+    if (!uiSettings.llmIntents || !engineV3 || !state) return false;
+    if (typeof engine.buildIntentContexts !== "function" || typeof engine.setExternalIntents !== "function") return false;
+    if (state.world && state.world.lastTick === state.tick) return false;
+    if (llmPreparedTick === state.tick) return false;
+    return state.tick > llmCooldownUntilTick;
+  }
+
+  function noteLlmFailure(message) {
+    if (state) llmCooldownUntilTick = state.tick + LLM_RETRY_TICKS;
+    toast(message || "LLM に接続できないため、いつもの判断で進みます。", "bad");
+    sfx.fail();
+  }
+
+  function requestIntentFor(charId, context, token) {
+    return new Promise(function (resolve) {
+      if (token !== llmRequestToken) {
+        resolve(null);
+        return;
+      }
+      var payload = {
+        model: uiSettings.llmModel || DEFAULT_LLM_MODEL,
+        messages: [
+          { role: "system", content: INTENT_SYSTEM_PROMPT },
+          { role: "user", content: JSON.stringify(context) }
+        ],
+        temperature: 0.7,
+        max_tokens: 200
+      };
+      var controller = null;
+      try {
+        controller = new AbortController();
+      } catch (err) {
+        controller = null;
+      }
+      if (controller) llmAbortController = controller;
+      var settled = false;
+      var timer = window.setTimeout(function () {
+        if (settled) return;
+        if (controller) {
+          try {
+            controller.abort();
+          } catch (err) {
+            /* 中断できなくてもタイムアウト扱いにする */
+          }
+        }
+        done(null);
+      }, LLM_TIMEOUT_MS);
+      function done(intent) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (llmAbortController === controller) llmAbortController = null;
+        resolve(intent);
+      }
+      var options = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      };
+      if (controller) options.signal = controller.signal;
+      try {
+        fetch(normalizeLlmEndpoint(uiSettings.llmEndpoint) + "/chat/completions", options)
+          .then(function (response) {
+            if (!response || !response.ok) throw new Error("http");
+            return response.text();
+          })
+          .then(function (text) {
+            done(parseIntentResponse(text, charId));
+          })
+          .catch(function () {
+            done(null);
+          });
+      } catch (err) {
+        done(null);
+      }
+    });
+  }
+
+  function prepareLlmIntents() {
+    if (!shouldUseLlmIntents()) return Promise.resolve(false);
+    var contexts = null;
+    try {
+      contexts = engine.buildIntentContexts(makeCtx(), state);
+    } catch (err) {
+      contexts = null;
+    }
+    if (!contexts || typeof contexts !== "object") return Promise.resolve(false);
+    var allIds = npcIds();
+    var ids = allIds.filter(function (id) {
+      return contexts[id] && typeof contexts[id] === "object";
+    });
+    if (!ids.length || ids.length !== allIds.length) return Promise.resolve(false);
+
+    var token = ++llmRequestToken;
+    var collected = {};
+    var failed = false;
+    llmPreparedTick = state.tick;
+    llmCancelled = false;
+    llmBusy = true;
+    llmPending = true;
+    renderIntentTicker();
+
+    var chain = Promise.resolve();
+    ids.forEach(function (id) {
+      chain = chain.then(function () {
+        if (token !== llmRequestToken || failed) return null;
+        return requestIntentFor(id, contexts[id], token).then(function (intent) {
+          if (!intent) {
+            failed = true;
+            return;
+          }
+          collected[id] = intent;
+        });
+      });
+    });
+
+    return chain.then(function () {
+      if (token !== llmRequestToken) return null;
+      llmBusy = false;
+      llmPending = false;
+      if (llmCancelled) {
+        llmCancelled = false;
+        renderIntentTicker();
+        return false;
+      }
+      var complete = ids.every(function (id) { return !!collected[id]; });
+      if (!complete) {
+        noteLlmFailure("LLM から有効な意図が揃わなかったため、いつもの判断で進みます。");
+        renderIntentTicker();
+        return false;
+      }
+      var res = null;
+      try {
+        res = engine.setExternalIntents(state, collected);
+      } catch (err) {
+        res = null;
+      }
+      if (res && res.ok && res.state) {
+        state = res.state;
+        autoSave();
+        renderIntentTicker();
+        return true;
+      }
+      noteLlmFailure((res && res.error)
+        ? "LLM の意図を適用できませんでした: " + res.error
+        : "LLM の意図を適用できませんでした。");
+      renderIntentTicker();
+      return false;
+    });
   }
 
   /* ---------- Minimap ---------- */
@@ -18044,6 +18601,9 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     if (dom.settingSkipRead) dom.settingSkipRead.checked = settings.skipRead;
     if (dom.settingFontScale) dom.settingFontScale.value = settings.fontScale;
     if (dom.settingReducedMotion) dom.settingReducedMotion.value = settings.reducedMotion;
+    if (dom.settingLlmIntents) dom.settingLlmIntents.checked = uiSettings.llmIntents;
+    if (dom.settingLlmEndpoint) dom.settingLlmEndpoint.value = uiSettings.llmEndpoint;
+    if (dom.settingLlmModel) dom.settingLlmModel.value = uiSettings.llmModel;
   }
 
   function openSettings() {
@@ -18060,6 +18620,36 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       if (e.type === "change") sfx.ui();
       return;
     }
+    if (target.id === "setting-llm-intents") {
+      var nextLlm = !!target.checked;
+      if (nextLlm === uiSettings.llmIntents) return;
+      uiSettings.llmIntents = nextLlm;
+      saveUiSettings();
+      if (!uiSettings.llmIntents) cancelLlmRequest();
+      if (uiSettings.llmIntents && (!engineV3 || typeof engine.buildIntentContexts !== "function" || typeof engine.setExternalIntents !== "function")) {
+        toast("このエンジンは LLM 意図に未対応です。従来の判断で進みます。", "bad");
+      } else {
+        toast(uiSettings.llmIntents
+          ? "LLM 連携: オン。接続できないときは従来の判断で進みます。"
+          : "LLM 連携: オフ（通信しません）");
+      }
+      sfx.ui();
+      return;
+    }
+    if (target.id === "setting-llm-endpoint" || target.id === "setting-llm-model") {
+      if (e.type !== "change") return;
+      var raw = String(target.value || "").trim();
+      if (target.id === "setting-llm-endpoint") {
+        uiSettings.llmEndpoint = raw.slice(0, 200) || DEFAULT_LLM_ENDPOINT;
+        target.value = uiSettings.llmEndpoint;
+      } else {
+        uiSettings.llmModel = raw.slice(0, 100) || DEFAULT_LLM_MODEL;
+        target.value = uiSettings.llmModel;
+      }
+      saveUiSettings();
+      sfx.ui();
+      return;
+    }
     if (target.id === "setting-muted") updateSetting("muted", !!target.checked);
     else if (target.id === "setting-text-speed") updateSetting("textSpeed", target.value);
     else if (target.id === "setting-auto") updateSetting("auto", !!target.checked);
@@ -18073,7 +18663,10 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
 
   function resetSettings() {
     settings = defaultSettings();
+    uiSettings = defaultUiSettings();
     saveSettings();
+    saveUiSettings();
+    invalidateLlmRequest();
     applySettings();
     renderSettings();
     sfx.success();
@@ -18469,6 +19062,8 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     lastTimelineAnnounce = "";
     stopEndingSequence();
     clearAdvanceTimers();
+    llmCooldownUntilTick = -1;
+    llmIntentsApplied = false;
     if (dom.actionSection) dom.actionSection.classList.remove("is-busy");
     if (dom.workPanel) dom.workPanel.hidden = true;
   }
@@ -18488,6 +19083,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
       window.clearTimeout(dialogue.timer);
       dialogue.timer = null;
     }
+    invalidateLlmRequest();
     clearAdvanceTimers();
     stopEndingSequence();
   }
@@ -18918,7 +19514,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   }
 
   function proceed() {
-    if (!state || busy) return;
+    if (!state || busy || llmBusy) return;
     if (dialogue || matchSession || workSession) return;
     if (hasEnded()) {
       showEnding(null);
@@ -18936,6 +19532,19 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
         return;
       }
     }
+    if (shouldUseLlmIntents()) {
+      prepareLlmIntents().then(function (result) {
+        if (result === null || !state) return;
+        llmIntentsApplied = result === true;
+        runTick();
+      });
+      return;
+    }
+    llmIntentsApplied = false;
+    runTick();
+  }
+
+  function runTick() {
     var res = null;
     busy = true;
     try {
@@ -19560,6 +20169,9 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     dom.settingSkipRead = $("setting-skip-read");
     dom.settingFontScale = $("setting-font-scale");
     dom.settingReducedMotion = $("setting-reduced-motion");
+    dom.settingLlmIntents = $("setting-llm-intents");
+    dom.settingLlmEndpoint = $("setting-llm-endpoint");
+    dom.settingLlmModel = $("setting-llm-model");
     dom.settingsClose = $("settings-close");
     dom.settingsReset = $("settings-reset");
 
@@ -19723,6 +20335,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
     meta = readMeta();
     migrateLegacyCollection();
     settings = readSettings();
+    uiSettings = readUiSettings();
     backlog = loadBacklog();
     cacheDom();
     applySettings();
@@ -19731,6 +20344,7 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
         getState: function () { return state; },
         getMeta: function () { return meta; },
         getSettings: function () { return settings; },
+        getUiSettings: function () { return uiSettings; },
         data: data,
         engine: engine,
         content: content,

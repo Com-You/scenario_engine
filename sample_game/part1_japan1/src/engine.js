@@ -136,6 +136,7 @@
     INTENT_PENALTY: 20,
     INTENT_REPEAT_PENALTY: 8,
     INTENT_JITTER: 7,
+    INTENT_CONTEXT_RECENT: 5,
     ENDING_REGISTRY_MIN: 18,
     SAVE_SLOTS: 3,
     READ_LINES_MAX: 5000,
@@ -1666,7 +1667,7 @@
       supportUsed: [],
       lastEffects: [],
       log: [],
-      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} },
+      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null },
       arcs: {},
       routeFlags: {},
       endingKey: null
@@ -2155,7 +2156,7 @@
 
   function appendWorldLog(state, entry) {
     if (!isObj(state.world)) {
-      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
+      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null };
     }
     const log = Array.isArray(state.world.log) ? state.world.log : [];
     log.push(entry);
@@ -2347,6 +2348,121 @@
   }
 
   /**
+   * NPC ごとの意図決定用コンテキストを返す（本人が知っていることだけを含む）。
+   *
+   * self は本人の設定（goal/worry/secret はアーク段階で選ぶ）、others は自分→相手の
+   * 関係値のみ、recent は本人が witnessMask に入っている world イベントの summary
+   * （新しい順・最大 RULES.INTENT_CONTEXT_RECENT 件）。knowMask だけの噂は含めない。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @returns {Object<string, {self: object, traits: object, place: string, others: Array<object>, recent: string[]}>} コンテキスト。
+   */
+  function buildIntentContexts(ctx, state) {
+    requireCtx(ctx);
+    const { data, cast } = ctx;
+    const chars = characterMap(data);
+    const order = maskOrder(state, cast, data);
+    const npcIds = npcIdsOf(data, state.playerId);
+    const arcs = isObj(state.arcs) ? state.arcs : {};
+    const log = isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const contexts = {};
+    for (const charId of npcIds) {
+      const def = isObj(cast) && isObj(cast[charId]) ? cast[charId] : {};
+      const charDef = chars[charId];
+      const arcStage = isInt(arcs[charId]) ? arcs[charId] : 0;
+      const others = [];
+      for (const otherId of npcIds) {
+        if (otherId === charId) continue;
+        others.push({
+          id: otherId,
+          name: nameOf(cast, otherId, data) || characterName(chars, otherId),
+          place:
+            isObj(state.locations) && typeof state.locations[otherId] === "string"
+              ? state.locations[otherId]
+              : "",
+          affinity: getRelationship(state, charId, otherId, "affinity"),
+          trust: getRelationship(state, charId, otherId, "trust"),
+          romance: getRelationship(state, charId, otherId, "romance")
+        });
+      }
+      const recent = [];
+      for (
+        let i = log.length - 1;
+        i >= 0 && recent.length < RULES.INTENT_CONTEXT_RECENT;
+        i -= 1
+      ) {
+        const entry = log[i];
+        if (!isObj(entry)) continue;
+        if (!maskHas(entry.witnessMask, order, charId)) continue;
+        const summary = worldSummaryOf(cast, entry);
+        if (summary.length === 0) continue;
+        recent.push(summary);
+      }
+      contexts[charId] = {
+        self: {
+          id: charId,
+          name: nameOf(cast, charId, data) || characterName(chars, charId),
+          personality: charText(charDef, "personality"),
+          speech: charText(charDef, "speech"),
+          goal: stageText(def.goal, arcStage),
+          worry: stageText(def.worry, arcStage),
+          secret: stageText(def.secret, arcStage)
+        },
+        traits: isObj(def.traits) ? clone(def.traits) : {},
+        place:
+          isObj(state.locations) && typeof state.locations[charId] === "string"
+            ? state.locations[charId]
+            : "",
+        others: others,
+        recent: recent
+      };
+    }
+    return contexts;
+  }
+
+  /**
+   * 外部（LLM 等）が決めた意図を world.intents に固定する。
+   *
+   * 検証規則は world.intents と同じ（全 NPC 分・kind/target の2キーのみ・対象型は別 NPC・
+   * 非対象型は target null）。成功時は `world.intentsFixedTick = state.tick` を立て、
+   * advanceWorld が同一 tick で自前の意図選択をスキップする。不正時は state を変更しない。
+   *
+   * @param {object} state ゲーム状態（変更しない）。
+   * @param {object} intents {charId: {kind, target}}。
+   * @returns {{state: object, ok: boolean, error: (string|undefined)}} 設定結果。
+   */
+  function setExternalIntents(state, intents) {
+    if (!isObj(state)) return { state: state, ok: false, error: "state が必要です" };
+    if (!isInt(state.tick) || state.tick < 0 || state.tick > TICK_LIMIT) {
+      return { state: clone(state), ok: false, error: "tick が不正です" };
+    }
+    const locations = isObj(state.locations) ? Object.keys(state.locations) : [];
+    const npcIds = locations.filter((id) => id !== state.playerId);
+    if (!validateIntentMap(intents, npcIds)) {
+      return { state: clone(state), ok: false, error: "intents が不正です" };
+    }
+    const next = clone(state);
+    if (!isObj(next.world)) {
+      next.world = {
+        lastTick: -1,
+        log: [],
+        mood: 0,
+        pairCooldown: {},
+        intents: {},
+        intentsFixedTick: null
+      };
+    }
+    const normalized = {};
+    for (const id of npcIds) {
+      normalized[id] = { kind: intents[id].kind, target: intents[id].target };
+    }
+    next.world.intents = normalized;
+    next.world.intentsFixedTick = next.tick;
+    return { state: next, ok: true };
+  }
+
+  /**
    * 1 tick 分の世界更新を行う（同一 tick では冪等）。
    *
    * 手順: NPC の意図決定 → 意図に応じた移動 → 同場所の遭遇 → 噂の伝播 → ドラマ検出 → arc 進行 → 章の空気。
@@ -2361,7 +2477,7 @@
     const next = clone(state);
     const tick = isInt(next.tick) ? next.tick : 0;
     if (!isObj(next.world)) {
-      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
+      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {}, intentsFixedTick: null };
     }
     const world = next.world;
     if (!Array.isArray(world.log)) world.log = [];
@@ -2374,9 +2490,16 @@
     const npcIds = npcIdsOf(data, next.playerId);
     const keys = pairKeyList(npcIds);
 
-    world.intents = computeIntents(ctx, next, npcIds, tick);
+    const external =
+      isInt(world.intentsFixedTick) &&
+      world.intentsFixedTick === tick &&
+      isObj(world.intents);
+    if (!external) {
+      world.intents = computeIntents(ctx, next, npcIds, tick);
+    }
     applyIntentMovement(next, npcIds);
     resolveIntentEncounters(ctx, next, npcIds, tick, order);
+    if (external) world.intentsFixedTick = null;
 
     spreadRumors(next, tick, order, npcIds);
 
@@ -2484,12 +2607,25 @@
   function validateWorldShape(raw, charSet, placeSet, maskMax, charOrder, playerId) {
     if (!isObj(raw)) return false;
     const keys = Object.keys(raw);
-    if (keys.length !== 5) return false;
-    for (const key of ["lastTick", "log", "mood", "pairCooldown", "intents"]) {
+    if (keys.length !== 6) return false;
+    for (const key of [
+      "lastTick",
+      "log",
+      "mood",
+      "pairCooldown",
+      "intents",
+      "intentsFixedTick"
+    ]) {
       if (!hasOwn(raw, key)) return false;
     }
     if (!isInt(raw.lastTick) || raw.lastTick < -1 || raw.lastTick > TICK_LIMIT) return false;
     if (!isInt(raw.mood) || raw.mood < 0 || raw.mood >= RULES.DAY_MOODS) return false;
+    if (
+      raw.intentsFixedTick !== null &&
+      (!isInt(raw.intentsFixedTick) || raw.intentsFixedTick < 0 || raw.intentsFixedTick > TICK_LIMIT)
+    ) {
+      return false;
+    }
     if (!Array.isArray(raw.log) || raw.log.length > RULES.WORLD_LOG_MAX) return false;
     const ids = {};
     for (const entry of raw.log) {
@@ -2535,16 +2671,32 @@
     }
     if (!isObj(raw.intents)) return false;
     const npcIds = charOrder.filter((id) => id !== playerId);
+    if (!validateIntentMap(raw.intents, npcIds)) return false;
+    return true;
+  }
+
+  /**
+   * 意図マップ `{charId: {kind, target}}` を search 規則で検証する。
+   *
+   * キーは npcIds と完全一致し、各意図は kind/target の2キーのみ。
+   * target は対象型 kind なら別 NPC、非対象型なら null。
+   *
+   * @param {object} intents 意図マップ。
+   * @param {string[]} npcIds 対象 NPC ID。
+   * @returns {boolean} 妥当なら true。
+   */
+  function validateIntentMap(intents, npcIds) {
+    if (!isObj(intents) || !Array.isArray(npcIds)) return false;
     const npcSet = {};
     for (const id of npcIds) npcSet[id] = true;
-    const intentKeys = Object.keys(raw.intents);
+    const intentKeys = Object.keys(intents);
     if (intentKeys.length !== npcIds.length) return false;
     for (const id of intentKeys) {
       if (npcSet[id] !== true) return false;
     }
     for (const id of npcIds) {
-      if (!hasOwn(raw.intents, id)) return false;
-      const intent = raw.intents[id];
+      if (!hasOwn(intents, id)) return false;
+      const intent = intents[id];
       if (!isObj(intent)) return false;
       const intentFields = Object.keys(intent);
       if (intentFields.length !== 2) return false;
@@ -2816,7 +2968,14 @@
             intents[c.id] = { kind: "rest", target: null };
           }
         }
-        migrated.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: intents };
+        migrated.world = {
+          lastTick: -1,
+          log: [],
+          mood: 0,
+          pairCooldown: {},
+          intents: intents,
+          intentsFixedTick: null
+        };
       } else if (key === "arcs") {
         const arcs = {};
         const chars = data && Array.isArray(data.characters) ? data.characters : [];
@@ -2863,11 +3022,11 @@
   }
 
   /**
-   * state 本体を v3 として復元する（v2 と、intents 追加前の v3 セーブを移行して受け入れる）。
+   * state 本体を v3 として復元する（v2 と、intents/intentsFixedTick 追加前の v3 セーブを移行して受け入れる）。
    *
    * version 3 で `world.intents` が「無い」場合のみ、各 NPC に
-   * `{kind: "rest", target: null}` を補完してから検証する（world の他キーはそのまま）。
-   * `intents` が存在して不正な場合は修復せず、検証で拒否する。
+   * `{kind: "rest", target: null}` を補完し、`world.intentsFixedTick` が無い場合は null を補完して
+   * から検証する（world の他キーはそのまま）。存在するが不正な値は修復せず、検証で拒否する。
    *
    * @param {object} data ゲームデータ。
    * @param {*} raw 検証対象。
@@ -2880,21 +3039,27 @@
       if (!legacy) return null;
       return validateStateV3(data, migrateV2State(data, legacy));
     }
-    if (raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intents")) {
+    const needsIntents = raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intents");
+    const needsFixedTick =
+      raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intentsFixedTick");
+    if (needsIntents || needsFixedTick) {
       let copy;
       try {
         copy = clone(raw);
       } catch (err) {
         return null;
       }
-      const intents = {};
-      const chars = data && Array.isArray(data.characters) ? data.characters : [];
-      for (const c of chars) {
-        if (!isObj(c) || typeof c.id !== "string") continue;
-        if (c.id === copy.playerId) continue;
-        intents[c.id] = { kind: "rest", target: null };
+      if (needsIntents) {
+        const intents = {};
+        const chars = data && Array.isArray(data.characters) ? data.characters : [];
+        for (const c of chars) {
+          if (!isObj(c) || typeof c.id !== "string") continue;
+          if (c.id === copy.playerId) continue;
+          intents[c.id] = { kind: "rest", target: null };
+        }
+        copy.world.intents = intents;
       }
-      copy.world.intents = intents;
+      if (needsFixedTick) copy.world.intentsFixedTick = null;
       return validateStateV3(data, copy);
     }
     return validateStateV3(data, raw);
@@ -5199,6 +5364,8 @@
     serializeSettings: serializeSettings,
     galleryEntries: galleryEntries,
     getTopicLines: getTopicLines,
-    endingReachable: endingReachable
+    endingReachable: endingReachable,
+    buildIntentContexts: buildIntentContexts,
+    setExternalIntents: setExternalIntents
   };
 });

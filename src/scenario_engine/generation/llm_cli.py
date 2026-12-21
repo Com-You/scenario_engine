@@ -14,9 +14,12 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import IO, Protocol
+from urllib.parse import urlsplit
 
 from scenario_engine.generation.models import GenerationRequest
 
@@ -41,6 +44,7 @@ ALLOWED_ENV_NAMES = (
 WORK_CONFIG_NAME = "opencode.json"
 DENIED_TOOL_PERMISSIONS = ("bash", "edit", "write", "webfetch", "external_directory")
 STDOUT_BYTES_MAX = 1024 * 1024
+LLM_RESPONSE_BYTES_MAX = 256 * 1024
 _READ_CHUNK_BYTES = 64 * 1024
 _WAIT_POLL_INTERVAL = 0.05
 _THREAD_JOIN_TIMEOUT = 5.0
@@ -485,3 +489,99 @@ class OpenCodeCLIGenerator:
             env=build_child_env(os.environ),
         )
         return extract_text_events(stdout)
+
+
+class OpenAICompatibleGenerator:
+    """OpenAI 互換 API（LM Studio 等）を呼ぶ生成器。
+
+    標準ライブラリの urllib だけで POST し、応答は
+    ``LLM_RESPONSE_BYTES_MAX`` を上限に読む。API キーは Authorization
+    ヘッダにのみ載せ、例外メッセージには出さない。
+    """
+
+    def __init__(self, base_url: str, model: str, timeout: float, api_key: str = "") -> None:
+        """初期化する。
+
+        Args:
+            base_url: OpenAI 互換 API のベースURL（例: http://127.0.0.1:1234/v1）。
+            model: モデル名。
+            timeout: 1回の実行のタイムアウト秒。
+            api_key: API キー（空ならヘッダを付けない）。
+
+        Raises:
+            GeneratorError: base_url / model / api_key / timeout が不正な場合。
+        """
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise GeneratorError("base_url は空でない文字列で指定してください")
+        normalized = base_url.strip().rstrip("/")
+        parsed = urlsplit(normalized)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise GeneratorError("base_url は http(s) の URL で指定してください")
+        if not isinstance(model, str):
+            raise GeneratorError("model は文字列で指定してください")
+        if not isinstance(api_key, str):
+            raise GeneratorError("api_key は文字列で指定してください")
+        self.base_url = normalized
+        self.model = model
+        self.timeout = _require_timeout(timeout)
+        self.api_key = api_key
+
+    def generate(self, request: GenerationRequest, prompt: str, *, attempt: int) -> str:
+        """OpenAI 互換 API を1回呼び、生応答テキストを返す。
+
+        Args:
+            request: 生成リクエスト（プロンプトに反映済みのため実行では未使用）。
+            prompt: 完成済みプロンプト（user メッセージとして送る）。
+            attempt: 試行番号（1始まり）。
+
+        Returns:
+            LLM の応答テキスト。
+
+        Raises:
+            GeneratorError: prompt / attempt が不正、接続失敗、HTTP エラー、
+                応答が上限超過・JSON 不正・テキスト無しの場合。
+            GeneratorTimeoutError: 通信がタイムアウトした場合。
+        """
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise GeneratorError("prompt は空でない文字列で指定してください")
+        if not _is_int(attempt) or attempt < 1:
+            raise GeneratorError("attempt は1以上の整数で指定してください")
+        payload = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        request_obj = urllib.request.Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request_obj, timeout=self.timeout) as response:
+                raw = response.read(LLM_RESPONSE_BYTES_MAX + 1)
+        except urllib.error.HTTPError as exc:
+            raise GeneratorError(f"LLM API が HTTP {exc.code} で失敗しました") from exc
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise GeneratorTimeoutError("LLM API がタイムアウトしました") from exc
+            raise GeneratorError("LLM API に接続できません") from exc
+        except TimeoutError as exc:
+            raise GeneratorTimeoutError("LLM API がタイムアウトしました") from exc
+        except OSError as exc:
+            raise GeneratorError("LLM API との通信に失敗しました") from exc
+        if len(raw) > LLM_RESPONSE_BYTES_MAX:
+            raise GeneratorError("LLM の応答が上限を超えました")
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise GeneratorError("LLM の応答を JSON として解釈できません") from exc
+        try:
+            content = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise GeneratorError("LLM の応答にテキストがありません") from exc
+        if not isinstance(content, str):
+            raise GeneratorError("LLM の応答テキストが文字列ではありません")
+        return content

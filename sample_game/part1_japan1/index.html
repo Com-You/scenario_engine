@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src http://127.0.0.1:* ws://127.0.0.1:*; form-action 'none'; base-uri 'none'">
 <title>鉄屑の戦記 第1部 日本一編 | scenario-engine サンプルゲーム</title>
 <link rel="stylesheet" href="src/styles.css">
 </head>
@@ -49,7 +49,7 @@
       </details>
       <p class="title-controls">操作: マウス / タッチ / キーボード</p>
     </div>
-    <p class="title-footer">実行時に外部通信・LLM は使用しません。すべての進行は決定論的なプログラムで計算されます。</p>
+    <p class="title-footer">LLM 連携は既定で OFF。ON にしたときだけローカルの OpenAI 互換 API（127.0.0.1）へ接続します。通常の進行は決定論的なプログラムで計算されます。</p>
   </section>
 
   <section id="main-screen" class="screen screen-main" data-mobile-tab="stage" hidden aria-label="ゲーム画面">
@@ -476,10 +476,23 @@
             <option value="off">通常</option>
           </select>
         </div>
+        <div class="setting-group" role="group" aria-labelledby="setting-llm-heading">
+          <h3 id="setting-llm-heading" class="setting-group-title">LLM 連携（任意）</h3>
+          <label class="setting-check"><input id="setting-llm-intents" type="checkbox"> NPC の行動を LLM に任せる</label>
+          <div class="setting-row">
+            <label for="setting-llm-endpoint">LLM 接続先</label>
+            <input id="setting-llm-endpoint" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:1234/v1" dir="ltr">
+          </div>
+          <div class="setting-row">
+            <label for="setting-llm-model">モデル名</label>
+            <input id="setting-llm-model" type="text" autocomplete="off" spellcheck="false" placeholder="local-model" dir="ltr">
+          </div>
+          <p class="setting-note setting-note-llm">LM Studio（OpenAI 互換 API）等のローカル接続用。127.0.0.1 以外へは接続できません（CSP）。OFF のときは一切通信しません。応答が無い場合は従来の判断で進みます。</p>
+        </div>
         <div class="setting-actions">
           <button id="settings-reset" type="button" class="btn btn-secondary">初期設定に戻す</button>
         </div>
-        <p class="setting-note">設定はこの端末に自動保存されます（外部送信なし）。</p>
+        <p class="setting-note">設定はこの端末に自動保存されます。LLM 連携を ON にしたときだけ、上記の接続先へローカル通信します。</p>
       </div>
     </div>
   </div>
