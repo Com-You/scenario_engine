@@ -38,6 +38,41 @@
       title: { ja: "管理人室の鍵", en: "The Caretaker" },
       tagline: { ja: "空室の物音が、毎夜名前を変える。", en: "Every night, the empty rooms change their names." },
       theme: { accent: "#c9a273" }
+    },
+    {
+      id: "night-shift-tower",
+      order: 5,
+      title: { ja: "団地の夜間警備", en: "Tower Watch" },
+      tagline: { ja: "四階はない。給水塔の中にだけ、名前が溜まる。", en: "No fourth floor. The water tower keeps the names." },
+      theme: { accent: "#8ab4d8" }
+    },
+    {
+      id: "last-bath",
+      order: 6,
+      title: { ja: "最終湯", en: "Last Bath" },
+      tagline: { ja: "湯は抜かない。数えるたび、客が一人増える。", en: "The water is never drained. Every count adds a guest." },
+      theme: { accent: "#d98fb0" }
+    },
+    {
+      id: "rail-crossing",
+      order: 7,
+      title: { ja: "踏切の音", en: "The Crossing" },
+      tagline: { ja: "警報は、列車のために鳴らない。", en: "The warning bell doesn't ring for the train." },
+      theme: { accent: "#e0705e" }
+    },
+    {
+      id: "photo-studio",
+      order: 8,
+      title: { ja: "現像液", en: "Developing" },
+      tagline: { ja: "現像するたび、写真の中の私が増える。", en: "Every print develops one more of me." },
+      theme: { accent: "#b98fd9" }
+    },
+    {
+      id: "midnight-gym",
+      order: 9,
+      title: { ja: "二十四時のトレッドミル", en: "Midnight Gym" },
+      tagline: { ja: "誰も乗っていないトレッドミルが、カロリーを燃やし続ける。", en: "An empty treadmill keeps burning calories." },
+      theme: { accent: "#9fd97f" }
     }
   ];
 
