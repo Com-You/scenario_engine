@@ -87,6 +87,15 @@
     collection: "回収帳",
     confetti: "祝福"
   };
+  var ENCOUNTER_KIND_LABELS = {
+    rivalry: "すれ違い",
+    bond: "意気投合",
+    drama: "ドラマ",
+    event: "出来事",
+    arc: "変化",
+    move: "移動"
+  };
+  var ENCOUNTER_DISPLAY_MAX = 5;
 
   /* 場所ごとの立ち位置スロット（x 位置 %）。同じ場所でも並びが変わる。 */
   var PLACE_STAGE_SLOTS = {
@@ -1317,6 +1326,43 @@
     return row;
   }
 
+  /* ---------- NPC intent (state.world.intents) ---------- */
+
+  function intentOf(charId) {
+    if (!state || !charId) return null;
+    var world = state.world;
+    if (!world || typeof world !== "object") return null;
+    var intents = world.intents;
+    if (!intents || typeof intents !== "object") return null;
+    var raw = intents[charId];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var kind = typeof raw.kind === "string" ? raw.kind.trim().slice(0, 40) : "";
+    if (!kind) return null;
+    var target = null;
+    if (typeof raw.target === "string" && raw.target && charById[raw.target]) target = raw.target;
+    return { kind: kind, target: target };
+  }
+
+  function intentLabel(charId, intent) {
+    if (!intent) return "";
+    var def = cast[charId] || {};
+    var labels = (def.intentLabels && typeof def.intentLabels === "object") ? def.intentLabels : {};
+    var label = typeof labels[intent.kind] === "string" ? labels[intent.kind].slice(0, 120) : intent.kind;
+    var targetName = intent.target ? charName(intent.target) : "";
+    if (!targetName) return label;
+    if (label.indexOf("{name}") !== -1) return label.replace(/\{name\}/g, targetName);
+    if (label.indexOf("{target}") !== -1) return label.replace(/\{target\}/g, targetName);
+    if (label.indexOf(targetName) !== -1) return label;
+    return label + "（" + targetName + "）";
+  }
+
+  function intentFlavor(charId, intent) {
+    if (!intent) return "";
+    var def = cast[charId] || {};
+    var flavors = (def.intentFlavors && typeof def.intentFlavors === "object") ? def.intentFlavors : {};
+    return typeof flavors[intent.kind] === "string" ? flavors[intent.kind].slice(0, 200) : "";
+  }
+
   function renderStageNpcs(place) {
     clear(dom.stageNpcs);
     var here = occupantsAt(place);
@@ -1342,6 +1388,14 @@
       plate.appendChild(make("span", "npc-name", ch.name || id));
       plate.appendChild(make("span", "npc-mood", mood));
       plate.appendChild(moodGlyphRow(id));
+      var intent = intentOf(id);
+      if (intent) {
+        btn.setAttribute("data-intent", intent.kind);
+        var intentEl = make("span", "npc-intent", intentLabel(id, intent));
+        var flavor = intentFlavor(id, intent);
+        if (flavor) intentEl.setAttribute("title", flavor);
+        plate.appendChild(intentEl);
+      }
       btn.appendChild(plate);
       dom.stageNpcs.appendChild(btn);
     });
@@ -1400,6 +1454,30 @@
     Array.prototype.forEach.call(nodes, function (node) {
       node.classList.remove("is-speaking", "is-dimmed");
     });
+  }
+
+  function renderIntentTicker() {
+    if (!dom.intentTicker) return;
+    if (!state) {
+      dom.intentTicker.hidden = true;
+      dom.intentTicker.textContent = "";
+      return;
+    }
+    var parts = [];
+    npcIds().forEach(function (id) {
+      var intent = intentOf(id);
+      if (!intent) return;
+      parts.push(charName(id) + ": " + intentLabel(id, intent));
+    });
+    if (!parts.length) {
+      dom.intentTicker.hidden = true;
+      dom.intentTicker.textContent = "";
+      dom.intentTicker.removeAttribute("data-tick");
+      return;
+    }
+    dom.intentTicker.hidden = false;
+    dom.intentTicker.setAttribute("data-tick", String(state.tick));
+    dom.intentTicker.textContent = parts.join(" ／ ");
   }
 
   /* ---------- Minimap ---------- */
@@ -2023,6 +2101,98 @@
       item.appendChild(make("span", "rumor-text", rumor.text || ""));
       dom.rumorFeed.appendChild(item);
     });
+    renderIntentSummary();
+  }
+
+  function renderIntentSummary() {
+    if (!dom.intentSummary || !state) return;
+    clear(dom.intentSummary);
+    var list = make("ul", "intent-list");
+    var count = 0;
+    npcIds().forEach(function (id) {
+      var intent = intentOf(id);
+      if (!intent) return;
+      count += 1;
+      var li = make("li", "intent-item");
+      li.setAttribute("data-intent", intent.kind);
+      li.setAttribute("data-char-id", id);
+      var avatar = make("span", "rel-avatar", charInitial(id));
+      avatar.style.setProperty("--char-color", charColor(id));
+      li.appendChild(avatar);
+      var body = make("span", "intent-body");
+      var head = make("span", "intent-head");
+      head.appendChild(make("span", "intent-name", charName(id)));
+      head.appendChild(make("span", "intent-label", intentLabel(id, intent)));
+      body.appendChild(head);
+      var flavor = intentFlavor(id, intent);
+      if (flavor) body.appendChild(make("span", "intent-flavor", flavor));
+      li.appendChild(body);
+      list.appendChild(li);
+    });
+    if (count) dom.intentSummary.appendChild(list);
+    else dom.intentSummary.appendChild(make("p", "board-empty", "意図はまだ見えていない。"));
+
+    dom.intentSummary.appendChild(make("p", "intent-encounter-title", "遭遇（知っている範囲）"));
+    var encounters = encounterLines();
+    if (!encounters.length) {
+      dom.intentSummary.appendChild(make("p", "board-empty", "目撃も噂もまだない。"));
+      return;
+    }
+    var encList = make("ul", "intent-encounter-list");
+    encounters.forEach(function (enc) {
+      var li = make("li", "intent-encounter" + (enc.witnessed ? " is-witnessed" : " is-heard"));
+      li.appendChild(make("span", "intent-encounter-badge", enc.witnessed ? "目撃" : "伝聞"));
+      li.appendChild(make("span", "intent-encounter-text", enc.text));
+      encList.appendChild(li);
+    });
+    dom.intentSummary.appendChild(encList);
+  }
+
+  function playerMaskBit() {
+    if (!state) return -1;
+    var pid = state.playerId || playerId;
+    for (var i = 0; i < characters.length; i += 1) {
+      if (characters[i].id === pid) return i;
+    }
+    return -1;
+  }
+
+  function maskHas(mask, bit) {
+    if (bit < 0 || typeof mask !== "number" || !isFinite(mask)) return false;
+    return ((mask >> bit) & 1) === 1;
+  }
+
+  function encounterLines() {
+    if (!state || !state.world || !Array.isArray(state.world.log)) return [];
+    var logMax = (RULES && typeof RULES.WORLD_LOG_MAX === "number")
+      ? RULES.WORLD_LOG_MAX
+      : state.world.log.length;
+    var bit = playerMaskBit();
+    var out = [];
+    state.world.log.slice(-logMax).slice(-ENCOUNTER_DISPLAY_MAX).forEach(function (entry) {
+      if (!entry || typeof entry !== "object") return;
+      var witnessed = maskHas(entry.witnessMask, bit);
+      var heard = maskHas(entry.knowMask, bit);
+      if (!witnessed && !heard) return;
+      var names = [];
+      if (typeof entry.pairKey === "string") {
+        entry.pairKey.split("|").forEach(function (pid) {
+          if (!pid) return;
+          names.push(charById[pid] ? charName(pid) : pid.slice(0, 40));
+        });
+      }
+      var who = names.length ? names.join("と") : "誰か";
+      var kindLabel = ENCOUNTER_KIND_LABELS[entry.kind] || "出来事";
+      if (witnessed) {
+        out.push({
+          witnessed: true,
+          text: who + "の" + kindLabel + "を" + (entry.place ? entry.place + "で" : "") + "目撃。"
+        });
+      } else {
+        out.push({ witnessed: false, text: who + "の話を噂で聞いた。" });
+      }
+    });
+    return out;
   }
 
   function renderNightBoard() {
@@ -2079,6 +2249,7 @@
     renderMinimap();
     renderActionPanel();
     renderTimeline();
+    renderIntentTicker();
     if (dom.morningBoard && !dom.morningBoard.hidden) renderMorningBoard();
     if (dom.nightBoard && !dom.nightBoard.hidden) renderNightBoard();
   }
@@ -5071,6 +5242,7 @@
     dom.btnMute = $("btn-mute");
     dom.btnMenu = $("btn-menu");
     dom.btnTitle = $("btn-title");
+    dom.intentTicker = $("intent-ticker");
 
     dom.stage = $("stage");
     dom.stageBg = $("stage-bg");
@@ -5094,6 +5266,7 @@
     dom.nightStats = $("night-stats");
     dom.diaryPanel = $("diary-panel");
     dom.rumorFeed = $("rumor-feed");
+    dom.intentSummary = $("intent-summary");
     dom.btnNightNext = $("btn-night-next");
 
     dom.actionSection = $("action-section");

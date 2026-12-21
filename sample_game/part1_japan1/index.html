@@ -78,6 +78,8 @@
       </div>
     </header>
 
+    <p id="intent-ticker" class="intent-ticker" aria-label="仲間の意図" hidden></p>
+
     <div class="game-layout">
       <div class="game-col-main">
         <section class="stage-wrap" data-mobile-group="stage" aria-label="舞台">
@@ -144,6 +146,10 @@
             <div class="board-block">
               <h3>今日の噂</h3>
               <div id="rumor-feed" class="board-list rumor-feed"></div>
+            </div>
+            <div class="board-block board-block-wide">
+              <h3>意図と遭遇</h3>
+              <div id="intent-summary" class="board-list intent-summary"></div>
             </div>
           </div>
           <div class="board-actions">

@@ -1739,6 +1739,92 @@ html[data-motion="reduce"] .stage.is-shifting .stage-bg { animation: none; }
   .ending-sequence-controls { flex-wrap: wrap; }
 }
 
+/* ---------- NPC 意図（自律行動） ---------- */
+
+.intent-ticker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 12px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.08), rgba(16, 23, 33, 0.6));
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: fadeSlideIn 0.3s ease-out both;
+}
+.intent-ticker::before {
+  content: "意図";
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+}
+
+.npc-intent {
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.15);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.npc[data-intent="support"] .npc-intent { color: #bbf7d0; background: rgba(34, 197, 94, 0.14); border-color: rgba(74, 222, 128, 0.45); }
+.npc[data-intent="rival"] .npc-intent { color: #fed7aa; background: rgba(249, 115, 22, 0.14); border-color: rgba(251, 146, 60, 0.45); }
+.npc[data-intent="avoid"] .npc-intent { color: #e2e8f0; background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.4); }
+.npc[data-intent="practice"] .npc-intent,
+.npc[data-intent="rest"] .npc-intent { color: #bae6fd; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); }
+
+.intent-summary { gap: 8px; }
+.intent-list { display: grid; gap: 5px; }
+.intent-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(17, 24, 34, 0.7);
+  border: 1px solid var(--border);
+}
+.intent-body { display: grid; gap: 1px; min-width: 0; }
+.intent-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.intent-name { font-weight: 800; font-size: 0.8rem; }
+.intent-label { font-size: 0.78rem; color: var(--accent); }
+.intent-flavor { font-size: 0.72rem; color: var(--muted-2); }
+.intent-encounter-title { margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: var(--muted); letter-spacing: 0.05em; }
+.intent-encounter-list { display: grid; gap: 4px; }
+.intent-encounter { display: flex; align-items: baseline; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+.intent-encounter-badge {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+}
+.intent-encounter.is-witnessed .intent-encounter-badge { color: #bbf7d0; border-color: rgba(74, 222, 128, 0.5); background: rgba(34, 197, 94, 0.14); }
+.intent-encounter.is-heard .intent-encounter-badge { color: #dbeafe; border-color: rgba(147, 197, 253, 0.4); background: rgba(96, 165, 250, 0.14); }
+.intent-encounter-text { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .intent-ticker { font-size: 0.66rem; }
+  .npc-intent { font-size: 0.58rem; max-width: 120px; }
+}
+
+
 /* ---------- Watch mode（自動再生） ---------- */
 
 /* ウォッチ中は操作バー以外を触れなくする（スクリプトからの .click() は通る） */

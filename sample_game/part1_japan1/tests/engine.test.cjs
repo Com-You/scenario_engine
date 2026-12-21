@@ -111,6 +111,10 @@ const RULES_KEYS = [
   "ARC_STAGES",
   "PAIR_DRAMA_GAP",
   "PAIR_DRAMA_BOND",
+  "INTENT_RECENT_TICKS",
+  "INTENT_PENALTY",
+  "INTENT_REPEAT_PENALTY",
+  "INTENT_JITTER",
   "ENDING_REGISTRY_MIN",
   "SAVE_SLOTS",
   "READ_LINES_MAX",
@@ -160,6 +164,10 @@ const EXPECTED_RULES = {
   ARC_STAGES: 3,
   PAIR_DRAMA_GAP: 25,
   PAIR_DRAMA_BOND: 70,
+  INTENT_RECENT_TICKS: 2,
+  INTENT_PENALTY: 20,
+  INTENT_REPEAT_PENALTY: 8,
+  INTENT_JITTER: 7,
   ENDING_REGISTRY_MIN: 18,
   SAVE_SLOTS: 3,
   READ_LINES_MAX: 5000,
@@ -178,6 +186,13 @@ const EMPTY_META = {
   titles: [],
   secretsOpened: {},
   hiddenLinesSeen: [],
+};
+
+const INITIAL_INTENTS = {
+  minato: { kind: "rest", target: null },
+  akagi: { kind: "rest", target: null },
+  sena: { kind: "rest", target: null },
+  kurogane_jr: { kind: "rest", target: null },
 };
 
 const DEFAULT_SETTINGS = {
@@ -359,15 +374,25 @@ function stateAtTick(seed, tick, options = {}) {
   return { ctx, state };
 }
 
+function neutralScheduleCast() {
+  const cast = freshCast();
+  for (const id of NPC_IDS) {
+    cast[id].traits = { social: 0, caring: 0, rivalry: 0, reserve: 0, diligent: 0 };
+  }
+  return cast;
+}
+
+const SCHEDULE_CTX = buildCtx({ cast: neutralScheduleCast() });
 const LOCATION_CACHE = new Map();
 
+// 全 NPC を rest 意図に固定した cast で advanceWorld すると、契約上 practice/rest は
+// スケジュールの場所を保つため、各 seed/tick のスケジュール配置を公開 API から得られる。
 function locationsAt(seed, tick) {
   const key = `${seed}:${tick}`;
   if (!LOCATION_CACHE.has(key)) {
-    const ctx = freshCtx();
-    const state = newGame(ctx, seed);
+    const state = newGame(SCHEDULE_CTX, seed);
     state.tick = tick;
-    LOCATION_CACHE.set(key, engine.advanceWorld(ctx, state).locations);
+    LOCATION_CACHE.set(key, engine.advanceWorld(SCHEDULE_CTX, state).locations);
   }
   return clone(LOCATION_CACHE.get(key));
 }
@@ -409,9 +434,6 @@ function configMinatoSoloClub() {
     (l) => l.minato === "部室" && NPC_IDS.filter((id) => l[id] === "部室").length === 1,
   );
 }
-function configMinatoRoof() {
-  return cachedConfig("minatoRoof", (l) => l.minato === "屋上");
-}
 function configMinatoNotRoof() {
   return cachedConfig("minatoNotRoof", (l) => l.minato !== "屋上");
 }
@@ -422,16 +444,25 @@ function configNoNpcClub() {
   return cachedConfig("noNpcClub", (l) => NPC_IDS.every((id) => l[id] !== "部室"));
 }
 
-function talkFromState(data, seed, tick, place, mutate, content = CONTENT) {
+function talkFromState(data, seed, tick, place, mutate, content = CONTENT, locations = null) {
   const ctx = buildCtx({ data, content });
   let state = newGame(ctx, seed);
   state.tick = tick;
+  if (locations) state.locations = clone(locations);
   if (mutate) mutate(state);
   return engine.performAction(ctx, state, { type: "talk", place });
 }
 
 function talkAtConfig(data, config, place, mutate, content = CONTENT) {
-  return talkFromState(data, config.seed, config.tick, place, mutate, content);
+  return talkFromState(
+    data,
+    config.seed,
+    config.tick,
+    place,
+    mutate,
+    content,
+    config.locations,
+  );
 }
 
 function performActionFrom(ctx, action, mutate) {
@@ -543,7 +574,13 @@ test("createNewGame は v3 の26キー初期状態を返す", () => {
   assert.deepEqual(state.log, []);
   assert.equal("ending" in state, false);
   assert.equal(state.endingKey, null);
-  assert.deepEqual(state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.deepEqual(state.world, {
+    lastTick: -1,
+    log: [],
+    mood: 0,
+    pairCooldown: {},
+    intents: INITIAL_INTENTS,
+  });
   assert.deepEqual(state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
   assert.deepEqual(state.routeFlags, {
     minato_notebook: false,
@@ -1374,7 +1411,10 @@ test("練習3メニューの効果が異なり renkei は同席 NPC 不在で ok
   assert.equal(suguri.ok, true);
   assert.deepEqual(suguri.state.stats, { skill: 29, stamina: 68, funds: 2000, gearLv: 0 });
   assert.deepEqual(suguri.event.statChanges, { skill: 9, stamina: -12 });
-  assert.deepEqual(suguri.state.locations, locationsAt(1, 1));
+  assert.equal(suguri.state.locations.player, "部室");
+  for (const id of NPC_IDS) {
+    assert.ok(CAST[id].schedule.includes(suguri.state.locations[id]), `${id} はスケジュール内`);
+  }
   assert.equal(suguri.state.chapterGoals.practice, 1);
 
   const renkei = engine.performAction(ctx, state, { type: "practice", menu: "renkei" });
@@ -1420,29 +1460,42 @@ test("練習3メニューの効果が異なり renkei は同席 NPC 不在で ok
   assert.deepEqual(capped.event.statChanges, { skill: 1, stamina: 5 });
 });
 
-test("action と resolveTick の tick 進行で NPC 配置は新 tick のスケジュールに同期される", () => {
+test("action と resolveTick の tick 進行で NPC 配置はスケジュール／意図移動に同期される", () => {
   const ctx = freshCtx();
   const game = newGame(ctx, 1);
-  assert.deepEqual(game.locations, locationsAt(1, 0));
+  assert.equal(game.locations.player, "部室");
+  for (const id of NPC_IDS) {
+    assert.ok(CAST[id].schedule.includes(game.locations[id]), `${id} は初期スケジュール内`);
+  }
   const chapter = engine.resolveTick(ctx, game);
   assert.equal(chapter.event.type, "chapter");
-  assert.deepEqual(chapter.state.locations, locationsAt(1, 0));
+  const expectedChapter = engine.advanceWorld(ctx, clone(game));
+  assert.deepEqual(chapter.state.locations, expectedChapter.locations);
+  assert.deepEqual(chapter.state.world.intents, expectedChapter.world.intents);
+
   const story = engine.resolveTick(ctx, chapter.state);
   assert.equal(story.event.type, "story");
   assert.equal(story.state.tick, 1);
-  assert.deepEqual(story.state.locations, locationsAt(1, 1));
+  assert.equal(story.state.locations.player, "部室");
+  for (const id of NPC_IDS) {
+    assert.ok(CAST[id].schedule.includes(story.state.locations[id]), `${id} は新 tick のスケジュール内`);
+  }
   const rested = engine.performAction(ctx, story.state, { type: "rest" });
   assert.equal(rested.ok, true);
   assert.equal(rested.state.tick, 2);
-  assert.deepEqual(rested.state.locations, locationsAt(1, 2));
+  assert.equal(rested.state.locations.player, "部室");
+  for (const id of NPC_IDS) {
+    assert.ok(CAST[id].schedule.includes(rested.state.locations[id]), `${id} は action 後スケジュール内`);
+  }
 
   const talkCfg = configSenaSoloClub();
   const talk = talkAtConfig(DATA, talkCfg, "部室");
   assert.equal(talk.ok, true);
   assert.equal(talk.state.tick, talkCfg.tick + 1);
-  const expectedTalkLocations = locationsAt(talkCfg.seed, talkCfg.tick + 1);
-  expectedTalkLocations.player = talkCfg.locations.player;
-  assert.deepEqual(talk.state.locations, expectedTalkLocations);
+  assert.equal(talk.state.locations.player, "部室");
+  for (const id of NPC_IDS) {
+    assert.ok(CAST[id].schedule.includes(talk.state.locations[id]), `${id} は talk 後スケジュール内`);
+  }
 });
 
 test("試合中と終了後の performAction/chooseDecision は ok:false で状態不変、resolveTick は配置を同期する", () => {
@@ -1470,6 +1523,7 @@ test("実データの talk は条件を満たす候補から決定的に場面�
   const ctx = buildCtx({ data });
   const state = newGame(ctx, cfg.seed);
   state.tick = cfg.tick;
+  state.locations = clone(cfg.locations);
   const snapshot = JSON.stringify(state);
   const first = engine.performAction(ctx, state, { type: "talk", place: "部室" });
   const second = engine.performAction(ctx, state, { type: "talk", place: "部室" });
@@ -1514,6 +1568,7 @@ test("低帯域では greeting_warm は選ばれず帯域条件を満たす場�
   const cfg = configSenaSoloClub();
   const state = newGame(buildCtx({ data }), cfg.seed);
   state.tick = cfg.tick;
+  state.locations = clone(cfg.locations);
   state.feelings["player|sena|affinity"] = 10;
   state.feelings["sena|player|affinity"] = 10;
   const snapshot = clone(state);
@@ -1536,6 +1591,7 @@ test("greeting_warm は効果・台詞展開・履歴更新・clamp を契約ど
   const cfg = configSenaSoloClub();
   const state = newGame(buildCtx({ data }), cfg.seed);
   state.tick = cfg.tick;
+  state.locations = clone(cfg.locations);
   const snapshot = JSON.stringify(state);
   const result = engine.performAction(buildCtx({ data }), state, { type: "talk", place: "部室" });
   assert.equal(JSON.stringify(state), snapshot);
@@ -1569,6 +1625,7 @@ test("greeting_warm は効果・台詞展開・履歴更新・clamp を契約ど
   const lowData = dataWithScenes(["conflict_disagree"]);
   const lowState = newGame(buildCtx({ data: lowData }), cfg.seed);
   lowState.tick = cfg.tick;
+  lowState.locations = clone(cfg.locations);
   lowState.feelings["player|sena|affinity"] = 1;
   lowState.feelings["sena|player|affinity"] = 0;
   const low = talkAtConfig(lowData, cfg, "部室", (s) => {
@@ -1740,6 +1797,7 @@ test("requiresAll は story.flags と pairFlags の和集合で場所移動と s
   const makeState = (mutate) => {
     const state = newGame(buildCtx({ data }), cfg.seed);
     state.tick = cfg.tick;
+    state.locations = clone(cfg.locations);
     state.feelings[`player|${npc}|affinity`] = 60;
     state.feelings[`${npc}|player|affinity`] = 60;
     if (mutate) mutate(state);
@@ -1870,7 +1928,7 @@ test("fresh 優先は直近使用を避け tick=last+3 は非fresh・tick=last+4
 
   const tick10 = cachedConfig(
     "senaSoloClubAtTick10",
-    (locations) => locations.sena === "部室" && locations.minato !== "部室",
+    (locations) => locations.sena === "部室" && NPC_IDS.filter((id) => locations[id] === "部室").length === 1,
     [10],
   );
   const nonFresh = talkAtConfig(data, tick10, "部室", (state) => {
@@ -2716,16 +2774,34 @@ test("advanceWorld は同一 tick で冪等で入力を破壊しない", () => {
   assert.equal(second.world.log.length, first.world.log.length);
 });
 
-test("NPC 移動はスケジュールから決定的に選ばれプレイヤー位置を変えない", () => {
+test("NPC 移動は意図に従い対象の居場所へ移動し practice/rest はスケジュールの場所を保つ", () => {
   const ctx = freshCtx();
+  const relationKinds = ["seek", "support", "rival", "avoid"];
   for (let tick = 0; tick < 6; tick++) {
     const state = newGame(ctx, 1);
     state.tick = tick;
     const playerBefore = state.locations.player;
     const moved = engine.advanceWorld(ctx, state);
+    const schedule = locationsAt(1, tick);
     assert.equal(moved.locations.player, playerBefore);
+    assert.deepEqual(Object.keys(moved.world.intents).sort(), [...NPC_IDS].sort());
     for (const id of NPC_IDS) {
-      assert.ok(CAST[id].schedule.includes(moved.locations[id]), `${id} は schedule 内`);
+      const intent = moved.world.intents[id];
+      assert.ok(["seek", "support", "rival", "avoid", "practice", "rest"].includes(intent.kind));
+      if (relationKinds.includes(intent.kind)) {
+        assert.ok(NPC_IDS.includes(intent.target));
+        assert.notEqual(intent.target, id);
+        // 移動は順に確定するため、対象が先に移動していれば対象の最終位置、まだなら対象のスケジュール位置になる。
+        const targetCandidates = [schedule[intent.target], moved.locations[intent.target]];
+        assert.ok(
+          targetCandidates.includes(moved.locations[id]),
+          `${id} が対象 ${intent.target} の居場所へ移動する`,
+        );
+      } else {
+        assert.equal(intent.target, null);
+        assert.equal(moved.locations[id], schedule[id], `${id} はスケジュールの場所を保つ`);
+        assert.ok(CAST[id].schedule.includes(moved.locations[id]), `${id} は schedule 内`);
+      }
     }
     const again = engine.advanceWorld(ctx, state);
     assert.deepEqual(again.locations, moved.locations);
@@ -2735,7 +2811,7 @@ test("NPC 移動はスケジュールから決定的に選ばれプレイヤー�
   assert.notDeepEqual(first.locations, other.locations);
 });
 
-test("オフスクリーン出来事は最大2件/ tick・決定的で 24 tick で20件以上・pairCooldown を守る", () => {
+test("遭遇イベントは最大2件/ tick・決定的で 24 tick で20件以上・pairCooldown を守る", () => {
   const ctx = freshCtx();
   const castEventKeys = new Set();
   for (const character of Object.values(CAST)) {
@@ -2756,6 +2832,9 @@ test("オフスクリーン出来事は最大2件/ tick・決定的で 24 tick �
     for (const entry of offscreen) {
       assert.ok(!previousCooldown[entry.pairKey] || previousCooldown[entry.pairKey] <= tick);
       assert.equal(next.world.pairCooldown[entry.pairKey], tick + engine.RULES.PAIR_COOLDOWN);
+      assert.notEqual(entry.place, null, "遭遇イベントは同場所で起きる");
+      const [a, b] = entry.pairKey.split("|");
+      assert.equal(next.locations[a], next.locations[b]);
     }
     cooldownRespected.push(offscreen.length);
     state = next;
@@ -2764,7 +2843,7 @@ test("オフスクリーン出来事は最大2件/ tick・決定的で 24 tick �
   assert.ok(cooldownRespected.some((count) => count > 0));
 });
 
-test("オフスクリーン出来事の effects は cast の定義どおり参加者へ clamp 付きで適用される", () => {
+test("遭遇イベントの effects は cast の定義どおり参加者へ clamp 付きで適用される", () => {
   const ctx = freshCtx();
   const state = newGame(ctx, 1);
   const before = clone(state);
@@ -2780,7 +2859,9 @@ test("オフスクリーン出来事の effects は cast の定義どおり参�
     const event = eventsBySummary.get(entry.summaryKey);
     if (!event) continue;
     applied++;
-    const [a, b] = entry.pairKey.split("|");
+    const [a, b] = entry.pairKey
+      .split("|")
+      .sort((left, right) => DATA_CHAR_IDS.indexOf(left) - DATA_CHAR_IDS.indexOf(right));
     for (const effect of event.effects || []) {
       const resolve = (token) => (token === "a" ? a : token === "b" ? b : token);
       const from = resolve(effect.from);
@@ -2909,41 +2990,287 @@ test("NPC アークは条件を満たすと 0→1→2→3 と進み最大3で止
   for (const id of NPC_IDS) assert.equal(capped.arcs[id], 3);
 });
 
-test("非対称ドラマは affinity 差 25 以上で drift、両者平均 70 以上で harmony を cooldown 付きで記録する", () => {
-  const ctx = freshCtx();
-  const gapState = newGame(ctx, 1);
-  gapState.tick = 10;
-  gapState.feelings["akagi|kurogane_jr|affinity"] = 95;
-  gapState.feelings["kurogane_jr|akagi|affinity"] = 55;
-  gapState.feelings["akagi|kurogane_jr|trust"] = 50;
-  gapState.feelings["kurogane_jr|akagi|trust"] = 50;
-  const drift = engine.advanceWorld(ctx, gapState);
-  const driftLogs = drift.world.log.filter((entry) => entry.kind === "drift");
-  assert.equal(driftLogs.length, 1);
-  assert.equal(driftLogs[0].pairKey, "akagi|kurogane_jr");
-  assert.equal(driftLogs[0].summaryKey, "drama_drift");
-  assert.equal(drift.world.pairCooldown["akagi|kurogane_jr"], 10 + engine.RULES.PAIR_COOLDOWN);
+function baseIntentTraits(overrides = {}) {
+  return {
+    social: 0,
+    caring: 0,
+    rivalry: 0,
+    reserve: 0,
+    diligent: 0,
+    ...overrides,
+  };
+}
 
-  const bondState = newGame(ctx, 1);
-  bondState.tick = 11;
-  for (const [from, to] of [["akagi", "kurogane_jr"], ["kurogane_jr", "akagi"]]) {
-    bondState.feelings[`${from}|${to}|affinity`] = 95;
-    bondState.feelings[`${from}|${to}|trust`] = 95;
+function castWithTraits(traitOverrides) {
+  const cast = freshCast();
+  for (const id of NPC_IDS) {
+    cast[id].traits = baseIntentTraits(traitOverrides[id] || {});
   }
-  const harmony = engine.advanceWorld(ctx, bondState);
-  const harmonyLogs = harmony.world.log.filter((entry) => entry.kind === "harmony");
-  assert.equal(harmonyLogs.length, 1);
-  assert.equal(harmonyLogs[0].pairKey, "akagi|kurogane_jr");
-  assert.equal(harmonyLogs[0].summaryKey, "drama_harmony");
+  return cast;
+}
 
-  const cooled = clone(drift);
-  cooled.tick = 11;
-  const cooledNext = engine.advanceWorld(ctx, cooled);
-  assert.equal(
-    cooledNext.world.log.filter((entry) => entry.kind === "drift" && entry.tick === 11).length,
-    0,
-    "cooldown 中は同じ drift を再発火しない",
-  );
+function advanceWithIntents(cast, stateMutator = null, seed = 1, tick = 0) {
+  const ctx = buildCtx({ cast });
+  const state = newGame(ctx, seed);
+  state.tick = tick;
+  if (stateMutator) stateMutator(state);
+  return { ctx, state, next: engine.advanceWorld(ctx, state) };
+}
+
+test("意図スコアは traits の6種で決定的に最大候補を選び 入力状態を破壊しない", () => {
+  const traitCases = [
+    { kind: "seek", trait: "social", value: 100 },
+    { kind: "support", trait: "caring", value: 100 },
+    { kind: "rival", trait: "rivalry", value: 100 },
+    { kind: "avoid", trait: "reserve", value: 100 },
+    { kind: "practice", trait: "diligent", value: 100 },
+    { kind: "rest", trait: "diligent", value: 0 },
+  ];
+  for (const { kind, trait, value } of traitCases) {
+    const cast = castWithTraits({
+      minato: baseIntentTraits({
+        social: 0,
+        caring: 0,
+        rivalry: 0,
+        reserve: 0,
+        diligent: kind === "practice" || kind === "rest" ? value : 50,
+        [trait]: value,
+      }),
+    });
+    const { ctx, state, next } = advanceWithIntents(cast);
+    const snapshot = JSON.stringify(state);
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, kind, `traits による ${kind} 選択`);
+    if (kind === "practice" || kind === "rest") {
+      assert.equal(intent.target, null);
+    } else {
+      assert.ok(NPC_IDS.includes(intent.target));
+      assert.notEqual(intent.target, "minato");
+    }
+    assert.equal(JSON.stringify(state), snapshot, "advanceWorld は入力を破壊しない");
+    const again = engine.advanceWorld(ctx, state);
+    assert.deepEqual(again.world.intents, next.world.intents);
+  }
+});
+
+test("意図スコアの関係項は affinity/trust に応じて rival・seek・support・avoid を切り替える", () => {
+  const traits = { social: 40, caring: 40, rivalry: 40, reserve: 40, diligent: 48 };
+  const cases = [
+    { affinity: 0, trust: 0, expected: "rival" },
+    { affinity: 100, trust: 0, expected: "seek" },
+    { affinity: 0, trust: 100, expected: "support" },
+  ];
+  for (const { affinity, trust, expected } of cases) {
+    const cast = castWithTraits({
+      minato: traits,
+      sena: traits,
+      akagi: traits,
+      kurogane_jr: traits,
+    });
+    const { next } = advanceWithIntents(
+      cast,
+      (state) => {
+        for (const other of [...NPC_IDS.filter((id) => id !== "minato"), "player"]) {
+          state.feelings[`minato|${other}|affinity`] = affinity;
+          state.feelings[`minato|${other}|trust`] = trust;
+        }
+      },
+    );
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, expected, `affinity=${affinity} trust=${trust}`);
+    assert.ok(NPC_IDS.includes(intent.target));
+    assert.notEqual(intent.target, "minato");
+  }
+
+  const avoidTraits = { social: 0, caring: 0, rivalry: 0, reserve: 50, diligent: 50 };
+  for (const [trust, expected] of [
+    [0, "avoid"],
+    [100, "practice"],
+  ]) {
+    const cast = castWithTraits({
+      minato: avoidTraits,
+      sena: avoidTraits,
+      akagi: avoidTraits,
+      kurogane_jr: avoidTraits,
+    });
+    const { next } = advanceWithIntents(cast, (state) => {
+      for (const other of [...NPC_IDS.filter((id) => id !== "minato"), "player"]) {
+        state.feelings[`minato|${other}|affinity`] = 50;
+        state.feelings[`minato|${other}|trust`] = trust;
+      }
+    });
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, expected, `avoid の trust 項: trust=${trust}`);
+    if (expected === "avoid") {
+      assert.ok(NPC_IDS.includes(intent.target));
+      assert.notEqual(intent.target, "minato");
+    } else {
+      assert.equal(intent.target, null);
+    }
+  }
+});
+
+test("意図の直近ペアペナルティ 20 は直近2 tick以内の同一ペアで適用され3 tick以上前では適用されない", () => {
+  const traits = { social: 0, caring: 0, rivalry: 0, reserve: 0, diligent: 48 };
+  const buildAndRun = (logTick) => {
+    const cast = castWithTraits({ minato: { ...traits, social: 40 } });
+    return advanceWithIntents(
+      cast,
+      (state) => {
+        for (const other of NPC_IDS.filter((id) => id !== "minato")) {
+          state.feelings[`minato|${other}|affinity`] = 50;
+          state.feelings[`minato|${other}|trust`] = 80;
+        }
+        if (logTick !== null) {
+          state.world.log = NPC_IDS.filter((id) => id !== "minato").map((other, index) => ({
+            id: index + 1,
+            tick: logTick,
+            pairKey: pairKey("minato", other),
+            place: "部室",
+            kind: "daily",
+            summaryKey: "w_minato_tea",
+            witnessMask: 0,
+            knowMask: 0,
+          }));
+        }
+      },
+      1,
+      5,
+    ).next;
+  };
+  assert.equal(buildAndRun(null).world.intents.minato.kind, "seek");
+  const boundary = buildAndRun(3); // tick 5 - 3 = 2 は直近2 tick以内
+  assert.ok(["practice", "rest"].includes(boundary.world.intents.minato.kind));
+  const old = buildAndRun(2); // tick 5 - 2 = 3 は範囲外
+  assert.equal(old.world.intents.minato.kind, "seek");
+});
+
+test("意図の前 tick 同一 kind ペナルティ 8 は rest と practice の選択を反転させる", () => {
+  const cast = castWithTraits({ minato: baseIntentTraits({ diligent: 48 }) });
+  const ctx = buildCtx({ cast });
+  const base = engine.advanceWorld(ctx, newGame(ctx, 1));
+  for (const [previousKind, expected] of [
+    ["practice", "rest"],
+    ["rest", "practice"],
+  ]) {
+    const state = clone(base);
+    state.tick = 1;
+    state.world.intents.minato = { kind: previousKind, target: null };
+    const snapshot = JSON.stringify(state);
+    const next = engine.advanceWorld(ctx, state);
+    assert.equal(JSON.stringify(state), snapshot);
+    assert.equal(next.world.intents.minato.kind, expected);
+    assert.equal(next.world.intents.minato.target, null);
+    assert.deepEqual(engine.advanceWorld(ctx, state).world.intents, next.world.intents);
+  }
+});
+
+test("意図別の移動: seek/support/rival/avoid は対象の居場所へ移動し practice/rest はスケジュールに留まる", () => {
+  const relationTraits = [
+    ["seek", "social"],
+    ["support", "caring"],
+    ["rival", "rivalry"],
+    ["avoid", "reserve"],
+  ];
+  for (const [kind, trait] of relationTraits) {
+    const cast = castWithTraits({
+      minato: baseIntentTraits({ [trait]: 100, diligent: 50 }),
+    });
+    const { next } = advanceWithIntents(cast);
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, kind);
+    assert.ok(NPC_IDS.includes(intent.target));
+    assert.notEqual(intent.target, "minato");
+    assert.equal(next.locations.minato, next.locations[intent.target]);
+    assert.equal(next.locations.player, "部室");
+    const targetIntent = next.world.intents[intent.target];
+    assert.equal(targetIntent.kind, "rest");
+    assert.equal(targetIntent.target, null);
+  }
+
+  const restCast = castWithTraits({});
+  const { next } = advanceWithIntents(restCast);
+  for (const id of NPC_IDS) {
+    assert.deepEqual(next.world.intents[id], { kind: "rest", target: null });
+    assert.ok(CAST[id].schedule.includes(next.locations[id]));
+  }
+  assert.equal(next.locations.player, "部室");
+});
+
+test("同場所の対象ペアだけが遭遇し kind 優先・cooldown・目撃マスクを守り 遠隔イベントは起きない", () => {
+  const allRest = advanceWithIntents(castWithTraits({})).next;
+  assert.deepEqual(allRest.world.log, [], "対象意図の無い全 rest では旧来の遠隔イベントが起きない");
+  assert.deepEqual(allRest.world.pairCooldown, {});
+
+  const preferences = {
+    seek: ["bond", "daily"],
+    support: ["bond", "daily"],
+    rival: ["rivalry", "conflict", "daily"],
+    avoid: ["conflict", "daily"],
+  };
+  const relationTraits = [
+    ["seek", "social"],
+    ["support", "caring"],
+    ["rival", "rivalry"],
+    ["avoid", "reserve"],
+  ];
+  const allEvents = Object.values(freshCast()).flatMap((character) => character.worldEvents || []);
+  const bitOf = (id) => 1 << DATA_CHAR_IDS.indexOf(id);
+  for (const [kind, trait] of relationTraits) {
+    const cast = castWithTraits({
+      minato: baseIntentTraits({ [trait]: 100, diligent: 50 }),
+    });
+    const { next } = advanceWithIntents(cast);
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, kind);
+    const added = next.world.log.filter((entry) => entry.tick === 0);
+    assert.equal(added.length, 1, `${kind} の対象ペアが1件遭遇する`);
+    const entry = added[0];
+    assert.equal(entry.pairKey, pairKey("minato", intent.target));
+    assert.equal(entry.place, next.locations.minato);
+    assert.equal(next.locations.minato, next.locations[intent.target]);
+    assert.equal(next.world.pairCooldown[entry.pairKey], engine.RULES.PAIR_COOLDOWN);
+    const definition = allEvents.find((event) => event.summaryKey === entry.summaryKey);
+    assert.ok(definition, `${entry.summaryKey} が cast の worldEvents に存在する`);
+    assert.ok(
+      definition.kinds.some((candidateKind) => preferences[kind].includes(candidateKind)),
+      `${kind} の遭遇 kind 優先`,
+    );
+    const participantBits = bitOf("minato") | bitOf(intent.target);
+    assert.equal(entry.witnessMask & participantBits, participantBits);
+    assert.equal(entry.knowMask & entry.witnessMask, entry.witnessMask);
+  }
+});
+
+test("遭遇イベントは affinity 非対称 25 以上で conflict を優先し 24 以下では意図優先に戻る", () => {
+  const allEvents = Object.values(freshCast()).flatMap((character) => character.worldEvents || []);
+  const definitionOf = (entry) => allEvents.find((event) => event.summaryKey === entry.summaryKey);
+  const runWithAsymmetry = (minatoToAkagi, akagiToMinato) => {
+    const cast = castWithTraits({ minato: baseIntentTraits({ social: 100, diligent: 50 }) });
+    const { next } = advanceWithIntents(
+      cast,
+      (state) => {
+        state.feelings["minato|akagi|affinity"] = minatoToAkagi;
+        state.feelings["akagi|minato|affinity"] = akagiToMinato;
+      },
+      2,
+    );
+    const intent = next.world.intents.minato;
+    assert.equal(intent.kind, "seek");
+    assert.equal(intent.target, "akagi");
+    const entries = next.world.log.filter((entry) => entry.tick === 0 && entry.pairKey === pairKey("minato", "akagi"));
+    assert.equal(entries.length, 1, "対象ペアの遭遇が1件起きる");
+    const definition = definitionOf(entries[0]);
+    assert.ok(definition, `${entries[0].summaryKey} が cast の worldEvents に存在する`);
+    return definition;
+  };
+
+  const clash = runWithAsymmetry(60, 35);
+  assert.ok(clash.kinds.includes("conflict"), "差 25 以上は conflict 候補を優先する");
+
+  const calm = runWithAsymmetry(60, 36);
+  assert.equal(calm.kinds.includes("conflict"), false, "差 24 以下では conflict を優先しない");
+  assert.ok(calm.kinds.some((kind) => ["bond", "daily"].includes(kind)), "seek の通常優先に戻る");
 });
 
 // --- meta / settings / gallery ---
@@ -3394,6 +3721,133 @@ test("deserializeState は不正な v3 状態を例外なしで ok:false と sta
   assert.equal(JSON.stringify(data), dataSnapshot);
 });
 
+test("deserializeState は world.intents の4人分 kind/target を検証し正常を往復する", () => {
+  const data = freshData();
+  const base = newGame(buildCtx({ data }));
+  assert.deepEqual(base.world.intents, INITIAL_INTENTS);
+  assert.equal(engine.deserializeState(data, base).ok, true);
+
+  const relationState = clone(base);
+  relationState.world.intents = {
+    minato: { kind: "seek", target: "sena" },
+    sena: { kind: "support", target: "akagi" },
+    akagi: { kind: "rival", target: "kurogane_jr" },
+    kurogane_jr: { kind: "avoid", target: "minato" },
+  };
+  const loaded = engine.deserializeState(data, relationState);
+  assert.equal(loaded.ok, true);
+  assert.deepEqual(loaded.state.world.intents, relationState.world.intents);
+  assert.deepEqual(
+    JSON.parse(engine.serializeState(relationState)).world.intents,
+    relationState.world.intents,
+  );
+
+  const restPractice = clone(base);
+  restPractice.world.intents = {
+    minato: { kind: "practice", target: null },
+    sena: { kind: "rest", target: null },
+    akagi: { kind: "practice", target: null },
+    kurogane_jr: { kind: "rest", target: null },
+  };
+  const loadedRestPractice = engine.deserializeState(data, restPractice);
+  assert.equal(loadedRestPractice.ok, true);
+  assert.deepEqual(loadedRestPractice.state.world.intents, restPractice.world.intents);
+
+  for (const badIntents of [null, [], "x", {}, { minato: null }]) {
+    assertDeserializeRejected(
+      data,
+      stateWithMutation(base, (state) => {
+        state.world.intents = badIntents;
+      }),
+    );
+  }
+  const mutators = [
+    (intents) => delete intents.minato,
+    (intents) => {
+      intents.player = { kind: "rest", target: null };
+    },
+    (intents) => {
+      intents.minato = { kind: "bogus", target: null };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek", target: null };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek", target: "minato" };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek", target: "player" };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek", target: "ghost" };
+    },
+    (intents) => {
+      intents.minato = { kind: "practice", target: "sena" };
+    },
+    (intents) => {
+      intents.minato = { kind: "rest", target: "sena" };
+    },
+    (intents) => {
+      intents.minato = { kind: "practice" };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek" };
+    },
+    (intents) => {
+      intents.minato = { kind: "seek", target: 1 };
+    },
+  ];
+  for (const mutateIntents of mutators) {
+    const intents = clone(INITIAL_INTENTS);
+    mutateIntents(intents);
+    assertDeserializeRejected(
+      data,
+      stateWithMutation(base, (state) => {
+        state.world.intents = intents;
+      }),
+    );
+  }
+});
+
+test("旧 v3 セーブは world.intents 欠落を rest で補完し 不正な intents は修復しない", () => {
+  const ctx = freshCtx();
+  const data = ctx.data;
+  const advanced = engine.advanceWorld(ctx, newGame(ctx, 1));
+  const legacyState = clone(advanced);
+  legacyState.world.mood = 2;
+  delete legacyState.world.intents;
+  assert.deepEqual(Object.keys(legacyState.world).sort(), ["lastTick", "log", "mood", "pairCooldown"]);
+
+  const legacySnapshot = JSON.stringify(legacyState);
+  const loaded = engine.deserializeState(data, legacyState);
+  assert.equal(loaded.ok, true);
+  assert.equal(JSON.stringify(legacyState), legacySnapshot, "入力 state は非破壊");
+  assert.deepEqual(loaded.state.world.intents, INITIAL_INTENTS);
+  for (const id of NPC_IDS) {
+    assert.deepEqual(loaded.state.world.intents[id], { kind: "rest", target: null });
+  }
+  for (const key of ["lastTick", "log", "mood", "pairCooldown"]) {
+    assert.deepEqual(loaded.state.world[key], legacyState.world[key], `world.${key} を保持する`);
+  }
+
+  const loadedFromString = engine.deserializeState(data, JSON.stringify(legacyState));
+  assert.equal(loadedFromString.ok, true);
+  assert.deepEqual(loadedFromString.state, loaded.state);
+
+  const roundTripped = engine.deserializeState(data, engine.serializeState(loaded.state));
+  assert.equal(roundTripped.ok, true);
+  assert.deepEqual(roundTripped.state, loaded.state);
+
+  const invalidIntents = clone(advanced);
+  invalidIntents.world.intents = {
+    ...INITIAL_INTENTS,
+    minato: { kind: "bogus", target: null },
+  };
+  const invalidSnapshot = JSON.stringify(invalidIntents);
+  assertDeserializeRejected(data, invalidIntents);
+  assert.equal(JSON.stringify(invalidIntents), invalidSnapshot, "不正な intents も入力 state を破壊しない");
+});
+
 test("スロットラッパは4キー・slot一致・label/savedAt上限を検証する", () => {
   const data = freshData();
   const state = newGame(buildCtx({ data }));
@@ -3495,7 +3949,13 @@ test("旧 v2 セーブは検証に通れば v3 へ移行し破損は非破壊で
   assert.equal("ending" in migrated.state, false);
   assert.equal(migrated.state.endingKey, null);
   assert.deepEqual(Object.keys(migrated.state).sort(), [...STATE_KEYS].sort());
-  assert.deepEqual(migrated.state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.deepEqual(migrated.state.world, {
+    lastTick: -1,
+    log: [],
+    mood: 0,
+    pairCooldown: {},
+    intents: INITIAL_INTENTS,
+  });
   assert.deepEqual(migrated.state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
   assert.deepEqual(migrated.state.routeFlags, {
     minato_notebook: false,
@@ -3774,6 +4234,28 @@ test("導出フラグ 部の亀裂 は conflict 2/3 件と player affinity 平�
   assert.equal(engine.resolveEnding(ctx, average40).key, "END-champion-none");
   const average39 = withAffinity(39);
   assert.equal(engine.resolveEnding(ctx, average39).key, "END-bad-broken");
+});
+
+test("導出フラグ 部の亀裂 は semi=provoke かつ yuki=dodge の組合せだけで成立する", () => {
+  const ctx = freshCtx();
+  const cases = [
+    ["cheer", "dodge", "END-champion-none"],
+    ["silent", "dodge", "END-champion-none"],
+    ["provoke", "honest", "END-champion-none"],
+    ["cheer", "honest", "END-champion-none"],
+    ["silent", "honest", "END-champion-none"],
+    ["provoke", "dodge", "END-bad-broken"],
+  ];
+  for (const [semi, yuki, expectedKey] of cases) {
+    const state = championState((draft) => {
+      draft.decisions = { semi, yuki, final: "minato" };
+    });
+    const snapshot = JSON.stringify(state);
+    const result = engine.resolveEnding(ctx, state);
+    assert.equal(result.key, expectedKey, `semi=${semi} yuki=${yuki}`);
+    assert.equal(JSON.stringify(state), snapshot, "resolveEnding は入力を破壊しない");
+    assert.equal(state.story.flags.includes("部の亀裂"), false, "導出フラグを state に書き込まない");
+  }
 });
 
 test("getEndingInfo は endingKey と ctx から ended/clear/rank/tagline/card/title/key/outcome を導出する", () => {
@@ -4236,7 +4718,13 @@ test("NG+ は ctx.meta の7項目を外部に保持したまま数値・関係�
   });
   assert.deepEqual(state.decisions, { semi: null, yuki: null, final: null });
   assert.equal(state.endingKey, null);
-  assert.deepEqual(state.world, { lastTick: -1, log: [], mood: 0, pairCooldown: {} });
+  assert.deepEqual(state.world, {
+    lastTick: -1,
+    log: [],
+    mood: 0,
+    pairCooldown: {},
+    intents: INITIAL_INTENTS,
+  });
   assert.equal(JSON.stringify(ctx.meta), metaSnapshot, "ctx.meta は保持され破壊されない");
   assert.equal(ctx.meta.clears, 2);
   assert.deepEqual(ctx.meta.secretsOpened, { minato: 2 });

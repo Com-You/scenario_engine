@@ -51,7 +51,8 @@ sample_game/part1_japan1/
     "lastTick": -1,
     "log": [{"id": 1, "tick": 3, "pairKey": "akagi|kurogane_jr", "place": "ゲーセン", "kind": "rivalry", "summaryKey": "w_akagi_ren_1", "witnessMask": 9, "knowMask": 9}],
     "mood": 0,
-    "pairCooldown": {"akagi|kurogane_jr": 3}
+    "pairCooldown": {"akagi|kurogane_jr": 3},
+    "intents": {"akagi": {"kind": "rival", "target": "kurogane_jr"}, "minato": {"kind": "rest", "target": null}}
   },
   "arcs": {"minato": 0, "sena": 0, "akagi": 0, "kurogane_jr": 0},
   "routeFlags": {"minato_notebook": false, "sena_tired": false, "akagi_confession": false, "ren_past": false},
@@ -114,8 +115,8 @@ v2 の全公開関数（`createNewGame`, `slotLabel`, `dayLabel`, `getRelationsh
 
 `resolveTick` の先頭で `advanceWorld` を実行する（tick は消費しない）。
 
-1. **NPC 移動**: `charId` ごとに `index = hash(seed, tick, charId, "loc") % cast[id].schedule.length` でスケジュール配列から場所を決める。プレイヤー位置は変えない。
-2. **オフスクリーン出来事**: 全6ペアを ID 順に見て、クールダウン外かつ `hash(seed, tick, pairKey, "evt") % 100 < WORLD_EVENT_CHANCE` のペアを最大 `WORLD_PAIRS_MAX` 件の対象にする。対象を ID 順に処理し、最大 `WORLD_EVENTS_PER_TICK` 件のイベントを起こす。候補は `cast` の `worldEvents`（`{id, summaryKey, kinds, minBond?, maxBond?, requiresFlags?, effects?}`）から帯域・フラグで絞り、`hash(seed, tick, pairKey, "pick") % candidates.length`（ID 順）で1件を選ぶ。`effects` は `[{"from": "a"|"b"|キャラID, "to": ..., "axis": "affinity|trust|romance", "delta": int}]` で、`a`/`b` は pair の ID 昇順の1人目/2人目に解決し、既存 `applyEffect`（数値はプログラム適用）で反映する。log の `place` は2人が同席ならその場所、しなければ `null`（メッセージ越しの出来事）。`witnessMask` は参加者2人と同席した第三者、`knowMask` の初期値は `witnessMask`。会話の話題は `witnessMask` に含まれれば直接、`knowMask` のみなら伝聞として扱う（参加者自身は直接）。`pairCooldown[pairKey] = tick + PAIR_COOLDOWN`。
+1. **NPC の意図と移動**: `charId` ごとに `intents[charId] = {kind, target}` を決める（契約: `docs/tasks/npc-autonomy/README.md`。traits・関係値・直近ペナルティ・jitter の決定的スコア、同点は jitter 小→`kind:target` 辞書順）。`seek|support|rival|avoid` は対象の居る場所へ移動し、`practice|rest` は `hash(seed, tick, charId, "loc") % cast[id].schedule.length` のスケジュール場所に留まる。プレイヤー位置は変えない。
+2. **遭遇とオフスクリーン出来事**: 同場所のペアのうち、どちらかが相手を対象にした意図を持つもの（相互優先）を最大 `WORLD_EVENTS_PER_TICK` 件、`PAIR_COOLDOWN` 制限で処理する。候補は `cast` の `worldEvents`（`{id, summaryKey, kinds, minBond?, maxBond?, requiresFlags?, effects?}`）から帯域・フラグで絞り、kind の優先は「affinity 非対称（A→B と B→A の差）が `PAIR_DRAMA_GAP` 以上なら `conflict` → 意図（`avoid`: conflict→daily / `rival`: rivalry→conflict→daily / `seek|support`: bond→daily / なし: daily）→ 候補が無ければ daily」。同一 kind 内は `hash(seed, tick, pairKey, "pick") % candidates.length`（ID 順）。`effects` は `[{"from": "a"|"b"|キャラID, "to": ..., "axis": "affinity|trust|romance", "delta": int}]` で、`a`/`b` は pair の ID 昇順の1人目/2人目に解決し、既存 `applyEffect`（数値はプログラム適用）で反映する。`witnessMask` は参加者2人と同席した第三者、`knowMask` の初期値は `witnessMask`。会話の話題は `witnessMask` に含まれれば直接、`knowMask` のみなら伝聞として扱う（参加者自身は直接）。`pairCooldown[pairKey] = tick + PAIR_COOLDOWN`。旧来のハッシュ抽選による遠隔イベントは行わない。
 3. **知識と噂**: log に `witnessMask`（同席者＝目撃ビット）と `knowMask`（初期は witnessMask）で追記。生成から `RUMOR_TTL` tick 以内、`hash(seed, tick, "rumor:" + pairKey + ":" + charId) % 100 < RUMOR_CHANCE` を満たす非知識 NPC（ID 順）へ最大 `RUMOR_SPREAD_MAX` 人まで伝播させ `knowMask` を広げる（`witnessMask` は不変）。プレイヤーは目撃したものだけを直接知り、それ以外は「噂」として扱う。
 4. **非対称ドラマ**: ペアの A→B と B→A の affinity 平均差 ≥ `PAIR_DRAMA_GAP` で「すれ違い」、両者平均 ≥ `PAIR_DRAMA_BOND` で「意気投合」をクールダウン付きで検出し、専用イベント（log kind）を起こす。
 5. **NPC の目標と悩み**: `cast[id].goal / worry / secret` を人物帳に表示。`arcs[id]` は `cast[id].arc[stage].requires` を満たすと進み、`arc` イベント（tick 非消費ではなく、その tick の通常イベントに併記するか世界イベントとして log に残す）を出す。
@@ -128,7 +129,7 @@ v2 の全公開関数（`createNewGame`, `slotLabel`, `dayLabel`, `getRelationsh
 - `endings.registry` はオブジェクト（キー = 明示 ID、値 = `{id, order, title, cardId, outcome: "champion|finalist|bad_burnout|bad_broken|hidden|true", requires: {...}, tagline, hint}`）。`order` は解決順（小さいほど優先）で、`true > hidden > bad > character > none` の序列を番号で表現する。読込時にキーと `id` の一致・`order` の一意性・必須フィールド・既知の `cardId` を検証し、不正は Error にする。
 - 解決は `resolveEnding` がレジストリを `order` 昇順に走査し、`requires` を最初に満たした1件を採る（同 order は読込時に禁止）。条件は `{outcome?, minRelationship?: {charId, axis, min}, flags?, romance?, arcMin?, clearsMin?, secretsOpened?}` の AND。`endingKey` を state に保存し、`meta` に記録する。
 - 回収帳は `meta.seenEndings`（分母はレジストリ件数）。ギャラリーは未回収を `???`＋`hint` で表示。
-- **導出フラグ**: `resolveEnding` は条件評価のフラグ集合に、state から決定的に導出した次のフラグを加える（state は書き換えない）: `燃え尽き`（体力 0）、`孤立`（非プレイヤー全員について player→相手 の全軸が初期値以下）、`部の亀裂`（world log の conflict イベント ≥ 3、または player→相手 affinity 平均 < 40）。これにより bad 系エンディングは実プレイで到達し得る。
+- **導出フラグ**: `resolveEnding` は条件評価のフラグ集合に、state から決定的に導出した次のフラグを加える（state は書き換えない）: `燃え尽き`（体力 0）、`孤立`（非プレイヤー全員について player→相手 の全軸が初期値以下）、`部の亀裂`（world log の conflict イベント ≥ 3、または player→相手 affinity 平均 < 40、または決断で `semi="provoke"` かつ `yuki="dodge"` を選んだ）。これにより bad 系エンディングは実プレイで到達し得る。
 - **到達可能性テストの契約**: テスト側はエンディング ID ごとに独立の「レシピ」を持つ（公開 API のみを使い、`createNewGame` → 行動・試合・決断を順に適用して状態を作る）。レシピはレジストリの `requires` フィールドを写経せず、プレイ戦略（練習と試合、交流の有無、決断の選択など）だけを記述し、期待は `resolveEnding(state).key === id`。bad 系は導出フラグに至る戦略で到達させる。全レジストリ ID にレシピがあり、全件成功することを表明する。`endingReachable` は補助的な静的判定に留め、これ単独で到達可能性を主張しない。
 - NG+: `ctx.meta.clears >= NG_PLUS_MIN_CLEARS` のとき `createNewGame(ctx, seed)` が `seenEndings` / `seenVignettes` / `readLineIds` / `cards` / `titles` / `secretsOpened` / `hiddenLinesSeen` のみを引き継ぎ、数値・関係値・試合結果・arcs・routeFlags は初期化する。真 ED は NG+ 限定（`clearsMin`）。
 

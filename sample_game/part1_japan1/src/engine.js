@@ -37,6 +37,36 @@
     "akagi_confession",
     "ren_past"
   ]);
+  const INTENT_KINDS = Object.freeze(["seek", "support", "rival", "avoid", "practice", "rest"]);
+  const INTENT_KIND_SET = Object.freeze({
+    seek: true,
+    support: true,
+    rival: true,
+    avoid: true,
+    practice: true,
+    rest: true
+  });
+  const TARGETED_INTENT_SET = Object.freeze({
+    seek: true,
+    support: true,
+    rival: true,
+    avoid: true
+  });
+  const INTENT_BASE = Object.freeze({
+    seek: 10,
+    support: 5,
+    rival: 5,
+    avoid: 0,
+    practice: 8,
+    rest: 4
+  });
+  const INTENT_EVENT_KINDS = Object.freeze({
+    seek: Object.freeze(["bond", "daily"]),
+    support: Object.freeze(["bond", "daily"]),
+    rival: Object.freeze(["rivalry", "conflict", "daily"]),
+    avoid: Object.freeze(["conflict", "daily"])
+  });
+  const INTENT_EVENT_PRIORITY = Object.freeze(["rival", "avoid", "support", "seek"]);
   const ENDING_OUTCOMES = Object.freeze([
     "champion",
     "finalist",
@@ -102,6 +132,10 @@
     ARC_STAGES: 3,
     PAIR_DRAMA_GAP: 25,
     PAIR_DRAMA_BOND: 70,
+    INTENT_RECENT_TICKS: 2,
+    INTENT_PENALTY: 20,
+    INTENT_REPEAT_PENALTY: 8,
+    INTENT_JITTER: 7,
     ENDING_REGISTRY_MIN: 18,
     SAVE_SLOTS: 3,
     READ_LINES_MAX: 5000,
@@ -965,7 +999,9 @@
    * - 燃え尽き: `stats.stamina <= 0`
    * - 孤立: 非プレイヤー全員について `player→相手` の全軸が軸 initial 以下
    * - 部の亀裂: `world.log` の kind が `conflict` のイベントが 3 件以上、
-   *   または `player→相手` affinity の平均が 40 未満
+   *   または `player→相手` affinity の平均が 40 未満、
+   *   または `decisions.semi === "provoke"` かつ `decisions.yuki === "dodge"`
+   *   （挑発し、本音を隠した結果、チームの空気が翳る）
    *
    * すべて決定的で、乱数・時刻は使わない。
    *
@@ -1001,7 +1037,11 @@
       if (isObj(entry) && entry.kind === "conflict") conflicts += 1;
     }
     const avgAffinity = npcCount > 0 ? affinitySum / npcCount : 0;
-    if (conflicts >= 3 || (npcCount > 0 && avgAffinity < 40)) set["部の亀裂"] = true;
+    const decisions = isObj(state.decisions) ? state.decisions : {};
+    const strainedChoices = decisions.semi === "provoke" && decisions.yuki === "dodge";
+    if (conflicts >= 3 || (npcCount > 0 && avgAffinity < 40) || strainedChoices) {
+      set["部の亀裂"] = true;
+    }
     return set;
   }
 
@@ -1528,6 +1568,9 @@
       }
       if (state.locations[ch.id] === undefined) state.locations[ch.id] = places[0] || "";
     }
+    if (isObj(state.world) && state.world.lastTick === state.tick && isObj(state.world.intents)) {
+      applyIntentMovement(state, npcIdsOf(data, state.playerId));
+    }
     return state;
   }
 
@@ -1623,7 +1666,7 @@
       supportUsed: [],
       lastEffects: [],
       log: [],
-      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {} },
+      world: { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} },
       arcs: {},
       routeFlags: {},
       endingKey: null
@@ -1652,6 +1695,7 @@
     for (const c of chars) {
       if (!isObj(c) || typeof c.id !== "string" || c.id === playerId) continue;
       state.arcs[c.id] = 0;
+      state.world.intents[c.id] = { kind: "rest", target: null };
     }
     for (const key of ROUTE_FLAG_KEYS) state.routeFlags[key] = false;
     return state;
@@ -1751,6 +1795,302 @@
   }
 
   /**
+   * キャストの性格特性を 0〜100 の整数で返す（欠測は 50）。
+   *
+   * @param {object} def キャスト定義。
+   * @param {string} key 特性キー。
+   * @returns {number} 特性値。
+   */
+  function traitValue(def, key) {
+    const traits = isObj(def) && isObj(def.traits) ? def.traits : null;
+    if (!traits || !hasOwn(traits, key)) return 50;
+    const value = traits[key];
+    if (!isFiniteNumber(value)) return 50;
+    if (value < 0) return 0;
+    if (value > 100) return 100;
+    return Math.round(value);
+  }
+
+  /**
+   * 直近 INTENT_RECENT_TICKS tick 以内に同一ペアの world イベントがあったかを返す。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @param {number} tick 現在 tick。
+   * @returns {boolean} 直近イベントがあれば true。
+   */
+  function pairEventRecently(state, a, b, tick) {
+    const log = state && isObj(state.world) && Array.isArray(state.world.log) ? state.world.log : [];
+    const key = pairKey(a, b);
+    for (const entry of log) {
+      if (!isObj(entry) || entry.pairKey !== key) continue;
+      if (!isInt(entry.tick) || entry.tick > tick) continue;
+      if (tick - entry.tick <= RULES.INTENT_RECENT_TICKS) return true;
+    }
+    return false;
+  }
+
+  /**
+   * 意図候補のスコアとジッターを計算する（決定的）。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} def キャスト定義。
+   * @param {string} charId 意図を選ぶ NPC。
+   * @param {string} kind 意図種別。
+   * @param {(string|null)} target 対象 NPC（対象なしは null）。
+   * @param {number} tick 現在 tick。
+   * @param {(string|null)} prevKind 前 tick の意図種別。
+   * @returns {{score: number, jitter: number}} スコアとジッター。
+   */
+  function intentScore(state, def, charId, kind, target, tick, prevKind) {
+    let score = INTENT_BASE[kind];
+    if (kind === "seek") score += traitValue(def, "social");
+    else if (kind === "support") score += traitValue(def, "caring");
+    else if (kind === "rival") score += traitValue(def, "rivalry");
+    else if (kind === "avoid") score += traitValue(def, "reserve");
+    else if (kind === "practice") score += traitValue(def, "diligent");
+    else if (kind === "rest") score += 100 - traitValue(def, "diligent");
+    let targetKey = "";
+    if (typeof target === "string") {
+      targetKey = target;
+      const affinity = getRelationship(state, charId, target, "affinity");
+      const trust = getRelationship(state, charId, target, "trust");
+      if (kind === "seek") score += (affinity - 50) * 0.4 + trust * 0.2;
+      else if (kind === "support") score += trust * 0.4;
+      else if (kind === "rival") score += (100 - affinity) * 0.3;
+      else if (kind === "avoid") score += (50 - trust) * 0.4;
+      if (pairEventRecently(state, charId, target, tick)) score -= RULES.INTENT_PENALTY;
+    }
+    if (prevKind !== null && prevKind === kind) score -= RULES.INTENT_REPEAT_PENALTY;
+    const jitter = hash(state.seed, tick, charId, kind, targetKey) % RULES.INTENT_JITTER;
+    return { score: score, jitter: jitter };
+  }
+
+  /**
+   * 全 NPC の意図を決定的に選ぶ（最大スコア→jitter 小→kind:target 辞書順）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state ゲーム状態。
+   * @param {string[]} npcIds 対象 NPC。
+   * @param {number} tick 現在 tick。
+   * @returns {Object<string, {kind: string, target: (string|null)}>} 意図マップ。
+   */
+  function computeIntents(ctx, state, npcIds, tick) {
+    const world = isObj(state.world) ? state.world : {};
+    const previous = isObj(world.intents) ? world.intents : {};
+    const hasPrevious =
+      isInt(world.lastTick) && world.lastTick >= 0 && world.lastTick === tick - 1;
+    const cast = isObj(ctx.cast) ? ctx.cast : {};
+    const intents = {};
+    for (const charId of npcIds) {
+      const def = cast[charId];
+      const prev = hasPrevious && isObj(previous[charId]) ? previous[charId] : null;
+      const prevKind = prev && INTENT_KIND_SET[prev.kind] === true ? prev.kind : null;
+      let best = null;
+      for (const kind of INTENT_KINDS) {
+        let targets = [null];
+        if (TARGETED_INTENT_SET[kind] === true) {
+          targets = npcIds.filter((id) => id !== charId);
+        }
+        for (const target of targets) {
+          const scored = intentScore(state, def, charId, kind, target, tick, prevKind);
+          const key = kind + ":" + (target === null ? "" : target);
+          const better =
+            best === null ||
+            scored.score > best.score ||
+            (scored.score === best.score && scored.jitter < best.jitter) ||
+            (scored.score === best.score && scored.jitter === best.jitter && key < best.key);
+          if (better) {
+            best = {
+              kind: kind,
+              target: target,
+              score: scored.score,
+              jitter: scored.jitter,
+              key: key
+            };
+          }
+        }
+      }
+      intents[charId] = { kind: best.kind, target: best.target };
+    }
+    return intents;
+  }
+
+  /**
+   * 意図に従って NPC を対象の居る場所へ移動する（practice/rest は動かさない）。
+   *
+   * npcIds の順に1人ずつ処理するため「対象が動いた後なら、その新しい居場所へ」追従する。
+   * 同じ入力からは常に同じ結果になり（決定的）再適用しても同じ位置に落ち着く。
+   *
+   * @param {object} state ゲーム状態（直接更新する作業用コピー）。
+   * @param {string[]} npcIds NPC ID。
+   * @returns {void}
+   */
+  function applyIntentMovement(state, npcIds) {
+    if (!isObj(state) || !isObj(state.locations) || !isObj(state.world)) return;
+    const intents = state.world.intents;
+    if (!isObj(intents)) return;
+    for (const id of npcIds) {
+      const intent = intents[id];
+      if (!isObj(intent) || TARGETED_INTENT_SET[intent.kind] !== true) continue;
+      if (typeof intent.target !== "string" || intent.target === id) continue;
+      const place = state.locations[intent.target];
+      if (typeof place === "string") state.locations[id] = place;
+    }
+  }
+
+  /**
+   * ペアの遭遇で優先するイベント kind を返す（先頭ほど優先）。
+   *
+   * 1. ペアの affinity 非対称（A→B と B→A の差）が PAIR_DRAMA_GAP 以上なら conflict を最優先。
+   * 2. 意図による優先: avoid → conflict → daily、rival → rivalry → conflict → daily、
+   *    seek/support → bond → daily。
+   * 3. 最後は daily。
+   *
+   * @param {object} state ゲーム状態。
+   * @param {object} intents 意図マップ。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @returns {string[]} 優先 kind（必ず daily を含む）。
+   */
+  function preferredEventKinds(state, intents, a, b) {
+    const out = [];
+    const push = (kind) => {
+      if (out.indexOf(kind) === -1) out.push(kind);
+    };
+    const ab = getRelationship(state, a, b, "affinity");
+    const ba = getRelationship(state, b, a, "affinity");
+    if (Math.abs(ab - ba) >= RULES.PAIR_DRAMA_GAP) push("conflict");
+    const ia = isObj(intents) ? intents[a] : null;
+    const ib = isObj(intents) ? intents[b] : null;
+    for (const kind of INTENT_EVENT_PRIORITY) {
+      const hit =
+        (isObj(ia) && ia.kind === kind && ia.target === b) ||
+        (isObj(ib) && ib.kind === kind && ib.target === a);
+      if (!hit) continue;
+      for (const eventKind of INTENT_EVENT_KINDS[kind]) push(eventKind);
+    }
+    push("daily");
+    return out;
+  }
+
+  /**
+   * 遭遇イベントを優先 kind の順（先頭ほど優先）で選ぶ。
+   *
+   * 候補が存在する最初の kind のプールから既存のハッシュ規則で1件選ぶ。
+   *
+   * @param {Array<object>} candidates 候補イベント。
+   * @param {string[]} preferred 優先 kind。
+   * @param {number} seed シード。
+   * @param {number} tick 現在 tick。
+   * @param {string} key ペアキー。
+   * @returns {(object|null)} 選んだイベント。候補が無ければ null。
+   */
+  function pickEncounterEvent(candidates, preferred, seed, tick, key) {
+    const hasKind = (ev, kind) =>
+      Array.isArray(ev.kinds) && ev.kinds.indexOf(kind) !== -1;
+    const list = Array.isArray(candidates) ? candidates : [];
+    const order = Array.isArray(preferred) ? preferred : [];
+    for (const kind of order) {
+      const pool = list.filter((ev) => hasKind(ev, kind));
+      if (pool.length === 0) continue;
+      return pool[hash(seed, tick, key, "pick") % pool.length];
+    }
+    return null;
+  }
+
+  /**
+   * 同場所の1ペア分の意図遭遇を起こす（起こしたら true）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態。
+   * @param {string} a ペア1人目。
+   * @param {string} b ペア2人目。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @returns {boolean} イベントを起こしたなら true。
+   */
+  function runIntentEncounter(ctx, state, a, b, tick, order) {
+    const key = pairKey(a, b);
+    if (pairOnCooldown(state.world, key, tick)) return false;
+    const bond = pairBond(state, a, b);
+    const candidates = collectPairWorldEvents(ctx.cast, state, a, b, bond);
+    if (candidates.length === 0) return false;
+    const intents = isObj(state.world.intents) ? state.world.intents : {};
+    const ev = pickEncounterEvent(
+      candidates,
+      preferredEventKinds(state, intents, a, b),
+      state.seed,
+      tick,
+      key
+    );
+    if (!isObj(ev)) return false;
+    const effects = [];
+    if (Array.isArray(ev.effects)) {
+      for (const eff of ev.effects) {
+        if (!isObj(eff)) continue;
+        const fromId = resolvePairToken(eff.from, a, b);
+        const toId = resolvePairToken(eff.to, a, b);
+        if (!fromId || !toId) continue;
+        applyEffect(ctx.data, state, fromId, toId, eff.axis, eff.delta, effects);
+      }
+    }
+    pushLastEffects(state, effects);
+    const place = samePlace(state, a, b) ? state.locations[a] : null;
+    const kind = Array.isArray(ev.kinds) && ev.kinds.length > 0 ? ev.kinds[0] : "world";
+    const summaryKey =
+      typeof ev.summaryKey === "string" && ev.summaryKey.length > 0 ? ev.summaryKey : ev.id;
+    const entry = makeWorldEntry(state, tick, key, place, kind, summaryKey);
+    const witness = computeWitnessMask(state, order, place, [a, b]);
+    entry.witnessMask = witness;
+    entry.knowMask = witness;
+    appendWorldLog(state, entry);
+    state.world.pairCooldown[key] = tick + RULES.PAIR_COOLDOWN;
+    return true;
+  }
+
+  /**
+   * 同場所の意図ペアを相互優先で解決する（最大 WORLD_EVENTS_PER_TICK 件）。
+   *
+   * @param {object} ctx 文脈。
+   * @param {object} state 作業中の状態。
+   * @param {string[]} npcIds NPC ID。
+   * @param {number} tick 現在 tick。
+   * @param {string[]} order マスク順序。
+   * @returns {number} 起こした遭遇の件数。
+   */
+  function resolveIntentEncounters(ctx, state, npcIds, tick, order) {
+    const intents = isObj(state.world) && isObj(state.world.intents) ? state.world.intents : {};
+    const pairs = [];
+    for (let i = 0; i < npcIds.length; i += 1) {
+      for (let j = i + 1; j < npcIds.length; j += 1) {
+        const a = npcIds[i];
+        const b = npcIds[j];
+        if (!samePlace(state, a, b)) continue;
+        const ia = intents[a];
+        const ib = intents[b];
+        const aTargets =
+          isObj(ia) && TARGETED_INTENT_SET[ia.kind] === true && ia.target === b;
+        const bTargets =
+          isObj(ib) && TARGETED_INTENT_SET[ib.kind] === true && ib.target === a;
+        if (!aTargets && !bTargets) continue;
+        pairs.push({ a: a, b: b, key: pairKey(a, b), mutual: aTargets && bTargets });
+      }
+    }
+    pairs.sort((x, y) => {
+      if (x.mutual !== y.mutual) return x.mutual ? -1 : 1;
+      return x.key < y.key ? -1 : x.key > y.key ? 1 : 0;
+    });
+    let count = 0;
+    for (const pair of pairs) {
+      if (count >= RULES.WORLD_EVENTS_PER_TICK) break;
+      if (runIntentEncounter(ctx, state, pair.a, pair.b, tick, order)) count += 1;
+    }
+    return count;
+  }
+
+  /**
    * ペアの世界イベント候補（両者の worldEvents の和集合）を絞り込む。
    *
    * @param {object} cast キャスト定義。
@@ -1815,7 +2155,7 @@
 
   function appendWorldLog(state, entry) {
     if (!isObj(state.world)) {
-      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+      state.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
     }
     const log = Array.isArray(state.world.log) ? state.world.log : [];
     log.push(entry);
@@ -1841,47 +2181,6 @@
       }
     }
     return mask >>> 0;
-  }
-
-  /**
-   * 1ペア分のオフスクリーン出来事を起こす（起こしたら true）。
-   *
-   * @param {object} ctx 文脈。
-   * @param {object} state 作業中の状態。
-   * @param {string} a ペア1人目。
-   * @param {string} b ペア2人目。
-   * @param {number} tick 現在 tick。
-   * @param {string[]} order マスク順序。
-   * @returns {boolean} イベントを起こしたなら true。
-   */
-  function runPairWorldEvent(ctx, state, a, b, tick, order) {
-    const key = pairKey(a, b);
-    const bond = pairBond(state, a, b);
-    const candidates = collectPairWorldEvents(ctx.cast, state, a, b, bond);
-    if (candidates.length === 0) return false;
-    const ev = candidates[hash(state.seed, tick, key, "pick") % candidates.length];
-    const effects = [];
-    if (Array.isArray(ev.effects)) {
-      for (const eff of ev.effects) {
-        if (!isObj(eff)) continue;
-        const fromId = resolvePairToken(eff.from, a, b);
-        const toId = resolvePairToken(eff.to, a, b);
-        if (!fromId || !toId) continue;
-        applyEffect(ctx.data, state, fromId, toId, eff.axis, eff.delta, effects);
-      }
-    }
-    pushLastEffects(state, effects);
-    const place = samePlace(state, a, b) ? state.locations[a] : null;
-    const kind = Array.isArray(ev.kinds) && ev.kinds.length > 0 ? ev.kinds[0] : "world";
-    const summaryKey =
-      typeof ev.summaryKey === "string" && ev.summaryKey.length > 0 ? ev.summaryKey : ev.id;
-    const entry = makeWorldEntry(state, tick, key, place, kind, summaryKey);
-    const witness = computeWitnessMask(state, order, place, [a, b]);
-    entry.witnessMask = witness;
-    entry.knowMask = witness;
-    appendWorldLog(state, entry);
-    state.world.pairCooldown[key] = tick + RULES.PAIR_COOLDOWN;
-    return true;
   }
 
   /**
@@ -2050,7 +2349,7 @@
   /**
    * 1 tick 分の世界更新を行う（同一 tick では冪等）。
    *
-   * 手順: NPC 移動 → オフスクリーン出来事 → 噂の伝播 → ドラマ検出 → arc 進行 → 章の空気。
+   * 手順: NPC の意図決定 → 意図に応じた移動 → 同場所の遭遇 → 噂の伝播 → ドラマ検出 → arc 進行 → 章の空気。
    *
    * @param {object} ctx 文脈。
    * @param {object} state ゲーム状態（変更しない）。
@@ -2062,7 +2361,7 @@
     const next = clone(state);
     const tick = isInt(next.tick) ? next.tick : 0;
     if (!isObj(next.world)) {
-      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+      next.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: {} };
     }
     const world = next.world;
     if (!Array.isArray(world.log)) world.log = [];
@@ -2075,20 +2374,9 @@
     const npcIds = npcIdsOf(data, next.playerId);
     const keys = pairKeyList(npcIds);
 
-    const targets = [];
-    for (const key of keys) {
-      if (pairOnCooldown(world, key, tick)) continue;
-      if (hash(next.seed, tick, key, "evt") % 100 >= RULES.WORLD_EVENT_CHANCE) continue;
-      targets.push(key);
-      if (targets.length >= RULES.WORLD_PAIRS_MAX) break;
-    }
-    let eventCount = 0;
-    for (const key of targets) {
-      if (eventCount >= RULES.WORLD_EVENTS_PER_TICK) break;
-      const parts = key.split("|");
-      if (parts.length !== 2) continue;
-      if (runPairWorldEvent(ctx, next, parts[0], parts[1], tick, order)) eventCount += 1;
-    }
+    world.intents = computeIntents(ctx, next, npcIds, tick);
+    applyIntentMovement(next, npcIds);
+    resolveIntentEncounters(ctx, next, npcIds, tick, order);
 
     spreadRumors(next, tick, order, npcIds);
 
@@ -2189,13 +2477,15 @@
    * @param {Object<string, boolean>} charSet キャラクター ID 集合。
    * @param {Object<string, boolean>} placeSet 場所集合。
    * @param {number} maskMax マスクの最大値。
+   * @param {string[]} charOrder キャラクター順序。
+   * @param {string} playerId プレイヤー ID。
    * @returns {boolean} 妥当なら true。
    */
-  function validateWorldShape(raw, charSet, placeSet, maskMax) {
+  function validateWorldShape(raw, charSet, placeSet, maskMax, charOrder, playerId) {
     if (!isObj(raw)) return false;
     const keys = Object.keys(raw);
-    if (keys.length !== 4) return false;
-    for (const key of ["lastTick", "log", "mood", "pairCooldown"]) {
+    if (keys.length !== 5) return false;
+    for (const key of ["lastTick", "log", "mood", "pairCooldown", "intents"]) {
       if (!hasOwn(raw, key)) return false;
     }
     if (!isInt(raw.lastTick) || raw.lastTick < -1 || raw.lastTick > TICK_LIMIT) return false;
@@ -2242,6 +2532,30 @@
       if (!validatePairKey(key, charSet)) return false;
       const value = raw.pairCooldown[key];
       if (!isInt(value) || value < 0 || value > 1000000) return false;
+    }
+    if (!isObj(raw.intents)) return false;
+    const npcIds = charOrder.filter((id) => id !== playerId);
+    const npcSet = {};
+    for (const id of npcIds) npcSet[id] = true;
+    const intentKeys = Object.keys(raw.intents);
+    if (intentKeys.length !== npcIds.length) return false;
+    for (const id of intentKeys) {
+      if (npcSet[id] !== true) return false;
+    }
+    for (const id of npcIds) {
+      if (!hasOwn(raw.intents, id)) return false;
+      const intent = raw.intents[id];
+      if (!isObj(intent)) return false;
+      const intentFields = Object.keys(intent);
+      if (intentFields.length !== 2) return false;
+      if (!hasOwn(intent, "kind") || !hasOwn(intent, "target")) return false;
+      if (INTENT_KIND_SET[intent.kind] !== true) return false;
+      if (TARGETED_INTENT_SET[intent.kind] === true) {
+        if (typeof intent.target !== "string" || npcSet[intent.target] !== true) return false;
+        if (intent.target === id) return false;
+      } else if (intent.target !== null) {
+        return false;
+      }
     }
     return true;
   }
@@ -2419,7 +2733,9 @@
       if (typeof entry.text !== "string" || entry.text.length > 2000) return null;
     }
 
-    if (!validateWorldShape(raw.world, charSet, placeSet, maskMax)) return null;
+    if (!validateWorldShape(raw.world, charSet, placeSet, maskMax, charOrder, raw.playerId)) {
+      return null;
+    }
 
     if (!isObj(raw.arcs)) return null;
     const arcKeys = Object.keys(raw.arcs);
@@ -2493,7 +2809,14 @@
       if (key === "version") {
         migrated.version = STATE_VERSION;
       } else if (key === "world") {
-        migrated.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {} };
+        const intents = {};
+        const chars = data && Array.isArray(data.characters) ? data.characters : [];
+        for (const c of chars) {
+          if (isObj(c) && typeof c.id === "string" && c.id !== v2.playerId) {
+            intents[c.id] = { kind: "rest", target: null };
+          }
+        }
+        migrated.world = { lastTick: -1, log: [], mood: 0, pairCooldown: {}, intents: intents };
       } else if (key === "arcs") {
         const arcs = {};
         const chars = data && Array.isArray(data.characters) ? data.characters : [];
@@ -2540,7 +2863,11 @@
   }
 
   /**
-   * state 本体を v3 として復元する（v2 は移行して受け入れる）。
+   * state 本体を v3 として復元する（v2 と、intents 追加前の v3 セーブを移行して受け入れる）。
+   *
+   * version 3 で `world.intents` が「無い」場合のみ、各 NPC に
+   * `{kind: "rest", target: null}` を補完してから検証する（world の他キーはそのまま）。
+   * `intents` が存在して不正な場合は修復せず、検証で拒否する。
    *
    * @param {object} data ゲームデータ。
    * @param {*} raw 検証対象。
@@ -2552,6 +2879,23 @@
       const legacy = validateStateV2(data, raw);
       if (!legacy) return null;
       return validateStateV3(data, migrateV2State(data, legacy));
+    }
+    if (raw.version === STATE_VERSION && isObj(raw.world) && !hasOwn(raw.world, "intents")) {
+      let copy;
+      try {
+        copy = clone(raw);
+      } catch (err) {
+        return null;
+      }
+      const intents = {};
+      const chars = data && Array.isArray(data.characters) ? data.characters : [];
+      for (const c of chars) {
+        if (!isObj(c) || typeof c.id !== "string") continue;
+        if (c.id === copy.playerId) continue;
+        intents[c.id] = { kind: "rest", target: null };
+      }
+      copy.world.intents = intents;
+      return validateStateV3(data, copy);
     }
     return validateStateV3(data, raw);
   }
@@ -2565,7 +2909,8 @@
   /**
    * シリアライズ済みの状態（state 本体またはスロットラッパ）を検証して復元する。
    *
-   * version 3 は strict 検証。version 2（旧セーブ）は v2 厳格検証に成功した場合のみ、
+   * version 3 は strict 検証（`world.intents` 欠落時のみ rest 意図を補完）。
+   * version 2（旧セーブ）は v2 厳格検証に成功した場合のみ、
    * world/arcs/routeFlags/endingKey を既定値で補って v3 へ移行する。不正は ok:false（例外なし）。
    *
    * @param {object} data ゲームデータ。
