@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="2004年、山あいの町のレンタルビデオ店で過ごす一夜のテキストホラー。">
+<title>返却期限 | HENKYAKU KIGEN</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div id="app" data-screen="title" data-scene="">
+
+  <section id="screen-title" class="screen screen-title" aria-labelledby="game-title">
+    <div id="title-vhs" class="title-vhs" aria-hidden="true">
+      <span class="title-rec">REC <span class="rec-dot"></span></span>
+      <span class="title-date">2004　12/21　23:00</span>
+      <svg class="title-tape" viewBox="0 0 320 180" focusable="false" role="presentation">
+        <rect x="8" y="8" width="304" height="164" rx="6" fill="#101512" stroke="#2c4438"/>
+        <rect x="24" y="24" width="272" height="86" fill="#0a0d0b" stroke="#223528"/>
+        <circle cx="110" cy="67" r="26" fill="#1a241e" stroke="#3f5a4b"/>
+        <circle cx="210" cy="67" r="26" fill="#1a241e" stroke="#3f5a4b"/>
+        <circle cx="110" cy="67" r="10" fill="#0b0f0c"/>
+        <circle cx="210" cy="67" r="10" fill="#0b0f0c"/>
+        <rect x="24" y="118" width="272" height="38" fill="#131b16" stroke="#223528"/>
+        <rect x="40" y="130" width="120" height="14" fill="#0a0d0b"/>
+        <text x="160" y="151" text-anchor="middle" fill="#6f9a84" font-size="12" font-family="monospace" letter-spacing="2">RETURN BY 23:59</text>
+      </svg>
+    </div>
+    <div class="title-hero">
+      <p class="title-kicker">VHS HORROR / TAPE 04</p>
+      <h1 id="game-title" class="game-title">
+        <span class="game-title-main" data-text="返却期限">返却期限</span>
+        <span class="game-title-sub">HENKYAKU KIGEN</span>
+      </h1>
+      <p id="title-tagline" class="title-tagline">返却期限は、過ぎても消えない。</p>
+      <p id="title-desc" class="title-desc">2004年、山あいの町のレンタルビデオ店。七年前の記憶がないあなたは、姉が働いていた店で夜勤に入る。</p>
+    </div>
+    <div id="title-games" class="title-games" role="group" aria-label="ゲームを選ぶ" data-i18n-aria="title.games"></div>
+    <div id="title-lang" class="title-lang" role="group" aria-label="言語" data-i18n-aria="title.language">
+      <button id="btn-lang-ja" type="button" class="btn btn-small" data-lang="ja" aria-pressed="true">日本語</button>
+      <button id="btn-lang-en" type="button" class="btn btn-small" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <nav id="title-menu" class="title-menu" aria-label="タイトルメニュー" data-i18n-aria="title.menu">
+      <button id="btn-new-game" type="button" class="btn btn-primary" data-i18n="title.newGame">はじめから</button>
+      <button id="btn-continue" type="button" class="btn" disabled data-i18n="title.continue">つづきから</button>
+      <button id="btn-gallery" type="button" class="btn" data-i18n="title.gallery">ギャラリー</button>
+      <button id="btn-title-settings" type="button" class="btn" data-i18n="title.settings">設定</button>
+    </nav>
+    <p id="title-save-info" class="title-save-info">セーブデータはありません。</p>
+    <p id="title-collection" class="title-collection"></p>
+    <p class="title-footer" data-i18n="title.footer">クリック / Enter / Space で操作　・　音が出ます</p>
+  </section>
+  <section id="screen-game" class="screen screen-game" hidden aria-label="ゲーム画面" data-i18n-aria="game.screen">
+    <header id="hud" class="hud">
+      <div class="hud-cell"><span class="hud-label" data-i18n="hud.clock">時刻</span><span id="hud-clock" class="hud-value">23:00</span></div>
+      <div class="hud-cell"><span class="hud-label" data-i18n="hud.turn">行動</span><span id="hud-turn" class="hud-value">0 / 34</span></div>
+      <div class="hud-cell">
+        <span class="hud-label" data-i18n="hud.corrosion">侵蝕</span>
+        <span id="hud-corrosion" class="hud-value hud-corrosion" role="meter" aria-label="侵蝕度" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" data-i18n-aria="hud.corrosionAria">
+          <span class="corrosion-pips" aria-hidden="true"></span>
+          <span class="corrosion-value">0/5</span>
+        </span>
+      </div>
+      <div class="hud-cell hud-cell-items"><span class="hud-label" data-i18n="hud.items">持ち物</span><ul id="hud-items" class="hud-items"></ul></div>
+      <div class="hud-cell hud-cell-actions"><button id="btn-settings" type="button" class="icon-btn" aria-label="設定を開く" data-i18n="hud.settings" data-i18n-aria="hud.settingsAria">設定</button></div>
+    </header>
+
+    <div class="stage-wrap">
+      <div id="stage" class="stage" data-scene="entrance" data-clock="1380">
+        <div id="stage-bg" class="stage-bg" aria-hidden="true"></div>
+        <div id="vhs-overlay" class="vhs-overlay" aria-hidden="true">
+          <div class="vhs-scanlines"></div>
+          <div class="vhs-grain"></div>
+          <div class="vhs-tracking"><span></span></div>
+        </div>
+        <div id="osd" class="osd" aria-hidden="true">
+          <div class="osd-left"><span id="osd-mode" class="osd-mode">▶ PLAY</span><span id="osd-extra" class="osd-extra">SP</span></div>
+          <div class="osd-right"><span id="osd-location" class="osd-location">玄関・返却ポスト</span><span id="osd-time" class="osd-time">23:00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="text-box" class="text-box" aria-live="polite" aria-atomic="true" aria-label="本文" data-i18n-aria="game.textBox">
+      <div id="speaker-name" class="speaker" aria-hidden="true" hidden><span id="speaker-dot" class="speaker-dot"></span><span id="speaker-label"></span></div>
+      <p id="text-body" class="text-body" aria-hidden="true"><span id="text-typed"></span><span id="text-caret" class="text-caret">▌</span></p>
+      <span id="sr-live" class="sr-only"></span>
+      <span id="advance-hint" class="advance-hint" aria-hidden="true">▼</span>
+    </section>
+
+    <nav id="choices" class="choices" aria-label="選択肢" data-i18n-aria="game.choices"></nav>
+
+    <section id="puzzle-panel" class="puzzle-panel" hidden aria-label="パズル入力" data-i18n-aria="puzzle.panel">
+      <div class="panel-head"><h2 id="puzzle-title" class="panel-title">入力</h2><button id="puzzle-close" type="button" class="icon-btn" aria-label="入力を閉じる" data-i18n-aria="puzzle.close">×</button></div>
+      <div id="puzzle-body" class="puzzle-body"></div>
+    </section>
+
+    <div id="game-toolbar" class="game-toolbar" role="toolbar" aria-label="ゲーム操作" data-i18n-aria="toolbar.aria">
+      <button id="map-toggle" type="button" class="btn btn-small" aria-expanded="false" aria-controls="map-panel"><span data-i18n="toolbar.map">地図</span> <span class="key-hint" aria-hidden="true">M</span></button>
+      <button id="btn-skip" type="button" class="btn btn-small" aria-pressed="false" data-i18n="toolbar.skip">スキップ</button>
+      <button id="btn-auto" type="button" class="btn btn-small" aria-pressed="false" data-i18n="toolbar.auto">オート</button>
+      <button id="btn-backlog" type="button" class="btn btn-small" data-i18n="toolbar.backlog">ログ</button>
+      <button id="btn-save" type="button" class="btn btn-small" data-i18n="toolbar.save">セーブ</button>
+      <button id="btn-menu" type="button" class="btn btn-small" data-i18n="toolbar.title">タイトル</button>
+    </div>
+
+    <aside id="map-panel" class="side-panel" hidden aria-label="店内マップ" data-i18n-aria="map.aria">
+      <div class="panel-head"><h2 class="panel-title" data-i18n="map.title">店内マップ</h2><button id="map-close" type="button" class="icon-btn" aria-label="地図を閉じる" data-i18n-aria="map.close">×</button></div>
+      <ul id="map-list" class="map-list"></ul>
+      <p class="panel-note" data-i18n="map.note">現在地から移動できる場所を選べます。移動は時間を消費しません。</p>
+    </aside>
+
+    <aside id="backlog" class="side-panel" hidden aria-label="バックログ" data-i18n-aria="backlog.aria">
+      <div class="panel-head"><h2 class="panel-title" data-i18n="backlog.title">バックログ</h2><button id="backlog-close" type="button" class="icon-btn" aria-label="ログを閉じる" data-i18n-aria="backlog.close">×</button></div>
+      <ol id="backlog-list" class="backlog-list"></ol>
+    </aside>
+
+    <aside id="inventory-panel" class="side-panel" hidden aria-label="持ち物" data-i18n-aria="inventory.aria">
+      <div class="panel-head"><h2 class="panel-title" data-i18n="inventory.title">持ち物</h2><button id="inventory-close" type="button" class="icon-btn" aria-label="持ち物を閉じる" data-i18n-aria="inventory.close">×</button></div>
+      <ul id="inventory-list" class="inventory-list"></ul>
+    </aside>
+  </section>
+  <section id="screen-ending" class="screen screen-ending" hidden aria-labelledby="ending-title">
+    <p id="ending-id" class="ending-id">END A</p>
+    <h2 id="ending-title" class="ending-title"></h2>
+    <p id="ending-body" class="ending-body"></p>
+    <p id="ending-hint" class="ending-hint"></p>
+    <div class="ending-actions">
+      <button id="btn-next-night" type="button" class="btn btn-primary" data-i18n="ending.next">次の夜へ</button>
+      <button id="btn-ending-title" type="button" class="btn" data-i18n="ending.title">タイトルへ</button>
+    </div>
+  </section>
+
+  <section id="screen-gallery" class="screen screen-gallery" hidden aria-labelledby="gallery-heading">
+    <div class="screen-head">
+      <h2 id="gallery-heading" class="screen-title-text" data-i18n="gallery.title">エンディングギャラリー</h2>
+      <button id="btn-gallery-back" type="button" class="btn btn-small" data-i18n="common.back">戻る</button>
+    </div>
+    <div id="gallery-list" class="gallery-list"></div>
+    <div id="gallery-detail" class="gallery-detail" aria-live="polite"></div>
+  </section>
+
+  <section id="screen-save" class="screen screen-save" hidden aria-labelledby="save-heading">
+    <div class="screen-head">
+      <h2 id="save-heading" class="screen-title-text" data-i18n="save.title">セーブデータ</h2>
+      <button id="btn-save-back" type="button" class="btn btn-small" data-i18n="common.back">戻る</button>
+    </div>
+    <p id="save-mode-label" class="save-mode-label"></p>
+    <div id="save-slots" class="save-slots"></div>
+  </section>
+
+  <div id="settings-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="settings-heading" class="panel-title" data-i18n="settings.title">設定</h2>
+        <button id="settings-close" type="button" class="icon-btn" aria-label="設定を閉じる" data-i18n-aria="settings.close">×</button>
+      </div>
+      <div class="settings-grid">
+        <div class="setting-row">
+          <label for="set-language" data-i18n="settings.language">言語</label>
+          <select id="set-language">
+            <option value="ja">日本語</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-text-speed" data-i18n="settings.textSpeed">文字速度</label>
+          <output id="out-text-speed" for="set-text-speed">30ms</output>
+          <input id="set-text-speed" type="range" min="10" max="100" step="5" value="30">
+        </div>
+        <div class="setting-row setting-row-check">
+          <label for="set-instant" data-i18n="settings.instant">文字を即時表示</label>
+          <input id="set-instant" type="checkbox">
+        </div>
+        <div class="setting-row">
+          <label for="set-volume" data-i18n="settings.volume">音量</label>
+          <output id="out-volume" for="set-volume">60%</output>
+          <input id="set-volume" type="range" min="0" max="100" step="5" value="60">
+        </div>
+        <div class="setting-row setting-row-check">
+          <label for="set-mute" data-i18n="settings.mute">ミュート</label>
+          <input id="set-mute" type="checkbox">
+        </div>
+        <div class="setting-row">
+          <label for="set-font-size" data-i18n="settings.fontSize">文字サイズ</label>
+          <output id="out-font-size" for="set-font-size">100%</output>
+          <input id="set-font-size" type="range" min="80" max="140" step="5" value="100">
+        </div>
+        <div class="setting-row setting-row-check">
+          <label for="set-dim" data-i18n="settings.dim">光量抑制（点滅・明滅を抑える）</label>
+          <input id="set-dim" type="checkbox">
+        </div>
+        <div class="setting-row setting-row-check">
+          <label for="set-reduced-motion" data-i18n="settings.reducedMotion">動きを減らす</label>
+          <input id="set-reduced-motion" type="checkbox">
+        </div>
+        <div class="setting-row setting-row-check">
+          <label for="set-contrast" data-i18n="settings.contrast">高コントラスト</label>
+          <input id="set-contrast" type="checkbox">
+        </div>
+        <p id="settings-motion-note" class="settings-note"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="settings-reset" type="button" class="btn btn-small" data-i18n="settings.reset">初期化</button>
+        <button id="settings-done" type="button" class="btn btn-primary" data-i18n="settings.done">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+</div>
+<script src="src/games/registry.js"></script>
+<script src="src/games/return-deadline.ja.js"></script>
+<script src="src/games/return-deadline.en.js"></script>
+<script src="src/games/closing-time.ja.js"></script>
+<script src="src/games/closing-time.en.js"></script>
+<script src="src/games/spin-cycle.ja.js"></script>
+<script src="src/games/spin-cycle.en.js"></script>
+<script src="src/games/caretaker.ja.js"></script>
+<script src="src/games/caretaker.en.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
