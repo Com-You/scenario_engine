@@ -1,0 +1,3239 @@
+{
+ "settings": {
+  "characters": [
+   "saki",
+   "minato",
+   "yui",
+   "ryo",
+   "ren",
+   "toko"
+  ],
+  "places": [
+   "教室",
+   "屋上",
+   "図書室",
+   "放送室",
+   "保健室",
+   "校庭"
+  ],
+  "seed": 7
+ },
+ "episodes": [
+  {
+   "id": 1,
+   "tick": 0,
+   "day": "1日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "図書室で神谷 燎と日向 咲が話した（図書室の静けさ）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「日向 咲、その本……面白い？」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……途中まで。でも、もう一回読むかも」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「一回目と二回目で、変わる？」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「変わる。読む人が、変わってるから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 57,
+     "after": 59,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 46,
+     "after": 49,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 3,
+     "before": 39,
+     "after": 42,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 46,
+     "after": 47,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "tick": 0,
+   "day": "1日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 3,
+   "tick": 0,
+   "day": "1日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は教室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 4,
+   "tick": 0,
+   "day": "1日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 5,
+   "tick": 0,
+   "day": "1日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "talk",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は教室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 6,
+   "tick": 1,
+   "day": "2日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "interaction",
+   "participants": [
+    "yui",
+    "ren"
+   ],
+   "summary": "教室で藤崎 結衣と九条 蓮が話した（教室の補習）",
+   "dialogue": [
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「九条 蓮、この問題、分かる？」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「えっと……こうじゃない？ 俺も、苦手だけど」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「一緒にやると、少し分かるな」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 54,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 60,
+     "after": 61,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 44,
+     "after": 45,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 1,
+     "before": 53,
+     "after": 54,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "tick": 1,
+   "day": "2日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 8,
+   "tick": 1,
+   "day": "2日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "talk",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は図書室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 9,
+   "tick": 1,
+   "day": "2日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "talk",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は図書室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 10,
+   "tick": 1,
+   "day": "2日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 11,
+   "tick": 2,
+   "day": "3日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "yui"
+   ],
+   "summary": "教室で九条 蓮と藤崎 結衣が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「藤崎 結衣、まだいたんだ。教室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「……数えてるの？」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 61,
+     "after": 63,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 57,
+     "after": 58,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 1,
+     "before": 54,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 45,
+     "after": 46,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "tick": 2,
+   "day": "3日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "図書室で神谷 燎と日向 咲が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「日向 咲、あのこと……図書室で神谷 燎と日向 咲が話した（図書室の静けさ）（神谷 燎「日向 咲、その本……面白い？」）、見てたんだよな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……うん。見てた」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 59,
+     "after": 61,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 49,
+     "after": 53,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 4,
+     "before": 42,
+     "after": 46,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 47,
+     "after": 48,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "tick": 2,
+   "day": "3日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 14,
+   "tick": 2,
+   "day": "3日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は放送室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 15,
+   "tick": 3,
+   "day": "4日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（放送室の手伝い）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「マイクの調子、おかしくない？ さっきからハウってる」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「あ、それ、私が直す。ちょっと待って」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「手、器用なんだな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「こういうの、好きだから。誰にも見られないけど」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 61,
+     "after": 64,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 53,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 2,
+     "before": 46,
+     "after": 48,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 48,
+     "after": 49,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "tick": 3,
+   "day": "4日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 17,
+   "tick": 3,
+   "day": "4日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 18,
+   "tick": 3,
+   "day": "4日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "practice",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は放送室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 19,
+   "tick": 3,
+   "day": "4日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "talk",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は教室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 20,
+   "tick": 4,
+   "day": "5日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "yui"
+   ],
+   "summary": "教室で朝比奈 湊と藤崎 結衣が話した（教室の補習）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「藤崎 結衣、この問題、分かる？」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「えっと……こうじゃない？ 私も、苦手だけど」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「一緒にやると、少し分かるな」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 46,
+     "after": 49,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 56,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 1,
+     "before": 36,
+     "after": 37,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 50,
+     "after": 51,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "tick": 4,
+   "day": "5日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 22,
+   "tick": 4,
+   "day": "5日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 23,
+   "tick": 4,
+   "day": "5日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "talk",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は放送室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 24,
+   "tick": 4,
+   "day": "5日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 25,
+   "tick": 5,
+   "day": "6日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「日向 咲、まだいたんだ。放送室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……数えてるの？」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 64,
+     "after": 66,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 55,
+     "after": 56,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 48,
+     "after": 49,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 49,
+     "after": 50,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "tick": 5,
+   "day": "6日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "talk",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は教室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 27,
+   "tick": 5,
+   "day": "6日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は保健室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 28,
+   "tick": 5,
+   "day": "6日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "rest",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 29,
+   "tick": 5,
+   "day": "6日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 30,
+   "tick": 6,
+   "day": "7日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「日向 咲、あのこと……放送室で神谷 燎と日向 咲が話した（放送室の手伝い）（神谷 燎「マイクの調子、おかしくない？ さっきからハウってる」）、見てたんだよな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……うん。見てた」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 66,
+     "after": 68,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 56,
+     "after": 60,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 4,
+     "before": 49,
+     "after": 53,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 50,
+     "after": 51,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "tick": 6,
+   "day": "7日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "practice",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は教室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 32,
+   "tick": 6,
+   "day": "7日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 33,
+   "tick": 6,
+   "day": "7日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "rest",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 34,
+   "tick": 6,
+   "day": "7日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 35,
+   "tick": 7,
+   "day": "8日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "yui"
+   ],
+   "summary": "図書室で九条 蓮と藤崎 結衣が話した（図書室の静けさ）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「藤崎 結衣、その本……面白い？」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「……途中まで。でも、もう一回読むかも」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「一回目と二回目で、変わる？」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「変わる。読む人が、変わってるから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 63,
+     "after": 65,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 58,
+     "after": 61,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 3,
+     "before": 55,
+     "after": 58,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 46,
+     "after": 47,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "tick": 7,
+   "day": "8日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（放送室の手伝い）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「マイクの調子、おかしくない？ さっきからハウってる」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「あ、それ、私が直す。ちょっと待って」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「手、器用なんだな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「こういうの、好きだから。誰にも見られないけど」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 68,
+     "after": 71,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 60,
+     "after": 62,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 2,
+     "before": 53,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 51,
+     "after": 52,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "tick": 7,
+   "day": "8日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 38,
+   "tick": 7,
+   "day": "8日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 39,
+   "tick": 8,
+   "day": "9日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "toko"
+   ],
+   "summary": "校庭で朝比奈 湊と桐生 灯子が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「桐生 灯子、まだいたんだ。校庭で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……数えてるの？」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 58,
+     "after": 60,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 55,
+     "after": 56,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 1,
+     "before": 36,
+     "after": 37,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 52,
+     "after": 53,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "tick": 8,
+   "day": "9日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "practice",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（放送室の手伝い）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「マイクの調子、おかしくない？ さっきからハウってる」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「あ、それ、私が直す。ちょっと待って」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「手、器用なんだな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「こういうの、好きだから。誰にも見られないけど」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 71,
+     "after": 74,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 62,
+     "after": 64,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 2,
+     "before": 55,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 52,
+     "after": 53,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "tick": 8,
+   "day": "9日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 42,
+   "tick": 8,
+   "day": "9日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 43,
+   "tick": 9,
+   "day": "10日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "practice",
+   "participants": [
+    "ryo",
+    "saki"
+   ],
+   "summary": "放送室で神谷 燎と日向 咲が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「日向 咲、まだいたんだ。放送室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……数えてるの？」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 74,
+     "after": 76,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 64,
+     "after": 65,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 57,
+     "after": 58,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 53,
+     "after": 54,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 44,
+   "tick": 9,
+   "day": "10日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 45,
+   "tick": 9,
+   "day": "10日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "talk",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 46,
+   "tick": 9,
+   "day": "10日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 47,
+   "tick": 9,
+   "day": "10日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 48,
+   "tick": 10,
+   "day": "11日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "toko",
+    "yui"
+   ],
+   "summary": "図書室で桐生 灯子と藤崎 結衣が話した（図書室の静けさ）",
+   "dialogue": [
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「藤崎 結衣、その本……面白い？」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「……途中まで。でも、もう一回読むかも」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「一回目と二回目で、変わる？」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「変わる。読む人が、変わってるから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "toko",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 42,
+     "after": 44,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 44,
+     "after": 47,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 3,
+     "before": 53,
+     "after": 56,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 1,
+     "before": 50,
+     "after": 51,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "tick": 10,
+   "day": "11日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 50,
+   "tick": 10,
+   "day": "11日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 51,
+   "tick": 10,
+   "day": "11日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "talk",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は放送室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 52,
+   "tick": 10,
+   "day": "11日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 53,
+   "tick": 11,
+   "day": "12日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "saki",
+    "yui"
+   ],
+   "summary": "図書室で日向 咲と藤崎 結衣が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "saki",
+     "text": "日向 咲「藤崎 結衣、まだいたんだ。図書室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「……数えてるの？」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「私は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "saki",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 41,
+     "after": 43,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 53,
+     "after": 54,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 1,
+     "before": 54,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 40,
+     "after": 41,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "tick": 11,
+   "day": "12日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は放送室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 55,
+   "tick": 11,
+   "day": "12日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 56,
+   "tick": 11,
+   "day": "12日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 57,
+   "tick": 11,
+   "day": "12日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "talk",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は図書室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 58,
+   "tick": 12,
+   "day": "13日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "saki"
+   ],
+   "summary": "図書室で九条 蓮と日向 咲が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「日向 咲、まだいたんだ。図書室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……数えてるの？」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 53,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 58,
+     "after": 59,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 36,
+     "after": 37,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 53,
+     "after": 54,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 59,
+   "tick": 12,
+   "day": "13日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 60,
+   "tick": 12,
+   "day": "13日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は放送室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 61,
+   "tick": 12,
+   "day": "13日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は保健室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 62,
+   "tick": 12,
+   "day": "13日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "talk",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 63,
+   "tick": 13,
+   "day": "14日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "toko"
+   ],
+   "summary": "屋上で朝比奈 湊と桐生 灯子が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「桐生 灯子、あのこと……校庭で朝比奈 湊と桐生 灯子が話した（放課後の挨拶）（朝比奈 湊「桐生 灯子、まだいたんだ。校庭で会うの、今日で何回目だろ」）、見てたんだよな」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……うん。見てた」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 60,
+     "after": 62,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 56,
+     "after": 60,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 4,
+     "before": 37,
+     "after": 41,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 53,
+     "after": 54,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 64,
+   "tick": 13,
+   "day": "14日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 65,
+   "tick": 13,
+   "day": "14日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "practice",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は放送室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 66,
+   "tick": 13,
+   "day": "14日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 67,
+   "tick": 13,
+   "day": "14日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 68,
+   "tick": 14,
+   "day": "15日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "saki"
+   ],
+   "summary": "図書室で九条 蓮と日向 咲が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「日向 咲、あのこと……図書室で九条 蓮と日向 咲が話した（放課後の挨拶）（九条 蓮「日向 咲、まだいたんだ。図書室で会うの、今日で何回目だろ」）、見てたんだよな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……うん。見てた」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 55,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 59,
+     "after": 63,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 4,
+     "before": 37,
+     "after": 41,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 54,
+     "after": 55,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 69,
+   "tick": 14,
+   "day": "15日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "interaction",
+   "participants": [
+    "toko",
+    "yui"
+   ],
+   "summary": "屋上で桐生 灯子と藤崎 結衣が話した（屋上の風）",
+   "dialogue": [
+    {
+     "speaker": "narrator",
+     "text": "（屋上のフェンスに、夕方の風が当たる。）"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「ここ、好きなんだ。誰も来ないから」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「私も、好きだよ。静かで」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……明日も、来る？」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "toko",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 44,
+     "after": 47,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 47,
+     "after": 49,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 2,
+     "before": 56,
+     "after": 58,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 1,
+     "before": 51,
+     "after": 52,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 70,
+   "tick": 14,
+   "day": "15日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "rest",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は屋上で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 71,
+   "tick": 14,
+   "day": "15日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 72,
+   "tick": 15,
+   "day": "16日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "toko"
+   ],
+   "summary": "屋上で神谷 燎と桐生 灯子が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「桐生 灯子、まだいたんだ。屋上で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……数えてるの？」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 53,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 54,
+     "after": 55,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 1,
+     "before": 39,
+     "after": 40,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 46,
+     "after": 47,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 73,
+   "tick": 15,
+   "day": "16日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 74,
+   "tick": 15,
+   "day": "16日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "talk",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 75,
+   "tick": 15,
+   "day": "16日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 76,
+   "tick": 15,
+   "day": "16日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 77,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 78,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 79,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 80,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "practice",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は教室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 81,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "talk",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は屋上で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 82,
+   "tick": 16,
+   "day": "17日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 83,
+   "tick": 17,
+   "day": "18日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "toko"
+   ],
+   "summary": "屋上で朝比奈 湊と桐生 灯子が話した（夕暮れの約束）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「明日が来なかったら、どうする？」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……来なかったら、私が、明日を探しに行く」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「じゃあ、約束。どっちかが忘れても、もう一人が覚えてる」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……約束だ」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 62,
+     "after": 66,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 60,
+     "after": 63,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 3,
+     "before": 41,
+     "after": 44,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 2,
+     "before": 54,
+     "after": 56,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 84,
+   "tick": 17,
+   "day": "18日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 85,
+   "tick": 17,
+   "day": "18日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "talk",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は教室で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 86,
+   "tick": 17,
+   "day": "18日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "move",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は保健室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 87,
+   "tick": 17,
+   "day": "18日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は保健室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 88,
+   "tick": 18,
+   "day": "19日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "toko"
+   ],
+   "summary": "屋上で朝比奈 湊と桐生 灯子が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「桐生 灯子、まだいたんだ。屋上で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……数えてるの？」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 66,
+     "after": 68,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 63,
+     "after": 64,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 1,
+     "before": 44,
+     "after": 45,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 56,
+     "after": 57,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 89,
+   "tick": 18,
+   "day": "19日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "interaction",
+   "participants": [
+    "saki",
+    "yui"
+   ],
+   "summary": "保健室で日向 咲と藤崎 結衣が話した（保健室）",
+   "dialogue": [
+    {
+     "speaker": "narrator",
+     "text": "（保健室のカーテンが、かすかに揺れた。）"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……少しだけ、休ませて」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「どうぞ。私も、ここにいるから」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「なんで、いつもいるの」"
+    },
+    {
+     "speaker": "yui",
+     "text": "藤崎 結衣「……待ってるから。誰かが来るの」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "saki",
+     "to": "yui",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 43,
+     "after": 44,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 54,
+     "after": 56,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "yui",
+     "axis": "trust",
+     "delta": 2,
+     "before": 55,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "yui",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 0,
+     "before": 41,
+     "after": 41,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 90,
+   "tick": 18,
+   "day": "19日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 91,
+   "tick": 18,
+   "day": "19日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 92,
+   "tick": 19,
+   "day": "20日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "ryo"
+   ],
+   "summary": "校庭で九条 蓮と神谷 燎が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「神谷 燎、まだいたんだ。校庭で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「……数えてるの？」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 47,
+     "after": 49,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 41,
+     "after": 42,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 37,
+     "after": 38,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 42,
+     "after": 43,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 93,
+   "tick": 19,
+   "day": "20日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は放送室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 94,
+   "tick": 19,
+   "day": "20日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 95,
+   "tick": 19,
+   "day": "20日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "talk",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は屋上で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 96,
+   "tick": 19,
+   "day": "20日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "practice",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は保健室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 97,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "放送室",
+   "kind": "practice",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は放送室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 98,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 99,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 100,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "saki"
+   ],
+   "summary": "日向 咲は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 101,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 102,
+   "tick": 20,
+   "day": "21日目",
+   "slot": "放課後",
+   "place": "保健室",
+   "kind": "rest",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は保健室で休んだ",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 103,
+   "tick": 21,
+   "day": "22日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "ren",
+    "saki"
+   ],
+   "summary": "図書室で九条 蓮と日向 咲が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「日向 咲、まだいたんだ。図書室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……数えてるの？」"
+    },
+    {
+     "speaker": "ren",
+     "text": "九条 蓮「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 57,
+     "after": 59,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 63,
+     "after": 64,
+     "gated_romance": false
+    },
+    {
+     "from": "ren",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 41,
+     "after": 42,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "ren",
+     "axis": "trust",
+     "delta": 1,
+     "before": 55,
+     "after": 56,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 104,
+   "tick": 21,
+   "day": "22日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "interaction",
+   "participants": [
+    "ryo",
+    "toko"
+   ],
+   "summary": "校庭で神谷 燎と桐生 灯子が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「桐生 灯子、あのこと……屋上で神谷 燎と桐生 灯子が話した（放課後の挨拶）（神谷 燎「桐生 灯子、まだいたんだ。屋上で会うの、今日で何回目だろ」）、見てたんだよな」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「……うん。見てた」"
+    },
+    {
+     "speaker": "ryo",
+     "text": "神谷 燎「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "toko",
+     "text": "桐生 灯子「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "ryo",
+     "to": "toko",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 55,
+     "after": 57,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "ryo",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 55,
+     "after": 59,
+     "gated_romance": false
+    },
+    {
+     "from": "ryo",
+     "to": "toko",
+     "axis": "trust",
+     "delta": 4,
+     "before": 40,
+     "after": 44,
+     "gated_romance": false
+    },
+    {
+     "from": "toko",
+     "to": "ryo",
+     "axis": "trust",
+     "delta": 1,
+     "before": 47,
+     "after": 48,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "tick": 21,
+   "day": "22日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "minato"
+   ],
+   "summary": "朝比奈 湊は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 106,
+   "tick": 21,
+   "day": "22日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は校庭で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 107,
+   "tick": 22,
+   "day": "23日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "interaction",
+   "participants": [
+    "minato",
+    "saki"
+   ],
+   "summary": "図書室で朝比奈 湊と日向 咲が話した（放課後の挨拶）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「日向 咲、まだいたんだ。図書室で会うの、今日で何回目だろ」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……数えてるの？」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「俺は、数えてる。忘れたくないから」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 57,
+     "after": 59,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 57,
+     "after": 58,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 1,
+     "before": 38,
+     "after": 39,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 40,
+     "after": 41,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 108,
+   "tick": 22,
+   "day": "23日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "move",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は屋上で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 109,
+   "tick": 22,
+   "day": "23日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "move",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は教室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 110,
+   "tick": 22,
+   "day": "23日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "talk",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で声をかけようとした",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 111,
+   "tick": 22,
+   "day": "23日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "move",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で移動した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 112,
+   "tick": 23,
+   "day": "24日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "practice",
+   "participants": [
+    "minato",
+    "saki"
+   ],
+   "summary": "図書室で朝比奈 湊と日向 咲が話した（打ち明け話）",
+   "dialogue": [
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「日向 咲、あのこと……図書室で朝比奈 湊と日向 咲が話した（放課後の挨拶）（朝比奈 湊「日向 咲、まだいたんだ。図書室で会うの、今日で何回目だろ」）、見てたんだよな」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「……うん。見てた」"
+    },
+    {
+     "speaker": "minato",
+     "text": "朝比奈 湊「誰にも言ってない？ 本当は、どうしていいか、分からなくて」"
+    },
+    {
+     "speaker": "saki",
+     "text": "日向 咲「言わない。約束する」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "minato",
+     "to": "saki",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 59,
+     "after": 61,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "minato",
+     "axis": "affinity",
+     "delta": 4,
+     "before": 58,
+     "after": 62,
+     "gated_romance": false
+    },
+    {
+     "from": "minato",
+     "to": "saki",
+     "axis": "trust",
+     "delta": 4,
+     "before": 39,
+     "after": 43,
+     "gated_romance": false
+    },
+    {
+     "from": "saki",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 41,
+     "after": 42,
+     "gated_romance": false
+    }
+   ]
+  },
+  {
+   "id": 113,
+   "tick": 23,
+   "day": "24日目",
+   "slot": "放課後",
+   "place": "屋上",
+   "kind": "practice",
+   "participants": [
+    "ren"
+   ],
+   "summary": "九条 蓮は屋上で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 114,
+   "tick": 23,
+   "day": "24日目",
+   "slot": "放課後",
+   "place": "教室",
+   "kind": "practice",
+   "participants": [
+    "ryo"
+   ],
+   "summary": "神谷 燎は教室で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 115,
+   "tick": 23,
+   "day": "24日目",
+   "slot": "放課後",
+   "place": "校庭",
+   "kind": "practice",
+   "participants": [
+    "toko"
+   ],
+   "summary": "桐生 灯子は校庭で練習した",
+   "dialogue": [],
+   "effects": []
+  },
+  {
+   "id": 116,
+   "tick": 23,
+   "day": "24日目",
+   "slot": "放課後",
+   "place": "図書室",
+   "kind": "rest",
+   "participants": [
+    "yui"
+   ],
+   "summary": "藤崎 結衣は図書室で休んだ",
+   "dialogue": [],
+   "effects": []
+  }
+ ],
+ "feelings": {
+  "minato|ren|affinity": 50,
+  "minato|ren|trust": 39,
+  "minato|ren|romance": 27,
+  "minato|ryo|affinity": 60,
+  "minato|ryo|trust": 36,
+  "minato|ryo|romance": 17,
+  "minato|saki|affinity": 61,
+  "minato|saki|trust": 43,
+  "minato|saki|romance": 26,
+  "minato|toko|affinity": 68,
+  "minato|toko|trust": 45,
+  "minato|toko|romance": 31,
+  "minato|yui|affinity": 49,
+  "minato|yui|trust": 37,
+  "minato|yui|romance": 17,
+  "ren|minato|affinity": 53,
+  "ren|minato|trust": 48,
+  "ren|minato|romance": 17,
+  "ren|ryo|affinity": 49,
+  "ren|ryo|trust": 38,
+  "ren|ryo|romance": 32,
+  "ren|saki|affinity": 59,
+  "ren|saki|trust": 42,
+  "ren|saki|romance": 33,
+  "ren|toko|affinity": 43,
+  "ren|toko|trust": 42,
+  "ren|toko|romance": 35,
+  "ren|yui|affinity": 65,
+  "ren|yui|trust": 58,
+  "ren|yui|romance": 16,
+  "ryo|minato|affinity": 58,
+  "ryo|minato|trust": 53,
+  "ryo|minato|romance": 27,
+  "ryo|ren|affinity": 42,
+  "ryo|ren|trust": 43,
+  "ryo|ren|romance": 16,
+  "ryo|saki|affinity": 76,
+  "ryo|saki|trust": 58,
+  "ryo|saki|romance": 24,
+  "ryo|toko|affinity": 57,
+  "ryo|toko|trust": 44,
+  "ryo|toko|romance": 32,
+  "ryo|yui|affinity": 43,
+  "ryo|yui|trust": 53,
+  "ryo|yui|romance": 24,
+  "saki|minato|affinity": 62,
+  "saki|minato|trust": 42,
+  "saki|minato|romance": 18,
+  "saki|ren|affinity": 64,
+  "saki|ren|trust": 56,
+  "saki|ren|romance": 35,
+  "saki|ryo|affinity": 65,
+  "saki|ryo|trust": 54,
+  "saki|ryo|romance": 18,
+  "saki|toko|affinity": 57,
+  "saki|toko|trust": 37,
+  "saki|toko|romance": 33,
+  "saki|yui|affinity": 44,
+  "saki|yui|trust": 57,
+  "saki|yui|romance": 21,
+  "toko|minato|affinity": 64,
+  "toko|minato|trust": 57,
+  "toko|minato|romance": 28,
+  "toko|ren|affinity": 50,
+  "toko|ren|trust": 49,
+  "toko|ren|romance": 33,
+  "toko|ryo|affinity": 59,
+  "toko|ryo|trust": 48,
+  "toko|ryo|romance": 24,
+  "toko|saki|affinity": 47,
+  "toko|saki|trust": 40,
+  "toko|saki|romance": 22,
+  "toko|yui|affinity": 47,
+  "toko|yui|trust": 58,
+  "toko|yui|romance": 24,
+  "yui|minato|affinity": 57,
+  "yui|minato|trust": 51,
+  "yui|minato|romance": 25,
+  "yui|ren|affinity": 61,
+  "yui|ren|trust": 47,
+  "yui|ren|romance": 34,
+  "yui|ryo|affinity": 42,
+  "yui|ryo|trust": 38,
+  "yui|ryo|romance": 31,
+  "yui|saki|affinity": 56,
+  "yui|saki|trust": 41,
+  "yui|saki|romance": 25,
+  "yui|toko|affinity": 49,
+  "yui|toko|trust": 52,
+  "yui|toko|romance": 28
+ },
+ "locations": {
+  "saki": "図書室",
+  "minato": "図書室",
+  "yui": "図書室",
+  "ryo": "教室",
+  "ren": "屋上",
+  "toko": "校庭"
+ }
+}
