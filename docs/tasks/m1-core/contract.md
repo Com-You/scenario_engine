@@ -24,8 +24,8 @@
 | フィールド | 型 | 既定 | 制約 |
 |---|---|---|---|
 | id | str | 必須 | 非空・空白のみ不可・最大100文字 |
-| participants | list[str] | 必須 | 1〜2件・重複なし・各非空最大100文字 |
-| lines | list[dict] | 必須 | 1〜50行。各行 `{"speaker": str, "text": str}`。speaker は `"a"`/`"b"`/`"narrator"` または participants のID。text 非空最大2000文字 |
+| participants | list[str] | 必須 | 1〜4件・重複なし・各非空最大100文字（件数上限は `pool.candidate.PARTICIPANTS_MAX`。1〜2件の既存データはそのまま有効） |
+| lines | list[dict] | 必須 | 1〜50行。各行 `{"speaker": str, "text": str}`。speaker は位置トークン `"a"`〜`"d"`（participants の人数まで）/ `"narrator"` / participants のID。text 非空最大2000文字 |
 | location | str \| None | None | 非空最大200文字 |
 | time_window | list[str] \| None | None | 非空・重複なし・各最大100文字 |
 | conditions | dict | {} | 下記 DSL。未知キー拒否 |
@@ -40,7 +40,7 @@
 | status | str | "active" | `"active"` / `"disabled"` / `"retired"` のみ |
 | weight | int | 1 | 1〜1000・bool不可 |
 
-- participants の先頭を `a`、2人目を `b` とする。conditions / effects / effects_reverse が `b` を参照する場合、participants は2人必須（違反は `CandidateError`）。
+- participants の先頭を `a`、2人目を `b`、3人目を `c`、4人目を `d` とする。位置トークン `b`/`c`/`d` を参照する場合は、それぞれ participants が 2/3/4 人以上必要（違反は `CandidateError`）。`a` は1人以上。
 - `to_dict()` は全フィールドを返し、`from_dict()` と往復可能。`from_dict()` は未知フィールドを拒否する（`CandidateError`）。
 
 ### ConditionContext（`pool/context.py`）
@@ -72,7 +72,7 @@
 
 未知キー・値の型不正・空リストは `ConditionError`。
 
-- `pool.conditions` の公開 API: `validate_condition_set(conditions, participants)` / `evaluate_condition_set(conditions, participants, ctx)`（participants を明示）。既存 `validate_conditions` / `evaluate_conditions` は同挙動の互換ラッパとして維持する。`a` 参照は participants 1人以上、`b` 参照は2人以上を要求する（違反は `CandidateError`）。
+- `pool.conditions` の公開 API: `validate_condition_set(conditions, participants)` / `evaluate_condition_set(conditions, participants, ctx)`（participants を明示）。既存 `validate_conditions` / `evaluate_conditions` は同挙動の互換ラッパとして維持する。`a`/`b`/`c`/`d` 参照はそれぞれ participants が 1/2/3/4 人以上を要求する（違反は `CandidateError`）。
 
 ## 3. 例外
 
@@ -123,6 +123,7 @@
 - 並び: 対象を ID昇順で評価し、先頭から `limit` 件を selected。あふれた対象IDは `truncated`（ID昇順）。`rejected` も ID昇順。
 - limit は安全上限。プール設計は有効候補が 5〜10 件に収まることを目標とし、超過時は truncated に記録される（先頭優先は既知の制約）。
 - `participants`（`AbstractSet[str]` 相当・省略可）: 指定時は候補の participants 集合がこれと**等しい**ものだけを評価対象にする（ペア会話で別ペア候補が limit を埋めない）。非集合・空集合・非文字列要素は `CandidateError`。対象外は評価前に除外し、`rejected` には含めない。
+- `participants_mode`（省略可・既定 `"exact"`）: `"subset"` は候補の participants が指定集合の部分集合、`"superset"` は指定集合を含むもの。不正値は `CandidateError`。`participants` 未指定時の既定は `"exact"`。
 - `to_state`: `{"candidates": {id: {"used_count": int, "last_used": int | None}}}`（ID昇順）。
 - `from_state`（instance method）: 辞書・未知キー拒否・ID集合の完全一致・`used_count` は0以上の int（bool不可）・`last_used` は None または0以上の int（bool不可）・`last_used is not None ⇒ used_count > 0`（逆は許容）。違反は `CandidateError`（メッセージはフィールドパスのみ）。全検証後に一括適用し、失敗時は状態不変。
 - 永続化は M1 非スコープ（メモリのみ。保存形式は U-003）。`to_state` / `from_state` は実行状態の受け渡し用で、候補定義そのものは含めない。

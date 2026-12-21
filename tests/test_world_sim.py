@@ -30,6 +30,141 @@ def test_軸が0個は拒否され4個以上は自由に追加できる() -> Non
     assert len(restored.axes) == 6
 
 
+def test_WorldSettingsのrulesとprimary_axisとgateの既定値は現行どおり() -> None:
+    """既定の rules・primary_axis・axis gate はパラメータ化前の現行挙動を保つ。"""
+    settings = part1_preset(seed=1)
+    expected_rules = {
+        "encounter_prob": 0.35,
+        "max_events_per_character": 1,
+        "pool_candidate_limit": 10,
+        "template_cooldown": 4,
+        "memory_recent_n": None,
+    }
+    assert settings.rules == expected_rules
+    data = settings.to_dict()
+    assert data["rules"] == expected_rules
+    assert settings.primary_axis is None
+    assert data["primary_axis"] is None
+    axes_by_key = {axis.key: axis for axis in settings.axes}
+    assert axes_by_key["romance"].gate == "mutual_interest"
+    assert axes_by_key["affinity"].gate is None
+    assert axes_by_key["trust"].gate is None
+
+
+def test_WorldSettingsのrulesは部分指定を既定で補完し往復と検証を守る() -> None:
+    """rules は省略・部分指定で既定補完され、往復し、未知キー・型不正・範囲外を拒否する。"""
+    defaults = part1_preset(seed=1).rules
+    without_rules = part1_preset(seed=1).to_dict()
+    without_rules.pop("rules")
+    assert WorldSettings.from_dict(without_rules).rules == defaults
+
+    partial_data = part1_preset(seed=1).to_dict()
+    partial_data["rules"] = {"encounter_prob": 0.5}
+    partial = WorldSettings.from_dict(partial_data)
+    assert partial.rules["encounter_prob"] == 0.5
+    assert partial.rules["max_events_per_character"] == defaults["max_events_per_character"]
+    assert partial.rules["pool_candidate_limit"] == defaults["pool_candidate_limit"]
+    assert partial.rules["template_cooldown"] == defaults["template_cooldown"]
+    assert partial.rules["memory_recent_n"] == defaults["memory_recent_n"]
+
+    custom = {
+        "encounter_prob": 0.8,
+        "max_events_per_character": 3,
+        "pool_candidate_limit": 25,
+        "template_cooldown": 0,
+        "memory_recent_n": 7,
+    }
+    custom_data = part1_preset(seed=1).to_dict()
+    custom_data["rules"] = custom
+    restored = WorldSettings.from_dict(custom_data)
+    assert restored.rules == custom
+    assert restored.to_dict()["rules"] == custom
+    assert WorldSettings.from_dict(restored.to_dict()).rules == custom
+
+    invalid_rules: list[dict[str, object]] = [
+        {"unknown_rule": 1},
+        {"encounter_prob": -0.01},
+        {"encounter_prob": 1.01},
+        {"encounter_prob": "0.5"},
+        {"encounter_prob": True},
+        {"max_events_per_character": 0},
+        {"max_events_per_character": 101},
+        {"max_events_per_character": 1.5},
+        {"max_events_per_character": True},
+        {"pool_candidate_limit": 0},
+        {"pool_candidate_limit": 1001},
+        {"pool_candidate_limit": True},
+        {"template_cooldown": -1},
+        {"template_cooldown": 10001},
+        {"template_cooldown": 1.5},
+        {"template_cooldown": True},
+        {"memory_recent_n": 0},
+        {"memory_recent_n": 100001},
+        {"memory_recent_n": 1.5},
+        {"memory_recent_n": True},
+    ]
+    for overrides in invalid_rules:
+        data = part1_preset(seed=1).to_dict()
+        data["rules"].update(overrides)
+        with pytest.raises(SettingsError):
+            WorldSettings.from_dict(data)
+
+
+def test_WorldSettingsのprimary_axisとgateは往復し不正を拒否する() -> None:
+    """primary_axis は有効軸のみ、gate は None|mutual_interest のみ受理され往復する。"""
+    data = part1_preset(seed=1).to_dict()
+    data["primary_axis"] = "affinity"
+    data["axes"][0]["gate"] = "mutual_interest"
+    data["axes"][2]["gate"] = None
+    restored = WorldSettings.from_dict(data)
+    assert restored.primary_axis == "affinity"
+    axes_by_key = {axis.key: axis for axis in restored.axes}
+    assert axes_by_key["affinity"].gate == "mutual_interest"
+    assert axes_by_key["romance"].gate is None
+    round_tripped = WorldSettings.from_dict(restored.to_dict())
+    assert round_tripped.primary_axis == "affinity"
+    assert {axis.key: axis.gate for axis in round_tripped.axes} == {
+        axis.key: axis.gate for axis in restored.axes
+    }
+
+    for bad_primary in ["ghost", 1, True]:
+        bad = part1_preset(seed=1).to_dict()
+        bad["primary_axis"] = bad_primary
+        with pytest.raises(SettingsError):
+            WorldSettings.from_dict(bad)
+
+    disabled = part1_preset(seed=1).to_dict()
+    disabled["axes"].append(
+        {"key": "disabled_axis", "label": "無効", "enabled": False, "initial": 50, "gate": None}
+    )
+    disabled["primary_axis"] = "disabled_axis"
+    with pytest.raises(SettingsError):
+        WorldSettings.from_dict(disabled)
+
+    for bad_gate in ["other", True, 1]:
+        bad = part1_preset(seed=1).to_dict()
+        bad["axes"][0]["gate"] = bad_gate
+        with pytest.raises(SettingsError):
+            WorldSettings.from_dict(bad)
+
+
+def test_romance軸はgate未指定でも従来互換のmutual_interestゲートを守る() -> None:
+    """key が romance の軸は gate=None でも双方向の関心が無いペアの恋愛軸が動かない。"""
+    data = part1_preset(seed=3).to_dict()
+    data["axes"] = [a for a in data["axes"] if a["key"] in ("affinity", "romance")]
+    for axis in data["axes"]:
+        if axis["key"] == "romance":
+            axis["enabled"] = True
+            axis["gate"] = None
+    settings = WorldSettings.from_dict(data)
+    sim = WorldSimulator(settings)
+    before = dict(sim.feelings)
+    sim.run(12)
+    for (frm, to, axis), value in sim.feelings.items():
+        if axis == "romance" and (frm == "minato" or to == "minato"):
+            assert value == before[(frm, to, axis)]
+
+
 def test_tickが進み出来事が記録される() -> None:
     """tickで時間が進み、出来事と台詞が記録される。"""
     sim = WorldSimulator(part1_preset(seed=7))

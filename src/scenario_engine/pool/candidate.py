@@ -11,7 +11,8 @@ from dataclasses import dataclass, field, fields
 from typing import TypeGuard
 
 ID_MAX_LENGTH = 100
-PARTICIPANTS_MAX = 2
+PARTICIPANTS_MAX = 4
+POSITION_TOKENS = ("a", "b", "c", "d")
 LINES_MIN = 1
 LINES_MAX = 50
 LINE_TEXT_MAX_LENGTH = 2000
@@ -87,9 +88,8 @@ def _require_lines(value: object, participants: list[str]) -> list[dict]:
         raise CandidateError("lines はリストで指定してください")
     if not LINES_MIN <= len(value) <= LINES_MAX:
         raise CandidateError(f"lines は{LINES_MIN}〜{LINES_MAX}行にしてください")
-    allowed_speakers = {"narrator", "a", *participants}
-    if len(participants) >= 2:
-        allowed_speakers.add("b")
+    allowed_speakers = {"narrator", *participants}
+    allowed_speakers.update(POSITION_TOKENS[: len(participants)])
     lines: list[dict] = []
     for index, line in enumerate(value):
         if not isinstance(line, dict):
@@ -107,8 +107,8 @@ def _require_lines(value: object, participants: list[str]) -> list[dict]:
         )
         if speaker not in allowed_speakers:
             raise CandidateError(
-                f"lines[{index}].speaker は a/b/narrator か participants の ID にしてください: "
-                f"{speaker!r}"
+                f"lines[{index}].speaker は a〜d（participants の人数まで）/narrator"
+                f" か participants の ID にしてください: {speaker!r}"
             )
         lines.append({"speaker": speaker, "text": text})
     return lines
@@ -145,7 +145,8 @@ class Candidate:
 
     Attributes:
         id: 候補ID（非空・最大100文字）。
-        participants: 参加者ID（1〜2件・重複なし）。先頭が ``a``、2人目が ``b``。
+        participants: 参加者ID（1〜4件・重複なし）。先頭から順に ``a``, ``b``,
+            ``c``, ``d`` に対応する。
         lines: 台詞行（1〜50行）。各行は ``{"speaker": str, "text": str}``。
         location: 発火場所。None は場所を問わない。
         time_window: 発火時間帯の許容リスト。None は時間を問わない。

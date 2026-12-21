@@ -21,6 +21,7 @@ LIMIT_MAX = 50
 POOL_MAX = 1000
 JSON_SIZE_MAX = 1024 * 1024
 STATUS_ACTIVE = "active"
+PARTICIPANTS_MODES = ("exact", "subset", "superset")
 POOL_STATE_KEYS = frozenset({"candidates"})
 POOL_ENTRY_STATE_KEYS = frozenset({"used_count", "last_used"})
 
@@ -60,6 +61,17 @@ def _normalize_participants(participants: object) -> frozenset[str] | None:
     if any(not isinstance(item, str) for item in participants):
         raise CandidateError("participants の要素は文字列で指定してください")
     return frozenset(participants)
+
+
+def _participants_match(
+    candidate_participants: set[str], target: frozenset[str], mode: str
+) -> bool:
+    """候補の participants 集合を指定モードで target と比較する。"""
+    if mode == "exact":
+        return candidate_participants == target
+    if mode == "subset":
+        return candidate_participants <= target
+    return candidate_participants >= target
 
 
 class CandidatePool:
@@ -141,6 +153,7 @@ class CandidatePool:
         *,
         limit: int = 10,
         participants: Set[str] | None = None,
+        participants_mode: str = "exact",
     ) -> FilterResult:
         """絞り込み結果を除外理由・切り捨てID付きで返す。
 
@@ -150,15 +163,19 @@ class CandidatePool:
         Args:
             ctx: 現在の状況。
             limit: 採用件数の上限（1〜50）。
-            participants: 指定時は候補の participants 集合がこれと等しいものだけを
-                評価対象にする（None は全候補）。対象外は評価前に除外し、
+            participants: 指定時は候補の participants 集合をこれと比較して
+                評価対象を絞る（None は全候補）。対象外は評価前に除外し、
                 除外理由には含めない。
+            participants_mode: ``participants`` との比較方法。``exact`` は
+                集合一致（既定・従来挙動）、``subset`` は候補が指定集合の
+                部分集合、``superset`` は候補が指定集合を含む。
 
         Returns:
             採用候補・除外理由・切り捨てIDを持つ結果。
 
         Raises:
-            CandidateError: ctx / limit / participants の型・範囲が不正な場合。
+            CandidateError: ctx / limit / participants / participants_mode の
+                型・範囲が不正な場合。
             ConditionError: 候補の条件 DSL が不正な場合。
         """
         if not isinstance(ctx, ConditionContext):
@@ -167,12 +184,20 @@ class CandidatePool:
             raise CandidateError(
                 f"limit は {LIMIT_MIN}〜{LIMIT_MAX} の整数で指定してください: {limit!r}"
             )
+        if participants_mode not in PARTICIPANTS_MODES:
+            raise CandidateError(
+                "participants_mode は "
+                f"{'/'.join(PARTICIPANTS_MODES)} のいずれかにしてください: "
+                f"{participants_mode!r}"
+            )
         target = _normalize_participants(participants)
         rejected: dict[str, str] = {}
         eligible: list[str] = []
         for candidate_id in sorted(self._candidates):
             candidate = self._candidates[candidate_id]
-            if target is not None and set(candidate.participants) != target:
+            if target is not None and not _participants_match(
+                set(candidate.participants), target, participants_mode
+            ):
                 continue
             reason = self._exclude_reason(candidate, ctx)
             if reason is None:

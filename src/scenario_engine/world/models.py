@@ -16,12 +16,16 @@ class AxisDef:
         label: 表示名。
         enabled: 有効かどうか。追加数に上限は無い（有効な軸は1個以上必要）。
         initial: 初期値の中心（0〜100）。
+        gate: 変化を許す条件の種別。``None`` はゲート無し（ただし key が
+            ``romance`` の場合は従来互換で ``mutual_interest`` とみなす）。
+            ``mutual_interest`` は双方の恋愛関心が合致するときだけ変化させる。
     """
 
     key: str
     label: str
     enabled: bool = True
     initial: int = 50
+    gate: str | None = None
 
 
 @dataclass(frozen=True)

@@ -46,6 +46,13 @@ from scenario_engine.world.models import (
 SLOTS = ["午前", "午後", "夕方", "夜"]
 MAX_REWRITES_PER_TICK = 6
 POOL_CANDIDATE_LIMIT = 10
+DEFAULT_RULES: dict = {
+    "encounter_prob": 0.35,
+    "max_events_per_character": 1,
+    "pool_candidate_limit": POOL_CANDIDATE_LIMIT,
+    "template_cooldown": 4,
+    "memory_recent_n": None,
+}
 POOL_SELECT_SEED_KEY = "__pool_select__"
 PENDING_MAX_ITEMS = 1000
 PENDING_REASON_NO_CANDIDATES = "no_candidates"
@@ -108,6 +115,50 @@ def _check_str_list(
     return items
 
 
+def _check_probability(value: object, label: str) -> int | float:
+    """確率（0〜1の数値、bool不可）を検証して返す。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise SettingsError(f"{label} は数値で指定してください: {value!r}")
+    if not 0 <= value <= 1:
+        raise SettingsError(f"{label} は 0〜1 で指定してください: {value}")
+    return value
+
+
+def _validate_rules(value: object) -> dict:
+    """rules のキー・型・範囲を検証し、既定値で補完した辞書を返す。
+
+    Args:
+        value: 検証対象（JSON 由来の任意値）。
+
+    Returns:
+        既定値に指定値を重ねた辞書。
+
+    Raises:
+        SettingsError: 辞書でない・未知キー・型または範囲が不正な場合。
+    """
+    if not isinstance(value, dict):
+        raise SettingsError("rules はオブジェクトで指定してください")
+    unknown = [key for key in value if key not in DEFAULT_RULES]
+    if unknown:
+        raise SettingsError(f"rules に未知のキーがあります: {sorted(map(str, unknown))}")
+    rules = dict(DEFAULT_RULES)
+    rules.update(value)
+    rules["encounter_prob"] = _check_probability(rules["encounter_prob"], "rules.encounter_prob")
+    rules["max_events_per_character"] = _check_int_range(
+        rules["max_events_per_character"], 1, 100, "rules.max_events_per_character"
+    )
+    rules["pool_candidate_limit"] = _check_int_range(
+        rules["pool_candidate_limit"], 1, 1000, "rules.pool_candidate_limit"
+    )
+    rules["template_cooldown"] = _check_int_range(
+        rules["template_cooldown"], 0, 10000, "rules.template_cooldown"
+    )
+    recent = rules["memory_recent_n"]
+    if recent is not None:
+        rules["memory_recent_n"] = _check_int_range(recent, 1, 100000, "rules.memory_recent_n")
+    return rules
+
+
 def _validate_settings_fields(
     *,
     characters: list[CharacterDef],
@@ -122,6 +173,10 @@ def _validate_settings_fields(
         if ax.key != ax.key.strip():
             raise SettingsError(f"軸の key に前後の空白を含められません: {ax.key!r}")
         _check_int_range(ax.initial, 0, 100, f"軸 {ax.key} の初期値")
+        if ax.gate is not None and ax.gate not in ("mutual_interest",):
+            raise SettingsError(
+                f"軸 {ax.key} の gate は None または 'mutual_interest' にしてください: {ax.gate!r}"
+            )
     if len(axes) > 50:
         raise SettingsError("パラメータ軸は最大50個までにしてください")
     validate_axes(axes)
@@ -175,6 +230,10 @@ class WorldSettings:
         theme: テーマ・世界観の要約。
         world_rules: 世界のルール（全キャラ共通の公開設定）。
         victory_condition: シナリオの到達条件・目的。
+        rules: シミュレーションの調整値（キーは DEFAULT_RULES を正とする。
+            未知キーは拒否し、型・範囲を検証する）。
+        primary_axis: 帯域判定に使う主軸の key。None は有効軸の先頭を使う
+            （指定時は有効な軸でなければならない）。
     """
 
     characters: list[CharacterDef]
@@ -186,6 +245,8 @@ class WorldSettings:
     theme: str = ""
     world_rules: str = ""
     victory_condition: str = ""
+    rules: dict = field(default_factory=lambda: dict(DEFAULT_RULES))
+    primary_axis: str | None = None
 
     def __post_init__(self) -> None:
         """直接構築でも壊れないよう、共通の不変条件を検証する。
@@ -199,6 +260,15 @@ class WorldSettings:
             places=self.places,
             slots=self.slots,
         )
+        self.rules = _validate_rules(self.rules)
+        if self.primary_axis is not None:
+            if not isinstance(self.primary_axis, str):
+                raise SettingsError("primary_axis は文字列または None で指定してください")
+            enabled_keys = {a.key for a in self.axes if a.enabled}
+            if self.primary_axis not in enabled_keys:
+                raise SettingsError(
+                    f"primary_axis は有効な軸の key にしてください: {self.primary_axis!r}"
+                )
 
     def to_dict(self) -> dict:
         """JSON化可能な辞書に変換する。"""
@@ -212,6 +282,8 @@ class WorldSettings:
             "theme": self.theme,
             "world_rules": self.world_rules,
             "victory_condition": self.victory_condition,
+            "rules": dict(self.rules),
+            "primary_axis": self.primary_axis,
         }
 
     @classmethod
@@ -247,6 +319,8 @@ class WorldSettings:
             theme=str(data.get("theme") or ""),
             world_rules=str(data.get("world_rules") or ""),
             victory_condition=str(data.get("victory_condition") or ""),
+            rules=data.get("rules", {}),
+            primary_axis=data.get("primary_axis"),
         )
 
 
@@ -665,8 +739,12 @@ class WorldSimulator:
                 pool 指定で None のときは重み付き乱数の既定ポリシーを使う。
         """
         self.settings = settings
+        self.rules = dict(settings.rules)
         self.enabled_axes = validate_axes(settings.axes)
-        self.primary_key = self.enabled_axes[0].key
+        self._axis_defs = {axis.key: axis for axis in settings.axes}
+        self.primary_key = (
+            settings.primary_axis if settings.primary_axis is not None else self.enabled_axes[0].key
+        )
         self.rng = random.Random(settings.seed)
         if agents is not None:
             _validate_agents(agents, {c.id for c in settings.characters})
@@ -789,6 +867,9 @@ class WorldSimulator:
             if oid != char_id and place == self.locations[char_id]
         )
         known_ids = self.memories[char_id].witnessed + self.memories[char_id].heard
+        recent_n = self.rules["memory_recent_n"]
+        if recent_n is not None:
+            known_ids = sorted(known_ids)[-recent_n:]
         known = []
         for eid in known_ids:
             ep = self._ep_by_id(eid)
@@ -875,12 +956,31 @@ class WorldSimulator:
                 mem.heard_set.add(ep.id)
         return ep
 
+    def _gates_mutual_interest(self, axis_key: str) -> bool:
+        """その軸に恋愛ゲート（相互の関心が必要）が掛かるか。
+
+        gate が明示されていればその値に従い、未指定の romance 軸は
+        従来互換のためゲート対象とみなす。
+
+        Args:
+            axis_key: 対象の軸 key。
+
+        Returns:
+            相互の関心が無いペアでは変化させない場合 True。
+        """
+        axis = self._axis_defs.get(axis_key)
+        if axis is None:
+            return axis_key == "romance"
+        if axis.gate is not None:
+            return axis.gate == "mutual_interest"
+        return axis.key == "romance"
+
     def _apply_effect(
         self, from_id: str, to_id: str, axis_key: str, delta: int, out: list[dict]
     ) -> None:
         """感情の変化量を適用し、記録する（恋愛軸は双方向設定のゲートを通す）。"""
         gated = False
-        if axis_key == "romance" and delta != 0:
+        if self._gates_mutual_interest(axis_key) and delta != 0:
             if not romance_allowed(self.characters[from_id], self.characters[to_id]):
                 gated = True
                 delta = 0
@@ -1023,7 +1123,7 @@ class WorldSimulator:
             for t in candidates
             if self.tick_count
             - self._template_last_used.get((pair[0], pair[1], str(t.get("id"))), -999)
-            >= 4
+            >= self.rules["template_cooldown"]
         ]
         if fresh:
             candidates = fresh
@@ -1213,7 +1313,9 @@ class WorldSimulator:
         if pool is None:
             return None
         ctx = self._pair_context(a_id, b_id)
-        filtered = pool.filter_explained(ctx, limit=POOL_CANDIDATE_LIMIT, participants={a_id, b_id})
+        filtered = pool.filter_explained(
+            ctx, limit=self.rules["pool_candidate_limit"], participants={a_id, b_id}
+        )
         if not filtered.selected:
             self._enqueue_pending(a_id, b_id, PENDING_REASON_NO_CANDIDATES)
             return None
@@ -1479,23 +1581,36 @@ class WorldSimulator:
         for cid, act in actions.items():
             if act.get("kind") == "move" and act.get("place") in self.settings.places:
                 self.locations[cid] = str(act["place"])
-        # まず会話希望ペア、その後に同場所の練習ペアを処理する（1人1出来事まで）
-        done: set[str] = set()
+        # まず会話希望ペア、その後に同場所の練習ペアを処理する
+        # （max_events_per_character まで1人複数出来事を許す。既定は1）
+        max_events = int(self.rules["max_events_per_character"])
+        event_counts: dict[str, int] = {}
+
+        def at_capacity(cid: str) -> bool:
+            return event_counts.get(cid, 0) >= max_events
+
+        def reserve(cid: str) -> None:
+            event_counts[cid] = event_counts.get(cid, 0) + 1
+
         pairs: list[tuple[str, str, bool]] = []
+        pending_pairs: set[tuple[str, str]] = set()
         for cid in sorted(actions):
             act = actions[cid]
             if act.get("kind") == "talk" and act.get("target") in self.characters:
                 tgt = str(act["target"])
                 if tgt == cid:
                     continue
+                pair_key = self._pair_key(cid, tgt)
                 if (
                     self.locations.get(tgt) == self.locations[cid]
-                    and cid not in done
-                    and tgt not in done
+                    and not at_capacity(cid)
+                    and not at_capacity(tgt)
+                    and pair_key not in pending_pairs
                 ):
                     pairs.append((cid, tgt, False))
-                    done.add(cid)
-                    done.add(tgt)
+                    pending_pairs.add(pair_key)
+                    reserve(cid)
+                    reserve(tgt)
         by_place: dict[str, list[str]] = {}
         for cid, place in self.locations.items():
             by_place.setdefault(place, []).append(cid)
@@ -1504,21 +1619,28 @@ class WorldSimulator:
             for i in range(len(members)):
                 for j in range(i + 1, len(members)):
                     a_id, b_id = members[i], members[j]
-                    if a_id in done or b_id in done:
+                    if at_capacity(a_id) or at_capacity(b_id):
+                        continue
+                    pair_key = self._pair_key(a_id, b_id)
+                    if pair_key in pending_pairs:
                         continue
                     both_practice = all(actions[m].get("kind") == "practice" for m in (a_id, b_id))
-                    if both_practice or self.rng.random() < 0.35:
+                    if both_practice or self.rng.random() < self.rules["encounter_prob"]:
                         pairs.append((a_id, b_id, both_practice))
-                        done.add(a_id)
-                        done.add(b_id)
+                        pending_pairs.add(pair_key)
+                        reserve(a_id)
+                        reserve(b_id)
         for a_id, b_id, practice in pairs:
-            episode = self._interact(a_id, b_id, practice, reserved=done)
+            reserved = {cid for cid in self.characters if at_capacity(cid)}
+            episode = self._interact(a_id, b_id, practice, reserved=reserved)
             if episode is not None:
-                done.update(episode.participants)
+                for pid in episode.participants:
+                    if pid not in (a_id, b_id):
+                        reserve(pid)
         # 残りの単独行動を記録する
         for cid in sorted(actions):
             act = actions[cid]
-            if cid in done:
+            if event_counts.get(cid, 0) > 0:
                 continue
             me = self.characters[cid]
             place = self.locations[cid]

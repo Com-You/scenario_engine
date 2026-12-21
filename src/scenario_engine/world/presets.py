@@ -99,7 +99,7 @@ def part1_preset(seed: int = 42) -> WorldSettings:
     axes = [
         AxisDef(key="affinity", label="好感度", enabled=True, initial=50),
         AxisDef(key="trust", label="信頼", enabled=True, initial=45),
-        AxisDef(key="romance", label="恋愛好感", enabled=True, initial=30),
+        AxisDef(key="romance", label="恋愛好感", enabled=True, initial=30, gate="mutual_interest"),
     ]
     places = ["部室", "アリーナ控室", "ゲーセン", "屋上", "商店街"]
     return WorldSettings(

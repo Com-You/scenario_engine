@@ -457,7 +457,7 @@ _INVALID_OVERRIDES: list[dict[str, object]] = [
     {"id": "x" * 101},
     {"id": 5},
     {"participants": []},
-    {"participants": ["alice", "bob", "carol"]},
+    {"participants": ["alice", "bob", "carol", "dave", "erin"]},
     {"participants": ["alice", "alice"]},
     {"participants": ["alice", ""]},
     {"participants": "alice"},
@@ -518,6 +518,50 @@ def test_候補の型検証_境界と不正値(overrides: dict[str, object]) -> 
     assert len(_candidate(lines=_FIFTY_LINES).lines) == 50
     with pytest.raises(CandidateError):
         _candidate(**overrides)
+
+
+def test_participantsは3人から4人まで受理し5人は拒否する() -> None:
+    """participants の上限は4人。3人・4人は受理され、5人は CandidateError。"""
+    assert _candidate(participants=["alice", "bob", "carol"]).participants == [
+        "alice",
+        "bob",
+        "carol",
+    ]
+    assert _candidate(participants=["alice", "bob", "carol", "dave"]).participants == [
+        "alice",
+        "bob",
+        "carol",
+        "dave",
+    ]
+    with pytest.raises(CandidateError):
+        _candidate(participants=["alice", "bob", "carol", "dave", "erin"])
+
+
+def test_話者トークンはparticipants人数まで有効で範囲外は拒否する() -> None:
+    """話者 a..d はそれぞれ1..4人の参加者に対応し、範囲外トークンは CandidateError。"""
+    _candidate(participants=["alice"], lines=[{"speaker": "a", "text": "x"}])
+    _candidate(
+        participants=["alice", "bob"],
+        lines=[{"speaker": "b", "text": "x"}],
+    )
+    _candidate(
+        participants=["alice", "bob", "carol"],
+        lines=[{"speaker": "c", "text": "x"}],
+    )
+    four = _candidate(
+        participants=["alice", "bob", "carol", "dave"],
+        lines=[{"speaker": "d", "text": "x"}],
+    )
+    assert four.to_dict()["lines"] == [{"speaker": "d", "text": "x"}]
+
+    invalid_lines = [
+        (["alice"], "b"),
+        (["alice", "bob"], "c"),
+        (["alice", "bob", "carol"], "d"),
+    ]
+    for participants, speaker in invalid_lines:
+        with pytest.raises(CandidateError):
+            _candidate(participants=participants, lines=[{"speaker": speaker, "text": "x"}])
 
 
 def test_保留キュー_記録と解決() -> None:
@@ -911,6 +955,32 @@ def test_条件セットAPI_aとbの人数境界() -> None:
     assert evaluate_condition_set(rel_ab, ["alice", "bob"], ctx) is False
 
 
+def test_条件セットAPI_cとdの人数境界() -> None:
+    """participants 文脈の公開 API は c=3人以上・d=4人以上を要求し、範囲外は CandidateError。"""
+    from scenario_engine.pool.conditions import (
+        evaluate_condition_set,
+        validate_condition_set,
+    )
+
+    rel_cd = {"relationship": {"from": "c", "to": "d", "axis": "affinity", "min": 0}}
+    for too_few in ([], ["alice"], ["alice", "bob"], ["alice", "bob", "carol"]):
+        with pytest.raises(CandidateError):
+            validate_condition_set(rel_cd, too_few)
+    four = ["alice", "bob", "carol", "dave"]
+    validate_condition_set(rel_cd, four)
+    ctx = ConditionContext(feelings={("carol", "dave", "affinity"): 50})
+    with pytest.raises(CandidateError):
+        evaluate_condition_set(rel_cd, ["alice", "bob", "carol"], ctx)
+    assert evaluate_condition_set(rel_cd, four, ctx) is True
+    assert evaluate_condition_set(rel_cd, four, ConditionContext()) is False
+
+    rel_ac = {"relationship": {"from": "a", "to": "c", "axis": "affinity", "min": 0}}
+    with pytest.raises(CandidateError):
+        validate_condition_set(rel_ac, ["alice", "bob"])
+    validate_condition_set(rel_ac, ["alice", "bob", "carol"])
+    assert evaluate_condition_set(rel_ac, ["alice", "bob", "carol"], ctx) is False
+
+
 def test_条件セットAPI_既存ラッパと同値() -> None:
     """新 API と既存ラッパは同じ入力で同じ結果になる。"""
     from scenario_engine.pool.conditions import (
@@ -960,6 +1030,45 @@ def test_フィルタ_participantsが一致する候補だけ評価する() -> N
         "ba",
         "solo",
     ]
+
+
+def test_フィルタ_participants_mode_exact_subset_supersetと不正値() -> None:
+    """participants_mode は exact（既定）・subset・superset を切り替え、不正値は CandidateError。"""
+    pool = CandidatePool(
+        [
+            _candidate(id="solo", participants=["alice"]),
+            _candidate(id="ab", participants=["alice", "bob"]),
+            _candidate(id="ba", participants=["bob", "alice"]),
+            _candidate(id="ac", participants=["alice", "carol"]),
+            _candidate(id="abc", participants=["alice", "bob", "carol"]),
+            _candidate(id="abcd", participants=["alice", "bob", "carol", "dave"]),
+        ]
+    )
+    query = {"alice", "bob"}
+    exact = pool.filter_explained(ConditionContext(), participants=query)
+    assert [c.id for c in exact.selected] == ["ab", "ba"]
+    exact_explicit = pool.filter_explained(
+        ConditionContext(), participants=query, participants_mode="exact"
+    )
+    assert [c.id for c in exact_explicit.selected] == ["ab", "ba"]
+
+    subset = pool.filter_explained(
+        ConditionContext(), participants=query, participants_mode="subset"
+    )
+    assert [c.id for c in subset.selected] == ["ab", "ba", "solo"]
+
+    superset = pool.filter_explained(
+        ConditionContext(), participants=query, participants_mode="superset"
+    )
+    assert [c.id for c in superset.selected] == ["ab", "abc", "abcd", "ba"]
+
+    for mode in ["intersect", "Subset", "", 1]:
+        with pytest.raises(CandidateError):
+            pool.filter_explained(
+                ConditionContext(),
+                participants=query,
+                participants_mode=mode,  # type: ignore[arg-type]
+            )
 
 
 @pytest.mark.parametrize("participants", ["alice", ["alice"], {}, set(), frozenset(), {"alice", 1}])

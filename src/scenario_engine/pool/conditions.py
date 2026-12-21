@@ -1,6 +1,6 @@
 """条件 DSL の検証と評価。
 
-全条件は AND で、``a`` / ``b`` は候補の participants の先頭 / 2人目を指す。
+全条件は AND で、``a``〜``d`` は候補の participants の位置（0〜3番目）を指す。
 比較はすべて両端を含む。
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TypeGuard
 
-from scenario_engine.pool.candidate import Candidate, CandidateError
+from scenario_engine.pool.candidate import POSITION_TOKENS, Candidate, CandidateError
 from scenario_engine.pool.context import ConditionContext
 
 RELATIONSHIP_MIN = 0
@@ -61,19 +61,23 @@ def _validate_str_list(value: object, label: str) -> list[str]:
 
 
 def _validate_participant_token(token: object, participants: Sequence[str], label: str) -> str:
-    """``a`` / ``b`` / キャラID の参照トークンを検証する。
+    """``a``〜``d`` / キャラID の参照トークンを検証する。
 
     Raises:
         ConditionError: 文字列でない・空の場合。
-        CandidateError: ``a`` を参照しているのに participants が空、または
-            ``b`` を参照しているのに participants が2人未満の場合。
+        CandidateError: 位置トークンが participants の人数を超える位置を
+            参照している場合。
     """
     if not isinstance(token, str) or not token.strip():
         raise ConditionError(f"{label} は非空の文字列で指定してください")
-    if token == "a" and len(participants) < 1:
-        raise CandidateError(f"{label} が 'a' を参照していますが participants が空です")
-    if token == "b" and len(participants) < 2:
-        raise CandidateError(f"{label} が 'b' を参照していますが participants は2人必要です")
+    if token in POSITION_TOKENS:
+        position = POSITION_TOKENS.index(token)
+        if position >= len(participants):
+            if position == 0:
+                raise CandidateError(f"{label} が 'a' を参照していますが participants が空です")
+            raise CandidateError(
+                f"{label} が '{token}' を参照していますが participants は{position + 1}人必要です"
+            )
     return token
 
 
@@ -109,12 +113,12 @@ def validate_condition_set(conditions: Mapping, participants: Sequence[str]) -> 
 
     Args:
         conditions: 条件 DSL の辞書。空辞書は常に成立する条件として有効。
-        participants: 参照解決に使う参加者ID（先頭が ``a``、2人目が ``b``）。
+        participants: 参照解決に使う参加者ID（先頭から ``a``, ``b``, ``c``, ``d``）。
 
     Raises:
         ConditionError: 未知キー・値の型不正・空リスト・値域外の場合。
-        CandidateError: ``a`` を参照しているのに participants が空、または
-            ``b`` を参照しているのに participants が2人未満の場合。
+        CandidateError: 位置トークンが participants の人数を超える位置を
+            参照している場合。
     """
     if not isinstance(conditions, Mapping):
         raise ConditionError("conditions はオブジェクトで指定してください")
@@ -140,11 +144,16 @@ def validate_conditions(conditions: dict, participants: list[str]) -> None:
 
 
 def _resolve(token: str, participants: Sequence[str]) -> str:
-    """参照トークンを実キャラIDへ解決する（a/b は participants の位置）。"""
-    if token == "a":
-        return participants[0]
-    if token == "b":
-        return participants[1]
+    """参照トークンを実キャラIDへ解決する（a〜d は participants の位置）。
+
+    Raises:
+        CandidateError: 位置トークンが participants の人数を超える場合。
+    """
+    if token in POSITION_TOKENS:
+        position = POSITION_TOKENS.index(token)
+        if position >= len(participants):
+            raise CandidateError(f"'{token}' を参照していますが participants が足りません")
+        return participants[position]
     return token
 
 
@@ -170,7 +179,7 @@ def evaluate_condition_set(
 
     Args:
         conditions: 条件 DSL の辞書。
-        participants: 参照解決に使う参加者ID（先頭が ``a``、2人目が ``b``）。
+        participants: 参照解決に使う参加者ID（先頭から ``a``, ``b``, ``c``, ``d``）。
         ctx: 現在の状況。
 
     Returns:
@@ -180,8 +189,8 @@ def evaluate_condition_set(
 
     Raises:
         ConditionError: DSL が不正な場合。
-        CandidateError: 引数の型が不正、または ``a``/``b`` 参照に
-            participants が足りない場合。
+        CandidateError: 引数の型が不正、または位置トークンが participants の
+            人数を超える位置を参照している場合。
     """
     if not isinstance(ctx, ConditionContext):
         raise CandidateError("ctx は ConditionContext で指定してください")
