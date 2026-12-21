@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "npc-autonomy",
+  "level": "L4",
+  "observed_at": "2026-12-21T09:38:23+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 161,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/npc-autonomy.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "意図スコア・移動・遭遇・state/save/RULES の実装、traits と意図ラベル、UI 表示", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "独立テスト更新（engine 115・world 3・dom_wiring 17）・golden 再生成・22/22 到達", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "旧 v3 セーブ移行・dist 再ビルド・verify passed・architecture exit 0・実装ゲート承認（R2）", "verify": "OK", "cost_note": null }
+  ]
+}

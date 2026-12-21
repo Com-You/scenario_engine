@@ -152,6 +152,10 @@ created: 2026-12-19
 | 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify passed・arch exit 0 | 合成の決定性・タイマー後始末・責務分離を確認 |
 | 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | QAリード | 承認（R2） | 分離:可・サブエージェント審査 / node 127 pass | R1警告（ウォッチ静的監査）を dom_wiring 17件への拡張後に解消 |
 | 2026-12-21 | 実装ゲート: watch-mode＋ending-composition R1〜R2 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / dist外部通信/eval 0 | タイマー後始末・決定性・秘密なしを確認 |
+| 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | 依頼者 | 承認 | 分離:可・サブエージェント審査 / verify 932 passed・既定不変を確認 | [重大]/[警告]なし。複数箇所のパラメータ化と NPC 全員の能動的行動を確認 |
+| 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | アーキテクト | 承認（R2） | 分離:可・サブエージェント審査 / verify 932 passed・arch exit 0 | R1重大（旧 v3 セーブ失効）を移行実装後に解消確認。design 同期済み |
+| 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | QAリード | 承認 | 分離:可・サブエージェント審査 / node 135 pass・pytest 329 passed | [重大]/[警告]なし。境界・golden・22/22到達を確認 |
+| 2026-12-21 | 実装ゲート: parameterization＋npc-autonomy R1〜R2 | セキュリティ | 承認 | 分離:可・サブエージェント審査 / dist外部通信/eval 0・intents検証確認 | [重大]/[警告]なし。外部入力検証・textContent・秘密なしを確認 |
 | 2026-12-20 | 設計ゲート: part1-sample-game-rework R4 | ボード | 承認 | 分離:可・サブエージェント審査 / docs/spec/part1-sample-game.md・docs/design/part1-sample-game.md | 依頼者R2・セキュリティR2・アーキテクトR4・QAR4で全員承認（tick終端・試合式・決断観測値・強制終了・スキーマを順次確定） |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | 依頼者 | 承認（R2） | 分離:可・サブエージェント審査 / verify 910 passed | R1 [重大] は並行セッション分の独立コミット `cab6877` 採用で解消（ユーザー判断）。他 [重大]/[警告] なし |
 | 2026-12-20 | 実装ゲート: part1-sample-game-rework R1 | アーキテクト | 承認 | 分離:可・サブエージェント審査 / verify 910 passed・arch exit 0 | [重大]/[警告]なし。契約整合・層境界・export安全性・決定性を確認 |

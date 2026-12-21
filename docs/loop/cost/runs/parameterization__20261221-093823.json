@@ -1,0 +1,19 @@
+{
+  "schema": "loop-cost/v1",
+  "goal": "parameterization",
+  "level": "L4",
+  "observed_at": "2026-12-21T09:38:23+09:00",
+  "iterations_used": 3,
+  "wall_time_minutes": 147.4,
+  "hard_limit_hit": "none",
+  "budget_declared": "未確定（無料枠前提）",
+  "tokens": null,
+  "cost": null,
+  "source_loop_spec": "docs/loop/parameterization.md",
+  "written_by": "agent",
+  "iterations": [
+    { "n": 1, "at": null, "task": "4視点レビュー（pool/story・world・generation・game/export）の統合と Wave 計画", "verify": "OK", "cost_note": null },
+    { "n": 2, "at": null, "task": "Wave 1 実装（pool N 人・world rules/primary_axis/gate）", "verify": "OK", "cost_note": null },
+    { "n": 3, "at": null, "task": "テスト更新（pool/world 266 passed）・verify passed・architecture exit 0・実装ゲート承認", "verify": "OK", "cost_note": null }
+  ]
+}
