@@ -1,6 +1,6 @@
 ---
 goal: ending-composition
-status: approved
+status: done
 level: L4
 max_iterations: 6
 no_progress_limit: 3

@@ -1,6 +1,6 @@
 ---
 goal: llm-everywhere
-status: approved
+status: done
 level: L4
 max_iterations: 10
 no_progress_limit: 3

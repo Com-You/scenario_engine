@@ -1,6 +1,6 @@
 ---
 goal: part1-product-build
-status: approved
+status: done
 level: L4
 max_iterations: 14
 no_progress_limit: 3
