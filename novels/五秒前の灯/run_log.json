@@ -1,0 +1,2162 @@
+{
+ "seed": 1,
+ "ending": "END-champion-sena-warm",
+ "endingInfo": {
+  "rank": "日本一",
+  "title": "隣で支えた人",
+  "tagline": "「大丈夫、任せて」に、何度も救われた。",
+  "card": "epi_sena"
+ },
+ "epilogue": {
+  "title": "隣の席のタオル",
+  "text": "日本一の賞状が、まだ壁に馴染んでいない。それでも、ここに立ったことは確かだ。\n\nユキが置いていったタオルは、まだ部室の棚にある。\n\n試合のあと、ミナトは「よくやった」と短く言った。それ以上は、いらなかった。\n\n自分がいない場所でも、みんなは生きていた。それが少し寂しくて、少し嬉しい。"
+ },
+ "events": [
+  {
+   "tick": 0,
+   "type": "chapter",
+   "chapter": 1,
+   "title": "拾われた新人"
+  },
+  {
+   "tick": 1,
+   "type": "story",
+   "beatId": "p1_01_opening",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（予選前夜。部室のホワイトボードに、明日の組み合わせ表が貼り出されている。）"
+    },
+    {
+     "speaker": "sena",
+     "text": "「みんな、そろったね。お茶、淹れておいたよ。落ち着いてから話そう？」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「予選前夜ね。短く言うわよ。明日は勝ちに来なさい。準備はもう十分。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「上等だ。ハヤト、お前とは別ブロックだな。準決勝で待ってるからな！」"
+    },
+    {
+     "speaker": "player",
+     "text": "「ああ、約束だ。お互い、そこまで負けずに上がろう。」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……油断するな。組み合わせより、自分たちの動きだ。」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「レンの言う通り。今日は早めに帰って、体を休めること。終わり。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「はーい。明日の朝、また部室で集合だからね。忘れないでね？」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 45,
+     "after": 46
+    },
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 50,
+     "after": 52
+    },
+    {
+     "from": "player",
+     "to": "akagi",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 50,
+     "after": 51
+    }
+   ],
+   "flagsSet": [
+    "予選前夜",
+    "日常期間"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 1,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 14,
+     "knowMask": 14
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "アリーナ控室",
+     "witnessMask": 14,
+     "knowMask": 14
+    }
+   ]
+  },
+  {
+   "tick": 2,
+   "type": "fieldTalk",
+   "sceneId": "greeting_warm",
+   "pair": [
+    "player",
+    "sena"
+   ],
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "player",
+     "text": "蒼井ハヤト「あ、瀬名ユキ。今日は少し早いじゃないか」"
+    },
+    {
+     "speaker": "sena",
+     "text": "瀬名ユキ「蒼井ハヤトと話すと一日が始めやすいんだよ」"
+    },
+    {
+     "speaker": "player",
+     "text": "蒼井ハヤト「じゃあ今日もよろしくな、瀬名ユキ」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 52,
+     "after": 55
+    },
+    {
+     "from": "sena",
+     "to": "player",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 50,
+     "after": 53
+    },
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "trust",
+     "delta": 3,
+     "before": 45,
+     "after": 48
+    },
+    {
+     "from": "sena",
+     "to": "player",
+     "axis": "trust",
+     "delta": 1,
+     "before": 45,
+     "after": 46
+    },
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "romance",
+     "delta": 1,
+     "before": 30,
+     "after": 31
+    },
+    {
+     "from": "sena",
+     "to": "player",
+     "axis": "romance",
+     "delta": 0,
+     "before": 30,
+     "after": 30
+    }
+   ]
+  },
+  {
+   "tick": 2,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "minato"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "アリーナ控室",
+     "witnessMask": 14,
+     "knowMask": 14
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "部室",
+     "witnessMask": 31,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "部室",
+     "witnessMask": 31,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 3,
+   "type": "action",
+   "actionType": "practice",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "素振りをこなした。実力 +9、体力 -12。"
+    }
+   ],
+   "statChanges": {
+    "skill": 9,
+    "stamina": -12
+   }
+  },
+  {
+   "tick": 3,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "akagi": {
+     "kind": "practice",
+     "target": null
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "minato|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "部室",
+     "witnessMask": 31,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "kurogane_jr|minato",
+     "kind": "daily",
+     "summaryKey": "w_minato_mistake",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_ren_machine",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    }
+   ]
+  },
+  {
+   "tick": 4,
+   "type": "story",
+   "beatId": "p1_02_morning_prep",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（朝。用具を点検していたユキが、ハヤトの足音に顔を上げた。）"
+    },
+    {
+     "speaker": "sena",
+     "text": "「おはよう、ハヤト。少し早いね。昨日はちゃんと眠れた？」"
+    },
+    {
+     "speaker": "player",
+     "text": "「おかげさまでな。……けど、正直ちょっと緊張してる。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「大丈夫、任せて。緊張する人ほど、準備は丁寧にしてるものだよ。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「そう言ってもらえると助かる。よし、今日もやるぞ。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「うん。水分とタオルはここに置いておくね。いってらっしゃい。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 55,
+     "after": 57
+    },
+    {
+     "from": "sena",
+     "to": "player",
+     "axis": "trust",
+     "delta": 1,
+     "before": 46,
+     "after": 47
+    }
+   ],
+   "flagsSet": [
+    "朝練"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 4,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|minato",
+     "kind": "daily",
+     "summaryKey": "w_minato_mistake",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_ren_machine",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|player",
+     "kind": "arc",
+     "summaryKey": "強がりの理由",
+     "place": "商店街",
+     "witnessMask": 14,
+     "knowMask": 14
+    }
+   ]
+  },
+  {
+   "tick": 5,
+   "type": "story",
+   "beatId": "p1_03_minato_words",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（ミナトはホワイトボードの前に立ち、ハヤトを手招きした。）"
+    },
+    {
+     "speaker": "minato",
+     "text": "「ハヤト、昨日のデータを見たわ。判断はいい。でも、迷いが一瞬ある。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「……自覚あります。最後の一手で、いつも考えすぎてしまう。」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「迷ったら、一番シンプルな手を選びなさい。それが基礎よ。」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「短く言うわね。あなたは強い。あとは、それを信じるだけ。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「はい。……なんだか、少し肩の力が抜けました。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 2,
+     "before": 46,
+     "after": 48
+    },
+    {
+     "from": "minato",
+     "to": "player",
+     "axis": "trust",
+     "delta": 1,
+     "before": 45,
+     "after": 46
+    }
+   ],
+   "flagsSet": [
+    "監督の言葉"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 5,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cry",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "player|sena",
+     "kind": "arc",
+     "summaryKey": "いつもの笑顔",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 15
+    },
+    {
+     "pairKey": "kurogane_jr|player",
+     "kind": "arc",
+     "summaryKey": "無言の距離",
+     "place": "ゲーセン",
+     "witnessMask": 16,
+     "knowMask": 16
+    }
+   ]
+  },
+  {
+   "tick": 6,
+   "type": "story",
+   "beatId": "p1_15_daily_practice",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "sena",
+     "text": "「ハヤト、休憩しよ？ ストレッチと水分、忘れずにね。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「お、サンキュー。……よし、あと少しだけやってから休む。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「ほんとに少しだけだよ？ 無理したら、私が叱るからね。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 57,
+     "after": 58
+    }
+   ],
+   "flagsSet": [],
+   "flagsCleared": []
+  },
+  {
+   "tick": 6,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "player|sena",
+     "kind": "arc",
+     "summaryKey": "いつもの笑顔",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 15
+    },
+    {
+     "pairKey": "kurogane_jr|player",
+     "kind": "arc",
+     "summaryKey": "無言の距離",
+     "place": "ゲーセン",
+     "witnessMask": 16,
+     "knowMask": 28
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 29
+    }
+   ]
+  },
+  {
+   "tick": 6,
+   "type": "matchStart",
+   "kind": "region"
+  },
+  {
+   "tick": 7,
+   "type": "matchResult",
+   "kind": "region",
+   "power": 68,
+   "threshold": 40,
+   "rank": null,
+   "won": true,
+   "supports": [
+    "sena_heal"
+   ]
+  },
+  {
+   "tick": 7,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "practice",
+     "target": null
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|player",
+     "kind": "arc",
+     "summaryKey": "無言の距離",
+     "place": "ゲーセン",
+     "witnessMask": 16,
+     "knowMask": 28
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 29
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cry",
+     "place": "ゲーセン",
+     "witnessMask": 24,
+     "knowMask": 24
+    }
+   ]
+  },
+  {
+   "tick": 8,
+   "type": "story",
+   "beatId": "p1_04_rival_encounter",
+   "kind": "special",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（アリーナの廊下。歓声が、扉の向こうから漏れている。）"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「よう、ハヤト。ちょうどいいところで会ったな。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「赤城。……お前も明日、出るんだな。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「ああ。負けねえからな。準決勝で当たったら、容赦しねえぞ。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「望むところだ。俺も、もう逃げない。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「はっ。いい顔になったじゃねえか。……楽しみにしてるぜ。」"
+    },
+    {
+     "speaker": "narrator",
+     "text": "（赤城は肩を叩くと、そのまま練習場へ走っていった。）"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "akagi",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 51,
+     "after": 54
+    },
+    {
+     "from": "akagi",
+     "to": "player",
+     "axis": "trust",
+     "delta": 2,
+     "before": 45,
+     "after": 47
+    }
+   ],
+   "flagsSet": [
+    "ライバル遭遇"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 8,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|player",
+     "kind": "arc",
+     "summaryKey": "無言の距離",
+     "place": "ゲーセン",
+     "witnessMask": 16,
+     "knowMask": 28
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cry",
+     "place": "ゲーセン",
+     "witnessMask": 24,
+     "knowMask": 24
+    }
+   ]
+  },
+  {
+   "tick": 8,
+   "type": "chapter",
+   "chapter": 2,
+   "title": "壁と仲間"
+  },
+  {
+   "tick": 9,
+   "type": "story",
+   "beatId": "p1_05_ren_advice",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（ゲーセンの隅。レンは対戦台の前に座り、画面から目を離さない。）"
+    },
+    {
+     "speaker": "player",
+     "text": "「レン。少し、付き合ってくれないか。」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……それで？」"
+    },
+    {
+     "speaker": "player",
+     "text": "「明日の連携、どこから崩れそうか、お前の目で見てほしい。」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……分かった。まず、やってみろ。話はそれからだ。」"
+    },
+    {
+     "speaker": "narrator",
+     "text": "（レンは無言で、何度もハヤトの操作を見直した。）"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……悪くない。合図、もう少し早く。それだけ。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "trust",
+     "delta": 2,
+     "before": 45,
+     "after": 47
+    },
+    {
+     "from": "kurogane_jr",
+     "to": "player",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 50,
+     "after": 52
+    }
+   ],
+   "flagsSet": [
+    "レンの助言"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 9,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cry",
+     "place": "ゲーセン",
+     "witnessMask": 24,
+     "knowMask": 28
+    },
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 15
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_akagi_loss",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 10,
+   "type": "fieldTalk",
+   "sceneId": "after_loss",
+   "pair": [
+    "player",
+    "kurogane_jr"
+   ],
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "player",
+     "text": "蒼井ハヤト「負けたのは悔しいけど、黒羽レンのせいじゃないよ」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "黒羽レン「……ありがとう。次はもっとできるはずだ」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 50,
+     "after": 52
+    },
+    {
+     "from": "kurogane_jr",
+     "to": "player",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 52,
+     "after": 54
+    },
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "trust",
+     "delta": 2,
+     "before": 47,
+     "after": 49
+    },
+    {
+     "from": "kurogane_jr",
+     "to": "player",
+     "axis": "trust",
+     "delta": 1,
+     "before": 45,
+     "after": 46
+    }
+   ]
+  },
+  {
+   "tick": 10,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 15
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_akagi_loss",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 10,
+   "type": "decision",
+   "decisionId": "semi",
+   "optionId": "cheer"
+  },
+  {
+   "tick": 10,
+   "type": "matchStart",
+   "kind": "semi"
+  },
+  {
+   "tick": 11,
+   "type": "matchResult",
+   "kind": "semi",
+   "power": 70,
+   "threshold": 55,
+   "rank": "S",
+   "won": true,
+   "supports": [
+    "sena_heal"
+   ]
+  },
+  {
+   "tick": 11,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "practice",
+     "target": null
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 26
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 26
+    }
+   ]
+  },
+  {
+   "tick": 12,
+   "type": "story",
+   "beatId": "p1_06_semifinal",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（準決勝のアリーナ。照明が落ち、二機の機体だけが残った。）"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「ここまで来たな、ハヤト。約束通り、当たったぞ！」"
+    },
+    {
+     "speaker": "player",
+     "text": "「ああ。……行くぞ、赤城！」"
+    },
+    {
+     "speaker": "narrator",
+     "text": "（機体が交錯する。最後の一撃は、ハヤトの連携が先に届いた。）"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「……はっ。今のは、俺の負けだ。悔しいな、くそ。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「いい勝負だった。決勝、見ててくれよ。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「当然だ。……次は負けねえからな！」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "akagi",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 59,
+     "after": 61
+    },
+    {
+     "from": "akagi",
+     "to": "player",
+     "axis": "trust",
+     "delta": 2,
+     "before": 47,
+     "after": 49
+    }
+   ],
+   "flagsSet": [
+    "準決勝突破"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 12,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 26
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 30
+    }
+   ]
+  },
+  {
+   "tick": 13,
+   "type": "action",
+   "actionType": "practice",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "素振りをこなした。実力 +9、体力 -12。"
+    }
+   ],
+   "statChanges": {
+    "skill": 9,
+    "stamina": -12
+   }
+  },
+  {
+   "tick": 13,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 26
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "rivalry",
+     "summaryKey": "w_sena_arcade",
+     "place": "商店街",
+     "witnessMask": 28,
+     "knowMask": 30
+    }
+   ]
+  },
+  {
+   "tick": 14,
+   "type": "action",
+   "actionType": "practice",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "素振りをこなした。実力 +9、体力 -12。"
+    }
+   ],
+   "statChanges": {
+    "skill": 9,
+    "stamina": -12
+   }
+  },
+  {
+   "tick": 14,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "商店街",
+     "witnessMask": 26,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "rivalry",
+     "summaryKey": "w_sena_arcade",
+     "place": "商店街",
+     "witnessMask": 28,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 6,
+     "knowMask": 14
+    }
+   ]
+  },
+  {
+   "tick": 15,
+   "type": "fieldTalk",
+   "sceneId": "gx_team_whiteboard",
+   "pair": [
+    "player",
+    "kurogane_jr"
+   ],
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "player",
+     "text": "蒼井ハヤト「赤城リョウタ、少し作戦を整理したいんですけど、いいですか。黒羽レンも一緒に」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "赤城リョウタ「ええ。時間は10分。要点だけ書きなさい」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "黒羽レン「まず、序盤の入り。ここが曖昧だと、全部崩れると思う」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "赤城リョウタ「短く言うわね。その通り。では、順番を決めなさい」"
+    },
+    {
+     "speaker": "player",
+     "text": "蒼井ハヤト「はい。じゃあ、入りは黒羽レン、詰めは俺で」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "赤城リョウタ「決まったわ。実行するのはあなたたち。期待しているわよ」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 52,
+     "after": 54
+    },
+    {
+     "from": "kurogane_jr",
+     "to": "player",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 54,
+     "after": 57
+    },
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "trust",
+     "delta": 3,
+     "before": 49,
+     "after": 52
+    },
+    {
+     "from": "kurogane_jr",
+     "to": "player",
+     "axis": "trust",
+     "delta": 1,
+     "before": 46,
+     "after": 47
+    }
+   ]
+  },
+  {
+   "tick": 15,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 6,
+     "knowMask": 14
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_ren_replay",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 29
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "daily",
+     "summaryKey": "w_ren_rain",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 15,
+   "type": "decision",
+   "decisionId": "yuki",
+   "optionId": "honest"
+  },
+  {
+   "tick": 16,
+   "type": "story",
+   "beatId": "p1_07_yuki_care",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（準決勝のあと。ハヤトはベンチで肩を大きく上下させている。）"
+    },
+    {
+     "speaker": "sena",
+     "text": "「おつかれさま。手、出して。ストレッチ、手伝うね。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「助かる。……ユキは、いつもこうやって支えてくれるよな。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「えへへ。大丈夫、任せて。決勝まで、あと少しだけど……。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「無理はしないでね。勝ちたい気持ちは、ちゃんと分かってるから。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「ありがとう。……よし、もうひと踏ん張りだ。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 3,
+     "before": 62,
+     "after": 65
+    },
+    {
+     "from": "sena",
+     "to": "player",
+     "axis": "trust",
+     "delta": 2,
+     "before": 47,
+     "after": 49
+    }
+   ],
+   "flagsSet": [
+    "ユキの支え"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 16,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 6,
+     "knowMask": 14
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_ren_replay",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 29
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "daily",
+     "summaryKey": "w_ren_rain",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 16,
+   "type": "chapter",
+   "chapter": 3,
+   "title": "日本一"
+  },
+  {
+   "tick": 17,
+   "type": "story",
+   "beatId": "p1_08_final_prep",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（決勝前の夜。ホワイトボードの前で、部員たちは自然に輪になった。）"
+    },
+    {
+     "speaker": "minato",
+     "text": "「決勝前、最後の確認よ。明日はチームで勝つ。個人で勝ち急がない。」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……連携の合図、確認済みだ。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「準決勝で負けた俺が言うのもなんだが……お前たちなら行ける。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「みんな、ちゃんと休むこと。応援は、マネージャーに任せて。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「よし。明日は、日本一への一歩だ。行くぞ、みんな！」"
+    },
+    {
+     "speaker": "player",
+     "text": "（この五人なら、行ける。）",
+     "inner": true
+    },
+    {
+     "speaker": "minato",
+     "text": "「ええ。……短く言うわね。勝ちなさい。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 2,
+     "before": 48,
+     "after": 50
+    },
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "trust",
+     "delta": 1,
+     "before": 52,
+     "after": 53
+    },
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 65,
+     "after": 66
+    }
+   ],
+   "flagsSet": [
+    "決勝前"
+   ],
+   "flagsCleared": [
+    "日常期間"
+   ]
+  },
+  {
+   "tick": 17,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "daily",
+     "summaryKey": "w_ren_rain",
+     "place": "部室",
+     "witnessMask": 29,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "商店街",
+     "witnessMask": 14,
+     "knowMask": 14
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cleanup",
+     "place": "商店街",
+     "witnessMask": 14,
+     "knowMask": 30
+    }
+   ]
+  },
+  {
+   "tick": 18,
+   "type": "action",
+   "actionType": "practice",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "素振りをこなした。実力 +9、体力 -12。"
+    }
+   ],
+   "statChanges": {
+    "skill": 9,
+    "stamina": -12
+   }
+  },
+  {
+   "tick": 18,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_health",
+     "place": "商店街",
+     "witnessMask": 14,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "bond",
+     "summaryKey": "w_sena_cleanup",
+     "place": "商店街",
+     "witnessMask": 14,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_minato_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 6,
+     "knowMask": 6
+    }
+   ]
+  },
+  {
+   "tick": 18,
+   "type": "decision",
+   "decisionId": "final",
+   "optionId": "minato"
+  },
+  {
+   "tick": 19,
+   "type": "story",
+   "beatId": "p1_09_final_signal",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（決勝の朝。控室のモニターに、対戦カードが映し出された。）"
+    },
+    {
+     "speaker": "minato",
+     "text": "「決勝よ。ここまで来たら、楽しみなさい。出せる力は出し切る。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「はい。……行ってきます！」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「ええ。見ているわよ、ハヤト。」"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 1,
+     "before": 50,
+     "after": 51
+    }
+   ],
+   "flagsSet": [
+    "決勝戦開始"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 19,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_minato_sparring",
+     "place": "アリーナ控室",
+     "witnessMask": 6,
+     "knowMask": 22
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_ren_replay",
+     "place": "ゲーセン",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|minato",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "ゲーセン",
+     "witnessMask": 30,
+     "knowMask": 30
+    }
+   ]
+  },
+  {
+   "tick": 19,
+   "type": "matchStart",
+   "kind": "final"
+  },
+  {
+   "tick": 20,
+   "type": "matchResult",
+   "kind": "final",
+   "power": 93,
+   "threshold": 60,
+   "rank": "S",
+   "won": true,
+   "supports": [
+    "sena_heal",
+    "akagi_spirit"
+   ]
+  },
+  {
+   "tick": 20,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "seek",
+     "target": "sena"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_ren_replay",
+     "place": "ゲーセン",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|minato",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "ゲーセン",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_ren_sunset",
+     "place": "ゲーセン",
+     "witnessMask": 24,
+     "knowMask": 28
+    }
+   ]
+  },
+  {
+   "tick": 21,
+   "type": "story",
+   "beatId": "p1_10_victory",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（最後の一撃。会場の歓声が、一瞬遅れて届いた。）"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「やったな、ハヤト！ 俺が負けた相手が、ちゃんと優勝したぜ！」"
+    },
+    {
+     "speaker": "player",
+     "text": "「ああ……！ みんなのおかげだ。本当に、ありがとう。」"
+    },
+    {
+     "speaker": "minato",
+     "text": "「よくやったわ。……褒め言葉は少ないけれど、重いのは分かってるでしょ？」"
+    },
+    {
+     "speaker": "player",
+     "text": "「はい。めちゃくちゃ、嬉しいです。」"
+    },
+    {
+     "speaker": "player",
+     "text": "（日本一……。やっと、ここまで来た。）",
+     "inner": true
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "minato",
+     "axis": "trust",
+     "delta": 2,
+     "before": 51,
+     "after": 53
+    },
+    {
+     "from": "player",
+     "to": "akagi",
+     "axis": "affinity",
+     "delta": 2,
+     "before": 61,
+     "after": 63
+    },
+    {
+     "from": "minato",
+     "to": "player",
+     "axis": "trust",
+     "delta": 2,
+     "before": 46,
+     "after": 48
+    }
+   ],
+   "flagsSet": [
+    "勝利"
+   ],
+   "flagsCleared": [
+    "決勝戦開始"
+   ]
+  },
+  {
+   "tick": 21,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "sena"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "akagi"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "kurogane_jr|sena",
+     "kind": "bond",
+     "summaryKey": "w_ren_sunset",
+     "place": "ゲーセン",
+     "witnessMask": 24,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "akagi|sena",
+     "kind": "daily",
+     "summaryKey": "w_akagi_rain",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    }
+   ]
+  },
+  {
+   "tick": 22,
+   "type": "story",
+   "beatId": "p1_12_epilogue",
+   "kind": "fixed",
+   "place": "部室",
+   "lines": [
+    {
+     "speaker": "narrator",
+     "text": "（数日後。ホワイトボードには、新しい大会の予定が書き込まれていた。）"
+    },
+    {
+     "speaker": "minato",
+     "text": "「気を抜くのはまだ早いわ。次のステージの組み合わせが届いた。」"
+    },
+    {
+     "speaker": "sena",
+     "text": "「また忙しくなるね。でも、みんなとなら楽しいかも。」"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "「……次は、もっと上だ。」"
+    },
+    {
+     "speaker": "akagi",
+     "text": "「当然だろ。俺も、置いていかれてたまるか。」"
+    },
+    {
+     "speaker": "player",
+     "text": "「よし。第2部も、やるぞ！」"
+    },
+    {
+     "speaker": "narrator",
+     "text": "（新しい予選の用紙の端に、見慣れないチーム名が並んでいた。）"
+    }
+   ],
+   "effects": [
+    {
+     "from": "player",
+     "to": "sena",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 66,
+     "after": 67
+    },
+    {
+     "from": "player",
+     "to": "kurogane_jr",
+     "axis": "trust",
+     "delta": 1,
+     "before": 53,
+     "after": 54
+    },
+    {
+     "from": "akagi",
+     "to": "player",
+     "axis": "affinity",
+     "delta": 1,
+     "before": 50,
+     "after": 51
+    }
+   ],
+   "flagsSet": [
+    "2部フック"
+   ],
+   "flagsCleared": []
+  },
+  {
+   "tick": 22,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "practice",
+     "target": null
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "minato"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|sena",
+     "kind": "daily",
+     "summaryKey": "w_akagi_rain",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "minato|sena",
+     "kind": "daily",
+     "summaryKey": "w_minato_tactics",
+     "place": "部室",
+     "witnessMask": 15,
+     "knowMask": 31
+    },
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 7,
+     "knowMask": 23
+    }
+   ]
+  },
+  {
+   "tick": 23,
+   "type": "ending",
+   "key": "END-champion-sena-warm",
+   "title": "隣で支えた人",
+   "rank": "日本一"
+  },
+  {
+   "tick": 23,
+   "type": "world",
+   "intents": {
+    "minato": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "akagi": {
+     "kind": "rival",
+     "target": "kurogane_jr"
+    },
+    "sena": {
+     "kind": "support",
+     "target": "kurogane_jr"
+    },
+    "kurogane_jr": {
+     "kind": "practice",
+     "target": null
+    }
+   },
+   "logTail": [
+    {
+     "pairKey": "akagi|minato",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "部室",
+     "witnessMask": 7,
+     "knowMask": 23
+    },
+    {
+     "pairKey": "akagi|kurogane_jr",
+     "kind": "rivalry",
+     "summaryKey": "w_akagi_stubborn",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    },
+    {
+     "pairKey": "kurogane_jr|minato",
+     "kind": "bond",
+     "summaryKey": "w_ren_lockup",
+     "place": "屋上",
+     "witnessMask": 30,
+     "knowMask": 30
+    }
+   ]
+  }
+ ]
+}
