@@ -7,13 +7,17 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import hashlib
+import http.server
 import json
 import os
+import socket
 import subprocess
 import sys
+import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import FrozenInstanceError
 from itertools import combinations
 from pathlib import Path
@@ -37,6 +41,7 @@ from scenario_engine.generation import (
     GeneratorTimeoutError,
     GenLine,
     LogWriter,
+    OpenAICompatibleGenerator,
     OpenCodeCLIGenerator,
     OpenCodeCLISemanticChecker,
     PackEffectTable,
@@ -3936,3 +3941,161 @@ def test_AST検査の検知力() -> None:
     assert _forbidden_import_target(None, 1, "models") is False
     names = [node.module for node in ast.walk(forbidden) if isinstance(node, ast.ImportFrom)]
     assert names == ["scenario_engine.world"]
+
+
+@contextlib.contextmanager
+def _fake_generation_http_server(
+    responder: Callable[[dict[str, Any]], tuple[int, bytes]],
+) -> Iterator[tuple[str, list[dict[str, Any]]]]:
+    requests: list[dict[str, Any]] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            try:
+                body: Any = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                body = raw.decode("utf-8", "replace")
+            request: dict[str, Any] = {
+                "method": self.command,
+                "path": self.path,
+                "authorization": self.headers.get("Authorization"),
+                "content_type": self.headers.get("Content-Type"),
+                "body": body,
+            }
+            requests.append(request)
+            status, payload = responder(request)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except OSError:
+                return
+
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = int(server.server_address[1])
+        yield f"http://127.0.0.1:{port}/v1", requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+
+
+def _generator_chat_response(content: str) -> tuple[int, bytes]:
+    payload = {"choices": [{"message": {"content": content}}]}
+    return 200, json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+
+def _unused_generation_llm_base_url() -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = int(sock.getsockname()[1])
+    return f"http://127.0.0.1:{port}/v1"
+
+
+def test_OpenAICompatibleGeneratorは正常応答で文字列を返し認証ヘッダを守る() -> None:
+    """正常な choices[0].message.content を返し、リクエスト形式と認証を守る。"""
+    request = cast(GenerationRequest, object())
+    response: dict[str, Any] = {}
+
+    def responder(req: dict[str, Any]) -> tuple[int, bytes]:
+        return int(response["status"]), bytes(response["payload"])
+
+    response["status"] = 200
+    response["payload"] = _generator_chat_response("生成テキスト")[1]
+    with _fake_generation_http_server(responder) as (base_url, requests):
+        generator = OpenAICompatibleGenerator(
+            base_url,
+            "test-model",
+            5.0,
+            api_key="sk-secret-generator",
+        )
+        result = generator.generate(request, "プロンプト本文", attempt=1)
+        assert result == "生成テキスト"
+
+        sent = requests[-1]
+        assert sent["method"] == "POST"
+        assert sent["path"] == "/v1/chat/completions"
+        assert sent["authorization"] == "Bearer sk-secret-generator"
+        assert "application/json" in str(sent["content_type"]).lower()
+        body = sent["body"]
+        assert body["model"] == "test-model"
+        assert body["messages"][-1]["role"] == "user"
+        assert body["messages"][-1]["content"] == "プロンプト本文"
+
+        no_key = OpenAICompatibleGenerator(base_url, "test-model", 5.0)
+        assert no_key.generate(request, "プロンプト本文", attempt=1) == "生成テキスト"
+        assert requests[-1]["authorization"] is None
+
+
+def test_OpenAICompatibleGeneratorはHTTP500と不正JSONと巨大応答をGeneratorErrorにする() -> None:
+    """HTTP500・不正 JSON・256KiB 超は GeneratorError で、例外に API キーを出さない。"""
+    request = cast(GenerationRequest, object())
+    secret_key = "sk-secret-generator-error"
+    response: dict[str, Any] = {}
+
+    def responder(req: dict[str, Any]) -> tuple[int, bytes]:
+        return int(response["status"]), bytes(response["payload"])
+
+    oversize_payload = b'{"choices":[]}' + b" " * (256 * 1024)
+    assert len(oversize_payload) > 256 * 1024
+    cases: list[tuple[str, int, bytes]] = [
+        ("http_500", 500, b'{"error":"boom"}'),
+        ("invalid_json", 200, b"not-json{"),
+        ("oversize", 200, oversize_payload),
+    ]
+    with _fake_generation_http_server(responder) as (base_url, _requests):
+        generator = OpenAICompatibleGenerator(
+            base_url,
+            "test-model",
+            5.0,
+            api_key=secret_key,
+        )
+        for label, status, payload in cases:
+            response["status"] = status
+            response["payload"] = payload
+            with pytest.raises(GeneratorError) as exc_info:
+                generator.generate(request, "プロンプト本文", attempt=1)
+            assert not isinstance(exc_info.value, GeneratorTimeoutError), label
+            assert secret_key not in str(exc_info.value), label
+
+    refused = OpenAICompatibleGenerator(
+        _unused_generation_llm_base_url(),
+        "test-model",
+        1.0,
+        api_key=secret_key,
+    )
+    with pytest.raises(GeneratorError) as refused_exc:
+        refused.generate(request, "プロンプト本文", attempt=1)
+    assert secret_key not in str(refused_exc.value)
+
+
+def test_OpenAICompatibleGeneratorはタイムアウトでGeneratorTimeoutErrorを送出する() -> None:
+    """時間内に応答が無い場合 GeneratorTimeoutError とし、例外に API キーを出さない。"""
+    request = cast(GenerationRequest, object())
+    secret_key = "sk-secret-generator-timeout"
+
+    def slow_responder(req: dict[str, Any]) -> tuple[int, bytes]:
+        time.sleep(0.6)
+        return _generator_chat_response("遅延テキスト")
+
+    with _fake_generation_http_server(slow_responder) as (base_url, _requests):
+        generator = OpenAICompatibleGenerator(
+            base_url,
+            "test-model",
+            0.2,
+            api_key=secret_key,
+        )
+        with pytest.raises(GeneratorTimeoutError) as exc_info:
+            generator.generate(request, "プロンプト本文", attempt=1)
+        assert secret_key not in str(exc_info.value)

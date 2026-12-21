@@ -115,6 +115,7 @@ const RULES_KEYS = [
   "INTENT_PENALTY",
   "INTENT_REPEAT_PENALTY",
   "INTENT_JITTER",
+  "INTENT_CONTEXT_RECENT",
   "ENDING_REGISTRY_MIN",
   "SAVE_SLOTS",
   "READ_LINES_MAX",
@@ -168,6 +169,7 @@ const EXPECTED_RULES = {
   INTENT_PENALTY: 20,
   INTENT_REPEAT_PENALTY: 8,
   INTENT_JITTER: 7,
+  INTENT_CONTEXT_RECENT: 5,
   ENDING_REGISTRY_MIN: 18,
   SAVE_SLOTS: 3,
   READ_LINES_MAX: 5000,
@@ -580,6 +582,7 @@ test("createNewGame は v3 の26キー初期状態を返す", () => {
     mood: 0,
     pairCooldown: {},
     intents: INITIAL_INTENTS,
+    intentsFixedTick: null,
   });
   assert.deepEqual(state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
   assert.deepEqual(state.routeFlags, {
@@ -623,7 +626,7 @@ test("ctx の必須フィールド欠落は例外になる", () => {
   assert.throws(() => engine.resolveEnding({ data: freshData() }, state));
 });
 
-test("engine.RULES は凍結され設計の46キーと厳密一致する", () => {
+test("engine.RULES は凍結され設計の固定キーと厳密一致する", () => {
   assert.equal(typeof engine.RULES, "object");
   assert.notEqual(engine.RULES, null);
   assert.equal(Object.isFrozen(engine.RULES), true);
@@ -3273,6 +3276,181 @@ test("遭遇イベントは affinity 非対称 25 以上で conflict を優先�
   assert.ok(calm.kinds.some((kind) => ["bond", "daily"].includes(kind)), "seek の通常優先に戻る");
 });
 
+test("buildIntentContexts は NPC4人分だけを自分視点の関係と witness 直近最大5件で返す", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  state.feelings["minato|akagi|affinity"] = 77;
+  state.feelings["minato|akagi|trust"] = 66;
+  state.feelings["minato|akagi|romance"] = 55;
+  state.feelings["akagi|minato|affinity"] = 11;
+  state.feelings["akagi|minato|trust"] = 22;
+  state.feelings["akagi|minato|romance"] = 33;
+
+  const bitOf = (id) => 1 << DATA_CHAR_IDS.indexOf(id);
+  const minatoBit = bitOf("minato");
+  const witnessEvents = freshCast().minato.worldEvents.slice(0, 6);
+  assert.equal(witnessEvents.length, 6);
+  const knowOnlyEvent = freshCast().sena.worldEvents.find(
+    (event) => !witnessEvents.some((witness) => witness.summaryKey === event.summaryKey),
+  );
+  assert.ok(knowOnlyEvent);
+  state.world.log = [
+    ...witnessEvents.map((event, index) => ({
+      id: index + 1,
+      tick: index,
+      pairKey: "akagi|minato",
+      place: "部室",
+      kind: "daily",
+      summaryKey: event.summaryKey,
+      witnessMask: minatoBit,
+      knowMask: minatoBit,
+    })),
+    {
+      id: 7,
+      tick: 6,
+      pairKey: "akagi|minato",
+      place: "部室",
+      kind: "daily",
+      summaryKey: knowOnlyEvent.summaryKey,
+      witnessMask: 0,
+      knowMask: minatoBit,
+    },
+  ];
+
+  const contexts = engine.buildIntentContexts(ctx, state);
+  assert.deepEqual(Object.keys(contexts).sort(), [...NPC_IDS].sort());
+  assert.equal("player" in contexts, false);
+  for (const id of NPC_IDS) {
+    const context = contexts[id];
+    assert.equal(context.self.id, id);
+    for (const field of ["name", "personality", "speech", "goal", "worry", "secret"]) {
+      assert.equal(typeof context.self[field], "string");
+      assert.ok(context.self[field].length > 0, `${id}.self.${field}`);
+    }
+    assert.deepEqual(context.traits, freshCast()[id].traits);
+    assert.equal(context.place, state.locations[id]);
+    assert.ok(Array.isArray(context.others));
+    assert.deepEqual(
+      context.others.map((other) => other.id).sort(),
+      NPC_IDS.filter((otherId) => otherId !== id).sort(),
+    );
+    assert.ok(context.others.every((other) => other.id !== id && other.id !== "player"));
+    for (const other of context.others) {
+      assert.equal(other.place, state.locations[other.id]);
+      assert.equal(other.affinity, state.feelings[`${id}|${other.id}|affinity`]);
+      assert.equal(other.trust, state.feelings[`${id}|${other.id}|trust`]);
+      assert.equal(other.romance, state.feelings[`${id}|${other.id}|romance`]);
+    }
+    assert.ok(Array.isArray(context.recent));
+    assert.ok(context.recent.length <= engine.RULES.INTENT_CONTEXT_RECENT);
+  }
+  const minatoOthers = contexts.minato.others;
+  const akagiForMinato = minatoOthers.find((other) => other.id === "akagi");
+  assert.deepEqual(
+    {
+      affinity: akagiForMinato.affinity,
+      trust: akagiForMinato.trust,
+      romance: akagiForMinato.romance,
+    },
+    { affinity: 77, trust: 66, romance: 55 },
+  );
+  const minatoForAkagi = contexts.akagi.others.find((other) => other.id === "minato");
+  assert.deepEqual(
+    {
+      affinity: minatoForAkagi.affinity,
+      trust: minatoForAkagi.trust,
+      romance: minatoForAkagi.romance,
+    },
+    { affinity: 11, trust: 22, romance: 33 },
+  );
+
+  const witnessSummaries = new Set(witnessEvents.map((event) => event.summary));
+  assert.equal(contexts.minato.recent.length, 5);
+  assert.ok(contexts.minato.recent.every((summary) => witnessSummaries.has(summary)));
+  assert.ok(contexts.minato.recent.includes(witnessEvents[5].summary));
+  assert.equal(contexts.minato.recent.includes(knowOnlyEvent.summary), false);
+  assert.deepEqual(contexts.sena.recent, []);
+});
+
+test("setExternalIntents は正常設定で intentsFixedTick を立て 不正は state を変えず拒否する", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  const stateSnapshot = JSON.stringify(state);
+  const validIntents = {
+    minato: { kind: "seek", target: "sena" },
+    akagi: { kind: "rest", target: null },
+    sena: { kind: "support", target: "akagi" },
+    kurogane_jr: { kind: "practice", target: null },
+  };
+  const set = engine.setExternalIntents(state, validIntents);
+  assert.equal(set.ok, true);
+  assert.equal(JSON.stringify(state), stateSnapshot, "入力 state は非破壊");
+  assert.notEqual(set.state, state);
+  assert.deepEqual(set.state.world.intents, validIntents);
+  assert.equal(set.state.world.intentsFixedTick, state.tick);
+  assert.deepEqual(state.world.intents, INITIAL_INTENTS);
+  assert.equal(state.world.intentsFixedTick, null);
+
+  const invalidCases = [
+    ["NPC 欠落", (intents) => delete intents.minato],
+    ["未知 kind", (intents) => (intents.minato = { kind: "bogus", target: null })],
+    ["未知 target", (intents) => (intents.minato = { kind: "seek", target: "ghost" })],
+    ["自分 target", (intents) => (intents.minato = { kind: "seek", target: "minato" })],
+    ["player target", (intents) => (intents.minato = { kind: "seek", target: "player" })],
+    ["practice に target", (intents) => (intents.minato = { kind: "practice", target: "sena" })],
+    ["rest に target", (intents) => (intents.minato = { kind: "rest", target: "sena" })],
+    ["player 意図の混入", (intents) => (intents.player = { kind: "rest", target: null })],
+    ["未知 NPC の混入", (intents) => (intents.ghost = { kind: "rest", target: null })],
+    ["余分なキー", (intents) => (intents.minato = { kind: "rest", target: null, extra: true })],
+    ["target 欠落", (intents) => (intents.minato = { kind: "rest" })],
+  ];
+  for (const [label, mutate] of invalidCases) {
+    const invalidIntents = clone(validIntents);
+    mutate(invalidIntents);
+    const input = clone(state);
+    const inputSnapshot = JSON.stringify(input);
+    const result = engine.setExternalIntents(input, invalidIntents);
+    assert.equal(result.ok, false, label);
+    assert.equal(typeof result.error, "string", label);
+    assert.equal(JSON.stringify(input), inputSnapshot, `${label}: 入力 state は非破壊`);
+    assert.deepEqual(result.state, input, `${label}: state 不変`);
+  }
+});
+
+test("intentsFixedTick の tick では advanceWorld が外部意図で移動し処理後 null に戻る", () => {
+  const ctx = freshCtx();
+  const state = newGame(ctx, 1);
+  const fixedIntents = {
+    minato: { kind: "rest", target: null },
+    akagi: { kind: "practice", target: null },
+    sena: { kind: "seek", target: "minato" },
+    kurogane_jr: { kind: "avoid", target: "akagi" },
+  };
+  const set = engine.setExternalIntents(state, fixedIntents);
+  const fixedState = set.state;
+  assert.equal(fixedState.world.intentsFixedTick, state.tick);
+  const fixedSnapshot = JSON.stringify(fixedState);
+  const next = engine.advanceWorld(ctx, fixedState);
+  assert.equal(JSON.stringify(fixedState), fixedSnapshot, "advanceWorld は入力 state を破壊しない");
+  assert.deepEqual(next.world.intents, fixedIntents);
+  assert.equal(next.world.intentsFixedTick, null);
+  assert.equal(next.world.lastTick, state.tick);
+  const schedule = locationsAt(1, 0);
+  assert.equal(next.locations.minato, schedule.minato);
+  assert.equal(next.locations.akagi, schedule.akagi);
+  assert.equal(next.locations.sena, next.locations.minato);
+  assert.equal(next.locations.kurogane_jr, next.locations.akagi);
+  assert.equal(next.locations.player, state.locations.player);
+  assert.deepEqual(engine.advanceWorld(ctx, fixedState), next);
+  const repeated = engine.advanceWorld(ctx, next);
+  assert.deepEqual(repeated, next, "同一 tick 再実行で不変");
+  const followingTick = clone(next);
+  followingTick.tick = 1;
+  const following = engine.advanceWorld(ctx, followingTick);
+  assert.equal(following.world.intentsFixedTick, null);
+  assert.notDeepEqual(following.world.intents, fixedIntents);
+});
+
 // --- meta / settings / gallery ---
 
 test("parseMeta は厳密8キーと構造・型・上限を検証し不正を空メタに落とす", () => {
@@ -3809,6 +3987,43 @@ test("deserializeState は world.intents の4人分 kind/target を検証し正�
   }
 });
 
+test("deserializeState は intentsFixedTick の null と 0〜24 整数を検証し往復する", () => {
+  const data = freshData();
+  const base = newGame(buildCtx({ data }));
+  assert.equal(base.world.intentsFixedTick, null);
+  const loadedBase = engine.deserializeState(data, base);
+  assert.equal(loadedBase.ok, true);
+  assert.equal(loadedBase.state.world.intentsFixedTick, null);
+
+  for (const valid of [0, 24]) {
+    const state = stateWithMutation(base, (draft) => {
+      draft.world.intentsFixedTick = valid;
+    });
+    const loaded = engine.deserializeState(data, state);
+    assert.equal(loaded.ok, true, `valid ${valid}`);
+    assert.equal(loaded.state.world.intentsFixedTick, valid);
+    const roundTripped = engine.deserializeState(data, engine.serializeState(loaded.state));
+    assert.equal(roundTripped.ok, true);
+    assert.deepEqual(roundTripped.state, loaded.state);
+  }
+
+  const fixed = engine.setExternalIntents(base, {
+    ...INITIAL_INTENTS,
+    minato: { kind: "seek", target: "sena" },
+  }).state;
+  const loadedFixed = engine.deserializeState(data, engine.serializeState(fixed));
+  assert.equal(loadedFixed.ok, true);
+  assert.equal(loadedFixed.state.world.intentsFixedTick, base.tick);
+  assert.deepEqual(loadedFixed.state.world.intents, fixed.world.intents);
+
+  for (const bad of [25, -1, 1.5, "1", true]) {
+    const state = stateWithMutation(base, (draft) => {
+      draft.world.intentsFixedTick = bad;
+    });
+    assertDeserializeRejected(data, state);
+  }
+});
+
 test("旧 v3 セーブは world.intents 欠落を rest で補完し 不正な intents は修復しない", () => {
   const ctx = freshCtx();
   const data = ctx.data;
@@ -3816,6 +4031,7 @@ test("旧 v3 セーブは world.intents 欠落を rest で補完し 不正な in
   const legacyState = clone(advanced);
   legacyState.world.mood = 2;
   delete legacyState.world.intents;
+  delete legacyState.world.intentsFixedTick;
   assert.deepEqual(Object.keys(legacyState.world).sort(), ["lastTick", "log", "mood", "pairCooldown"]);
 
   const legacySnapshot = JSON.stringify(legacyState);
@@ -3823,6 +4039,7 @@ test("旧 v3 セーブは world.intents 欠落を rest で補完し 不正な in
   assert.equal(loaded.ok, true);
   assert.equal(JSON.stringify(legacyState), legacySnapshot, "入力 state は非破壊");
   assert.deepEqual(loaded.state.world.intents, INITIAL_INTENTS);
+  assert.equal(loaded.state.world.intentsFixedTick, null);
   for (const id of NPC_IDS) {
     assert.deepEqual(loaded.state.world.intents[id], { kind: "rest", target: null });
   }
@@ -3955,6 +4172,7 @@ test("旧 v2 セーブは検証に通れば v3 へ移行し破損は非破壊で
     mood: 0,
     pairCooldown: {},
     intents: INITIAL_INTENTS,
+    intentsFixedTick: null,
   });
   assert.deepEqual(migrated.state.arcs, { minato: 0, sena: 0, akagi: 0, kurogane_jr: 0 });
   assert.deepEqual(migrated.state.routeFlags, {
@@ -4724,6 +4942,7 @@ test("NG+ は ctx.meta の7項目を外部に保持したまま数値・関係�
     mood: 0,
     pairCooldown: {},
     intents: INITIAL_INTENTS,
+    intentsFixedTick: null,
   });
   assert.equal(JSON.stringify(ctx.meta), metaSnapshot, "ctx.meta は保持され破壊されない");
   assert.equal(ctx.meta.clears, 2);

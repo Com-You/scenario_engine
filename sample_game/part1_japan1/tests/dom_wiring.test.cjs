@@ -88,6 +88,14 @@ function stripHtmlComments(html) {
   return html.replace(/<!--[\s\S]*?-->/g, "");
 }
 
+function isLoopbackHttpUrl(url) {
+  return (
+    url === "http://127.0.0.1" ||
+    url.startsWith("http://127.0.0.1:") ||
+    url.startsWith("http://127.0.0.1/")
+  );
+}
+
 function assertNoExternalUrl(name, source, strip = (value) => value) {
   const withoutAllowedNamespace = strip(source).replaceAll(
     "http://www.w3.org/2000/svg",
@@ -96,7 +104,8 @@ function assertNoExternalUrl(name, source, strip = (value) => value) {
   const urls = [...withoutAllowedNamespace.matchAll(/https?:\/\/[^\s"'`<>)]+/gi)].map(
     (match) => match[0],
   );
-  assert.deepEqual(urls, [], `${name} に許可外の外部URLが無い`);
+  const disallowed = urls.filter((url) => !isLoopbackHttpUrl(url));
+  assert.deepEqual(disallowed, [], `${name} に loopback 以外の外部URLが無い`);
 }
 
 test("main.js が参照する静的 DOM ID はすべて index.html に存在し bare-id を50件以上収集する", () => {
@@ -137,7 +146,7 @@ test("7資産すべてに </script> と </style の文字列が無い", () => {
   }
 });
 
-test("index.html と7資産に許可外の外部URL参照が無い（SVG名前空間は許可）", () => {
+test("index.html と7資産に loopback 以外の外部URL参照が無い（SVG名前空間は許可）", () => {
   assertNoExternalUrl("index.html", indexHtml, stripHtmlComments);
   for (const [name, assetPath] of Object.entries(ASSET_PATHS)) {
     const source = fs.readFileSync(assetPath, "utf8");
@@ -253,6 +262,20 @@ test("新画面の機械可読 ID が index.html に存在し参照できる", (
   }
 });
 
+test("LLM 設定の機械可読 ID が index.html に存在し main.js が参照する", () => {
+  const indexIds = collectIndexIds(indexHtml);
+  const referencedIds = collectReferencedIds(mainSource);
+  for (const id of ["setting-llm-intents", "setting-llm-endpoint", "setting-llm-model"]) {
+    assert.ok(indexIds.has(id), `index.html に #${id} が存在する`);
+    const bareDollar = new RegExp(`\\$\\s*\\(\\s*["']${id}["']\\s*\\)`).test(mainSource);
+    const quoted = new RegExp(`["'\`]${id}["'\`]`).test(mainSource);
+    assert.ok(
+      referencedIds.has(id) || bareDollar || quoted,
+      `main.js が #${id} を参照する`,
+    );
+  }
+});
+
 test("ギャラリー一覧の data-ending-id とセーブスロットの data-slot 属性が実装される", () => {
   const indexIds = collectIndexIds(indexHtml);
   assert.ok(indexIds.has("gallery-list"));
@@ -270,7 +293,7 @@ test("ギャラリー一覧の data-ending-id とセーブスロットの data-s
   assert.equal(slotAttr, true, "data-slot 属性が実装される");
 });
 
-test("index.html は CSP meta を持ち main.js に eval/new Function/fetch/XMLHttpRequest/WebSocket が無い", () => {
+test("index.html は CSP meta を持ち main.js に eval/new Function が無く fetch が存在し XMLHttpRequest/WebSocket/EventSource が無い", () => {
   const cspTag = indexHtml.match(/<meta[^>]*Content-Security-Policy[^>]*>/i);
   assert.ok(cspTag, "CSP meta が存在する");
   for (const directive of ["default-src 'none'", "form-action 'none'", "base-uri 'none'"]) {
@@ -279,9 +302,36 @@ test("index.html は CSP meta を持ち main.js に eval/new Function/fetch/XMLH
   const code = stripJsComments(mainSource);
   assert.equal(/\beval\s*\(/.test(code), false, "eval( が無い");
   assert.equal(/\bnew\s+Function\s*\(/.test(code), false, "new Function( が無い");
-  assert.equal(/\bfetch\s*\(/.test(code), false, "fetch( が無い");
+  assert.equal(/\bfetch\s*\(/.test(code), true, "fetch( が LLM 連携のため存在する");
   assert.equal(/\bXMLHttpRequest\b/.test(code), false, "XMLHttpRequest が無い");
   assert.equal(/\bWebSocket\b/.test(code), false, "WebSocket が無い");
+  assert.equal(/\bEventSource\b/.test(code), false, "EventSource が無い");
+});
+
+test("index.html の CSP connect-src は loopback のみを許可し wildcard や外部ホストを許可しない", () => {
+  const cspTag = indexHtml.match(/<meta[^>]*Content-Security-Policy[^>]*>/i);
+  assert.ok(cspTag, "CSP meta が存在する");
+  const contentMatch = cspTag[0].match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+  assert.ok(contentMatch, "CSP meta に content 属性がある");
+  const connectSrcMatch = contentMatch[2].match(/(?:^|;)\s*connect-src\s+([^;]*)/i);
+  assert.ok(connectSrcMatch, "CSP に connect-src ディレクティブがある");
+  const connectSrc = connectSrcMatch[1].trim();
+  assert.notEqual(connectSrc, "", "connect-src が空でない");
+  const tokens = connectSrc.split(/\s+/);
+  assert.ok(tokens.includes("http://127.0.0.1:*"), "connect-src に http://127.0.0.1:* がある");
+  assert.ok(tokens.includes("ws://127.0.0.1:*"), "connect-src に ws://127.0.0.1:* がある");
+  assert.equal(/\*/.test(connectSrc.replaceAll("http://127.0.0.1:*", "").replaceAll("ws://127.0.0.1:*", "")), false, "connect-src に単独 * や他の wildcard が無い");
+  for (const token of tokens) {
+    assert.notEqual(token, "*", "connect-src に単独 * を許可しない");
+    const loopbackOnly =
+      token === "http://127.0.0.1:*" ||
+      token === "ws://127.0.0.1:*" ||
+      /^http:\/\/127\.0\.0\.1:\d+$/.test(token) ||
+      /^ws:\/\/127\.0\.0\.1:\d+$/.test(token);
+    assert.equal(loopbackOnly, true, `connect-src は loopback のみ許可: ${token}`);
+  }
+  assert.equal(/\bconnect-src\s+\*/i.test(contentMatch[2]), false, "connect-src * が無い");
+  assert.equal(/\bconnect-src\s+https:/i.test(contentMatch[2]), false, "connect-src https: が無い");
 });
 
 test("styles.css の .btn は min-height 44px 以上を持つ", () => {

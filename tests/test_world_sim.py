@@ -1,11 +1,19 @@
 """世界シミュレーションの検証テスト（軸検証・分離・決定性・保存）。"""
 
+import contextlib
 import dataclasses
 import hashlib
+import http.server
 import json
 import os
+import random
+import socket
+import threading
+import time
 import warnings
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -1647,3 +1655,251 @@ def test_状態辞書のpoolとpendingはfrom_stateで往復する(tmp_path: Pat
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     assert payload["state"]["pool"] == state["pool"]
     assert payload["state"]["pending"] == state["pending"]
+
+
+@contextlib.contextmanager
+def _fake_llm_http_server(
+    responder: Callable[[dict[str, Any]], tuple[int, bytes]],
+) -> Iterator[tuple[str, list[dict[str, Any]]]]:
+    requests: list[dict[str, Any]] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            try:
+                body: Any = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                body = raw.decode("utf-8", "replace")
+            request: dict[str, Any] = {
+                "method": self.command,
+                "path": self.path,
+                "authorization": self.headers.get("Authorization"),
+                "content_type": self.headers.get("Content-Type"),
+                "body": body,
+            }
+            requests.append(request)
+            status, payload = responder(request)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except OSError:
+                return
+
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = int(server.server_address[1])
+        yield f"http://127.0.0.1:{port}/v1", requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+
+
+def _chat_response(content: str) -> tuple[int, bytes]:
+    payload = {"choices": [{"message": {"content": content}}]}
+    return 200, json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+
+def _unused_local_llm_base_url() -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = int(sock.getsockname()[1])
+    return f"http://127.0.0.1:{port}/v1"
+
+
+def test_OpenAICompatibleActorは正常応答で行動を返しllm_okを増やす() -> None:
+    """正常な OpenAI 互換応答の行動を返し、リクエスト形式と認証ヘッダを守る。"""
+    from scenario_engine.world import actors as actors_mod
+
+    ctx = WorldSimulator(part1_preset(seed=1)).build_context("player")
+    action = {"kind": "rest", "place": ctx["place"], "target": None}
+    response: dict[str, Any] = {}
+
+    def responder(request: dict[str, Any]) -> tuple[int, bytes]:
+        return int(response["status"]), bytes(response["payload"])
+
+    response["status"] = 200
+    response["payload"] = _chat_response(json.dumps(action, ensure_ascii=False))[1]
+    with _fake_llm_http_server(responder) as (base_url, requests):
+        actor = actors_mod.OpenAICompatibleActor(
+            actors_mod.TemplateActor(random.Random(7)),
+            base_url,
+            "test-model",
+            timeout_sec=5,
+            api_key="sk-secret-actor",
+        )
+        result = actor.choose_action(ctx)
+        assert result == action
+        assert actor.stats["llm_ok"] == 1
+        assert actor.stats["fallback"] == 0
+
+        request = requests[-1]
+        assert request["method"] == "POST"
+        assert request["path"] == "/v1/chat/completions"
+        assert request["authorization"] == "Bearer sk-secret-actor"
+        assert "application/json" in str(request["content_type"]).lower()
+        body = request["body"]
+        assert body["model"] == "test-model"
+        assert body["temperature"] == 0.7
+        assert body["max_tokens"] == 400
+        messages = body["messages"]
+        assert messages[0]["role"] == "system"
+        assert "JSONのみ" in messages[0]["content"]
+        assert "説明文は付けないでください" in messages[0]["content"]
+        assert messages[1]["role"] == "user"
+        assert json.loads(messages[1]["content"]) == ctx
+
+        no_key = actors_mod.OpenAICompatibleActor(
+            actors_mod.TemplateActor(random.Random(8)),
+            base_url,
+            "test-model",
+            timeout_sec=5,
+        )
+        assert no_key.choose_action(ctx) == action
+        assert requests[-1]["authorization"] is None
+
+
+def test_OpenAICompatibleActorは不正応答やHTTPエラーでTemplateActorへフォールバックする() -> None:
+    """不正 JSON・不正行動・HTTP500・256KiB 超は fallback を増やしてテンプレートへ戻る。"""
+    from scenario_engine.world import actors as actors_mod
+
+    ctx = WorldSimulator(part1_preset(seed=1)).build_context("player")
+    expected = actors_mod.TemplateActor(random.Random(7)).choose_action(ctx)
+    response: dict[str, Any] = {}
+
+    def responder(request: dict[str, Any]) -> tuple[int, bytes]:
+        return int(response["status"]), bytes(response["payload"])
+
+    oversize_payload = b'{"choices":[]}' + b" " * (256 * 1024)
+    assert len(oversize_payload) > 256 * 1024
+    cases: list[tuple[str, int, bytes]] = [
+        ("invalid_json", 200, _chat_response("not-json{")[1]),
+        (
+            "nonexistent_place",
+            200,
+            _chat_response(
+                json.dumps(
+                    {"kind": "talk", "place": "月面", "target": "minato"}, ensure_ascii=False
+                )
+            )[1],
+        ),
+        (
+            "self_talk",
+            200,
+            _chat_response(
+                json.dumps(
+                    {"kind": "talk", "place": ctx["place"], "target": ctx["self"]["id"]},
+                    ensure_ascii=False,
+                )
+            )[1],
+        ),
+        ("http_500", 500, b'{"error":"boom"}'),
+        ("oversize", 200, oversize_payload),
+    ]
+    with _fake_llm_http_server(responder) as (base_url, requests):
+        for label, status, payload in cases:
+            response["status"] = status
+            response["payload"] = payload
+            actor = actors_mod.OpenAICompatibleActor(
+                actors_mod.TemplateActor(random.Random(7)),
+                base_url,
+                "test-model",
+                timeout_sec=5,
+            )
+            result = actor.choose_action(ctx)
+            assert result == expected, label
+            assert actor.stats["llm_ok"] == 0, label
+            assert actor.stats["fallback"] == 1, label
+        assert requests
+
+    refused_actor = actors_mod.OpenAICompatibleActor(
+        actors_mod.TemplateActor(random.Random(7)),
+        _unused_local_llm_base_url(),
+        "test-model",
+        timeout_sec=1,
+    )
+    assert refused_actor.choose_action(ctx) == expected
+    assert refused_actor.stats["llm_ok"] == 0
+    assert refused_actor.stats["fallback"] == 1
+
+
+def test_OpenAICompatibleActorはタイムアウトでもフォールバックする() -> None:
+    """応答遅延はタイムアウトとして扱い fallback を増やす。"""
+    from scenario_engine.world import actors as actors_mod
+
+    ctx = WorldSimulator(part1_preset(seed=1)).build_context("player")
+    expected = actors_mod.TemplateActor(random.Random(7)).choose_action(ctx)
+    action = json.dumps(
+        {"kind": "rest", "place": ctx["place"], "target": None},
+        ensure_ascii=False,
+    )
+
+    def slow_responder(request: dict[str, Any]) -> tuple[int, bytes]:
+        time.sleep(1.3)
+        return _chat_response(action)
+
+    with _fake_llm_http_server(slow_responder) as (base_url, _requests):
+        actor = actors_mod.OpenAICompatibleActor(
+            actors_mod.TemplateActor(random.Random(7)),
+            base_url,
+            "test-model",
+            timeout_sec=1,
+        )
+        result = actor.choose_action(ctx)
+        assert result == expected
+        assert actor.stats["llm_ok"] == 0
+        assert actor.stats["fallback"] == 1
+
+
+def test_resolve_llm_configは既定と環境変数上書きと不正値フォールバックを守る(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """既定値・環境変数による上書き・不正値の既定フォールバックを検証する。"""
+    from scenario_engine.world import actors as actors_mod
+
+    keys = (
+        "SCENARIO_LLM_BASE_URL",
+        "SCENARIO_LLM_MODEL",
+        "SCENARIO_LLM_TIMEOUT",
+        "SCENARIO_LLM_API_KEY",
+    )
+    for key in keys:
+        monkeypatch.delenv(key, raising=False)
+    assert actors_mod.resolve_llm_config() == {
+        "base_url": "http://127.0.0.1:1234/v1",
+        "model": "",
+        "timeout_sec": 60,
+        "api_key": "",
+    }
+
+    monkeypatch.setenv("SCENARIO_LLM_BASE_URL", "http://127.0.0.1:4321/v1")
+    monkeypatch.setenv("SCENARIO_LLM_MODEL", "local-model")
+    monkeypatch.setenv("SCENARIO_LLM_TIMEOUT", "120")
+    monkeypatch.setenv("SCENARIO_LLM_API_KEY", "secret-config-key")
+    assert actors_mod.resolve_llm_config() == {
+        "base_url": "http://127.0.0.1:4321/v1",
+        "model": "local-model",
+        "timeout_sec": 120,
+        "api_key": "secret-config-key",
+    }
+
+    for bad_timeout in ("0", "601", "-1", "abc", "1.5", ""):
+        monkeypatch.setenv("SCENARIO_LLM_TIMEOUT", bad_timeout)
+        assert actors_mod.resolve_llm_config()["timeout_sec"] == 60
+    for good_timeout, expected_timeout in (("1", 1), ("600", 600)):
+        monkeypatch.setenv("SCENARIO_LLM_TIMEOUT", good_timeout)
+        assert actors_mod.resolve_llm_config()["timeout_sec"] == expected_timeout
+
+    monkeypatch.setenv("SCENARIO_LLM_BASE_URL", "not-a-url")
+    config = actors_mod.resolve_llm_config()
+    assert config["base_url"] == "http://127.0.0.1:1234/v1"
