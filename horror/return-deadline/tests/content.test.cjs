@@ -7,7 +7,17 @@ const path = require("node:path");
 
 const registryExport = require("../src/games/registry.js");
 const GAME_LIST = globalThis.RETURN_DEADLINE_GAME_LIST || registryExport;
-const GAME_IDS = ["return-deadline", "closing-time", "spin-cycle", "caretaker"];
+const GAME_IDS = [
+  "return-deadline",
+  "closing-time",
+  "spin-cycle",
+  "caretaker",
+  "night-shift-tower",
+  "last-bath",
+  "rail-crossing",
+  "photo-studio",
+  "midnight-gym",
+];
 const LANGUAGES = ["ja", "en"];
 const GAMES_DIR = path.join(__dirname, "..", "src", "games");
 
@@ -21,6 +31,7 @@ for (const gameId of GAME_IDS) {
 }
 const PACKS = globalThis.RETURN_DEADLINE_GAME_PACKS;
 const EXPECTED_PACK_KEYS = ["actions", "endingRules", "endings", "hints", "meta", "puzzles", "scenes", "vignettes"];
+const OPTIONAL_PACK_KEYS = ["initialFlags", "startScene"];
 const SOURCE_FILES = ["registry.js", ...PACK_FILES];
 
 const BASE_FLAGS = [
@@ -113,16 +124,16 @@ function conditionRefs(condition, refs) {
   for (const sub of condition.all || []) conditionRefs(sub, refs);
 }
 
-test("registry は4作品を order 順に持ち title と tagline が ja/en を持つ", () => {
+test("registry は9作品を order 順に持ち title と tagline が ja/en を持つ", () => {
   assert.ok(Array.isArray(GAME_LIST));
-  assert.equal(GAME_LIST.length, 4);
+  assert.equal(GAME_LIST.length, 9);
   assert.deepEqual(
     GAME_LIST.map((item) => item.id),
     GAME_IDS,
   );
   assert.deepEqual(
     GAME_LIST.map((item) => item.order),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
   for (const item of GAME_LIST) {
     for (const field of ["title", "tagline"]) {
@@ -137,7 +148,7 @@ test("registry は4作品を order 順に持ち title と tagline が ja/en を�
   }
 });
 
-test("RETURN_DEADLINE_GAME_PACKS は4作品×2言語のパックを持ち 必須キー集合が一致する", () => {
+test("RETURN_DEADLINE_GAME_PACKS は9作品×2言語のパックを持ち 必須キー集合が一致する", () => {
   assert.ok(PACKS && typeof PACKS === "object");
   assert.deepEqual(Object.keys(PACKS).sort(), [...GAME_IDS].sort());
   for (const gameId of GAME_IDS) {
@@ -146,7 +157,23 @@ test("RETURN_DEADLINE_GAME_PACKS は4作品×2言語のパックを持ち 必須
     for (const language of LANGUAGES) {
       const pack = PACKS[gameId][language];
       assert.ok(pack && typeof pack === "object", `${gameId}.${language}`);
-      assert.deepEqual(Object.keys(pack).sort(), [...EXPECTED_PACK_KEYS].sort());
+      for (const key of EXPECTED_PACK_KEYS) {
+        assert.ok(Object.prototype.hasOwnProperty.call(pack, key), `${gameId}.${language}.${key}`);
+      }
+      const unknownKeys = Object.keys(pack).filter(
+        (key) => !EXPECTED_PACK_KEYS.includes(key) && !OPTIONAL_PACK_KEYS.includes(key),
+      );
+      assert.deepEqual(unknownKeys, [], `${gameId}.${language}: 未知のパックキー`);
+      if (pack.startScene !== undefined) {
+        assert.ok(typeof pack.startScene === "string" && pack.startScene.length > 0);
+      }
+      if (pack.initialFlags !== undefined) {
+        assert.ok(
+          pack.initialFlags &&
+            typeof pack.initialFlags === "object" &&
+            !Array.isArray(pack.initialFlags),
+        );
+      }
       assert.ok(pack.meta && typeof pack.meta === "object", `${gameId}.${language}.meta`);
     }
   }
@@ -189,7 +216,7 @@ test("各作品の ja/en は全配列の長さが一致する", () => {
   }
 });
 
-test("4作品×2言語の全テキストが非空である（元から空の台帳フィールドを除く）", () => {
+test("9作品×2言語の全テキストが非空である（元から空の台帳フィールドを除く）", () => {
   const allowedEmpty = /\.puzzles\.p2\.ledgerCards\[\d+\]\.(note|phone)$/;
   const empties = [];
   for (const { gameId, language, pack } of packEntries()) {
@@ -459,8 +486,14 @@ test("各作品の ja/en は実際に異なる文章を持つ", () => {
   }
 });
 
-test("新3作品の規模は契約の範囲内で 返却期限の規模は維持される", () => {
+test("新5作品の規模は契約の範囲内で 既存作品の規模は維持される", () => {
+  const newRange = { scenes: [4, 6], actions: [10, 20], puzzles: [1, 2], endings: [3, 4], vignettes: [2, 2] };
   const ranges = {
+    "night-shift-tower": newRange,
+    "last-bath": newRange,
+    "rail-crossing": newRange,
+    "photo-studio": newRange,
+    "midnight-gym": newRange,
     "closing-time": { scenes: [6, 8], actions: [20, 40], puzzles: [2, 3], endings: [5, 6], vignettes: [3, 4] },
     "spin-cycle": { scenes: [6, 8], actions: [20, 40], puzzles: [2, 3], endings: [5, 6], vignettes: [3, 4] },
     caretaker: { scenes: [6, 8], actions: [20, 40], puzzles: [2, 3], endings: [5, 6], vignettes: [3, 4] },
@@ -479,4 +512,23 @@ test("新3作品の規模は契約の範囲内で 返却期限の規模は維持
     }
   }
   assert.equal(Object.keys(PACKS["return-deadline"].ja.scenes).length, 10);
+});
+
+test("新5作品のピッチが5件存在し 作品名 ja/en を含む", () => {
+  const pitchDir = path.join(GAMES_DIR, "pitches");
+  const newIds = ["night-shift-tower", "last-bath", "rail-crossing", "photo-studio", "midnight-gym"];
+  const files = fs
+    .readdirSync(pitchDir)
+    .filter((name) => name.endsWith(".md"))
+    .sort();
+  assert.deepEqual(files, newIds.map((id) => `${id}.md`).sort());
+  for (const gameId of newIds) {
+    const text = fs.readFileSync(path.join(pitchDir, `${gameId}.md`), "utf8");
+    assert.ok(text.trim().length > 0, `${gameId}.md が空`);
+    for (const language of LANGUAGES) {
+      const title = PACKS[gameId][language].meta.title;
+      assert.ok(title && title.trim().length > 0, `${gameId}.${language}.meta.title`);
+      assert.ok(text.includes(title), `${gameId}.md に ${language} の作品名「${title}」`);
+    }
+  }
 });

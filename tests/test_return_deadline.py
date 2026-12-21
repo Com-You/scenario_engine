@@ -55,8 +55,8 @@ def _run_node_test(test_name: str) -> tuple[str, int]:
     ("test_name", "min_pass"),
     [
         ("engine.test.cjs", 36),
-        ("content.test.cjs", 18),
-        ("dom_wiring.test.cjs", 11),
+        ("content.test.cjs", 22),
+        ("dom_wiring.test.cjs", 12),
     ],
 )
 def test_node_independent_tests(test_name: str, min_pass: int) -> None:

@@ -23,6 +23,16 @@ const EXPECTED_LOCAL_REFS = [
   "src/games/spin-cycle.en.js",
   "src/games/caretaker.ja.js",
   "src/games/caretaker.en.js",
+  "src/games/night-shift-tower.ja.js",
+  "src/games/night-shift-tower.en.js",
+  "src/games/last-bath.ja.js",
+  "src/games/last-bath.en.js",
+  "src/games/rail-crossing.ja.js",
+  "src/games/rail-crossing.en.js",
+  "src/games/photo-studio.ja.js",
+  "src/games/photo-studio.en.js",
+  "src/games/midnight-gym.ja.js",
+  "src/games/midnight-gym.en.js",
   "src/engine.js",
   "src/ui.js",
 ];
@@ -97,9 +107,9 @@ test("index.html と ui.js の ID が突合され bare $(\"id\") を含み参照
   assert.deepEqual(missing, [], `index.html に無い ID 参照: ${missing.join(", ")}`);
 });
 
-test("index.html のローカル参照は styles・registry・8パック・engine・ui の12件である", () => {
+test("index.html のローカル参照は styles・registry・18パック・engine・ui の22件である", () => {
   const refs = collectLocalRefs(indexHtml);
-  assert.equal(refs.length, 12);
+  assert.equal(refs.length, 22);
   assert.deepEqual(refs, EXPECTED_LOCAL_REFS);
   for (const ref of refs) {
     assert.equal(fs.existsSync(path.join(GAME_ROOT, ref)), true, `${ref} が存在する`);
