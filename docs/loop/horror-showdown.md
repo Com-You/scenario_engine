@@ -30,6 +30,8 @@ handoff_from: 2026-12-21 ユーザー指示「追加で5本のホラーを異な
 - `horror/return-deadline/src/games/registry.js`、`ui.js`（必要なら）、テスト。
 - `docs/tasks/horror-showdown/`、本ループ記録。
 
+> **ゲート方針**: 本ループはユーザーが審査員5名による採点を明示的に指定したため、そのプレゼン対決をレビュー手段とし、ペルソナボードは省略する（ユーザー指示を優先。記録は iterations と Retro）。
+
 ## 完了条件
 
 - [ ] 5作品の執筆（日英、同一構造、ピッチ付き）
