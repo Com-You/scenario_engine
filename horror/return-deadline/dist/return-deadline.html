@@ -14081,7 +14081,7 @@ button:focus:not(:focus-visible) {
         label: "巡回記録にサインする",
         scene: "guardroom",
         consume: false,
-        effects: { setFlags: { f_signed: true }, time: 1724 },
+        effects: { setFlags: { f_signed: true }, setTime: 1724 },
         text: [
           "巡回記録。日付の欄は、もう何十年も、同じ日が書いてある。四月四日。",
           "「異常なし」の欄だけが、毎日、新しい。",
@@ -14281,7 +14281,7 @@ button:focus:not(:focus-visible) {
         oneTime: true,
         consume: false,
         requires: { flags: ["f_hatch"] },
-        effects: { setFlags: { f_tank: true }, time: 1724 },
+        effects: { setFlags: { f_tank: true }, setTime: 1724 },
         text: [
           "ハッチの縁に手をかける。水は、鏡のように止まっている。",
           "足を入れる。温かい。冷たくない。",
@@ -14377,7 +14377,7 @@ button:focus:not(:focus-visible) {
         oneTime: true,
         consume: false,
         requires: { items: ["名札の束"], flags: ["f_minutes"], notFlags: ["f_tag"] },
-        effects: { setFlags: { f_returned: true }, removeItems: ["名札の束"], time: 1724 },
+        effects: { setFlags: { f_returned: true }, removeItems: ["名札の束"], setTime: 1724 },
         text: [
           "仕切り棚の前に立つ。箱には、一〇一から四〇五まで、番号。",
           "束から、一枚ずつ名札を取る。",
@@ -14433,14 +14433,14 @@ button:focus:not(:focus-visible) {
         id: "p2",
         kind: "ledger",
         title: "名札の照合",
-        hint: "名簿の抜粋: 101 小野寺トキ / 203 早瀬源三 / 302 三村キヨ / 401 大場テル / 403 長谷川實 / 404 空室。名札の中で、名簿にない部屋を選ぶ。",
+        hint: "詰所の名簿（抜粋）: 101 小野寺トキ / 203 早瀬源三 / 302 三村キヨ / 401 大場テル / 403 長谷川實 / 404 空室 / 405 空室。",
         ledgerCards: [
-          { member: "101", name: "小野寺 トキ", phone: "入居 昭和40年" },
-          { member: "203", name: "早瀬 源三", phone: "入居 昭和44年" },
-          { member: "302", name: "三村 キヨ", phone: "入居 平成2年" },
-          { member: "401", name: "大場 テル", phone: "入居 平成12年" },
-          { member: "403", name: "長谷川 實", phone: "入居 平成30年" },
-          { member: "404", name: "小暮 透", phone: "入居 今年" },
+          { member: "101", name: "小野寺 トキ", phone: "内線 101" },
+          { member: "203", name: "早瀬 源三", phone: "内線 203" },
+          { member: "302", name: "三村 キヨ", phone: "内線 302" },
+          { member: "401", name: "大場 テル", phone: "内線 401" },
+          { member: "403", name: "長谷川 實", phone: "内線 403" },
+          { member: "404", name: "小暮 透", phone: "内線 404" },
           { member: "405", name: "―", phone: "―" }
         ],
         answer: "404",
@@ -14506,10 +14506,9 @@ button:focus:not(:focus-visible) {
         kind: "normal",
         hint: "名札の束から、自分の一枚だけ抜いて、夜を終える。",
         text: [
-          "自分の名札を胸に、詰所へ戻る。",
-          "記録にサインする。ペンが、少し抵抗して、それから素直に書いた。",
-          "電話は鳴らなかった。時計は、四時四十四分を指しているのに、ベルの音はない。",
-          "外に出る。霧は薄い。門の灯りが、遠くで点いている。",
+          "自分の名札を胸に、棟を出る。",
+          "門の灯りが、点いている。さっきまで切れていたのに。",
+          "霧は薄い。遠くで、バスのエンジンが始動する音。",
           "郵便受けの前に、小野寺さん。傘を膝に。",
           "小野寺: 持って帰るのね。",
           "小野寺: 私のぶんは、もういいの。五十年も、待ったから。",
@@ -14518,7 +14517,8 @@ button:focus:not(:focus-visible) {
           "家に着いて、名札を机に置く。名前が、ちゃんとある。「小暮 透」",
           "夜中に目が覚めた。机の名札が、増えている。二枚。三枚。",
           "全部、私の名前だ。部屋の数だけ。",
-          "明日も、派遣の電話が来る。朝霧団地、四号棟。欠員一名。"
+          "明日も、派遣の電話が来る。朝霧団地、四号棟。欠員一名。",
+          "名前は、返してもらった。減りはしなかった。"
         ]
       },
       D: {
@@ -14592,9 +14592,9 @@ button:focus:not(:focus-visible) {
         "昭和四十四年四月四日。月と日だけで 0404。昭和は入れない。"
       ],
       p2: [
-        "四〇四の名札は、廊下の郵便受けで拾う。裏返してある。",
-        "詰所の名簿と照合する。名簿の四〇四は空室。",
-        "名簿にない部屋は、四〇四。札の名前は、あなたの名前。"
+        "照合に使うのは、廊下の郵便受けで拾った名札一枚と、詰所の壁の名簿。",
+        "名簿と一枚ずつ比べる。五枚は、部屋番号も名前も一致する。",
+        "名簿で空室なのに、名札のある部屋が一枚だけある。四〇四。札の名前は、あなたの名前。"
       ],
       endC: [
         "名札の束から、自分の一枚を抜くと、全部は返せなくなる。",
@@ -15035,7 +15035,7 @@ button:focus:not(:focus-visible) {
         label: "Sign the patrol log",
         scene: "guardroom",
         consume: false,
-        effects: { setFlags: { f_signed: true }, time: 1724 },
+        effects: { setFlags: { f_signed: true }, setTime: 1724 },
         text: [
           "The patrol log. The date column has held the same date for decades. April 4.",
           "Only the \"No abnormalities\" column is new each day.",
@@ -15235,7 +15235,7 @@ button:focus:not(:focus-visible) {
         oneTime: true,
         consume: false,
         requires: { flags: ["f_hatch"] },
-        effects: { setFlags: { f_tank: true }, time: 1724 },
+        effects: { setFlags: { f_tank: true }, setTime: 1724 },
         text: [
           "I grip the rim of the hatch. The water is still as a mirror.",
           "I put a foot in. Warm. Not cold.",
@@ -15331,7 +15331,7 @@ button:focus:not(:focus-visible) {
         oneTime: true,
         consume: false,
         requires: { items: ["Bundle of Name Tags"], flags: ["f_minutes"], notFlags: ["f_tag"] },
-        effects: { setFlags: { f_returned: true }, removeItems: ["Bundle of Name Tags"], time: 1724 },
+        effects: { setFlags: { f_returned: true }, removeItems: ["Bundle of Name Tags"], setTime: 1724 },
         text: [
           "I stand before the partition shelf. The boxes are numbered 101 through 405.",
           "One tag at a time from the bundle.",
@@ -15387,14 +15387,14 @@ button:focus:not(:focus-visible) {
         id: "p2",
         kind: "ledger",
         title: "Checking the Nameplates",
-        hint: "Roster excerpt: 101 Toki Onodera / 203 Genzo Hayase / 302 Kiyo Mimura / 401 Teru Oba / 403 Minoru Hasegawa / 404 vacant. Among the plates, choose the unit that is not on the roster.",
+        hint: "Guardroom roster (excerpt): 101 Toki Onodera / 203 Genzo Hayase / 302 Kiyo Mimura / 401 Teru Oba / 403 Minoru Hasegawa / 404 vacant / 405 vacant.",
         ledgerCards: [
-          { member: "101", name: "Toki Onodera", phone: "Resident since Showa 40" },
-          { member: "203", name: "Genzo Hayase", phone: "Resident since Showa 44" },
-          { member: "302", name: "Kiyo Mimura", phone: "Resident since Heisei 2" },
-          { member: "401", name: "Teru Oba", phone: "Resident since Heisei 12" },
-          { member: "403", name: "Minoru Hasegawa", phone: "Resident since Heisei 30" },
-          { member: "404", name: "Toru Kogure", phone: "Resident since this year" },
+          { member: "101", name: "Toki Onodera", phone: "Ext. 101" },
+          { member: "203", name: "Genzo Hayase", phone: "Ext. 203" },
+          { member: "302", name: "Kiyo Mimura", phone: "Ext. 302" },
+          { member: "401", name: "Teru Oba", phone: "Ext. 401" },
+          { member: "403", name: "Minoru Hasegawa", phone: "Ext. 403" },
+          { member: "404", name: "Toru Kogure", phone: "Ext. 404" },
           { member: "405", name: "―", phone: "―" }
         ],
         answer: "404",
@@ -15460,10 +15460,9 @@ button:focus:not(:focus-visible) {
         kind: "normal",
         hint: "Pull only your own tag from the bundle, then end the night.",
         text: [
-          "I go back to the guardroom with my tag against my chest.",
-          "I sign the log. The pen resists, then writes obediently.",
-          "The phone does not ring. The clock says 4:44, but there is no bell.",
-          "Outside, the fog is thin. The gate light burns in the distance.",
+          "I leave the building with my name tag against my chest.",
+          "The gate light is on. It was out a moment ago.",
+          "The fog is thin. Far off, a bus engine starts.",
           "Miss Onodera is in front of the mailboxes. Her umbrella on her knees.",
           "Toki: You're taking it home.",
           "Toki: Mine is fine now. I waited fifty years.",
@@ -15472,7 +15471,8 @@ button:focus:not(:focus-visible) {
           "At home, I set the tag on my desk. There is my name. \"Toru Kogure.\"",
           "I wake in the middle of the night. There are more tags on the desk. Two. Three.",
           "All of them are my name. One for every room in the building.",
-          "Tomorrow, the dispatch call will come again. Asagiri Housing, Building Four. One vacancy."
+          "Tomorrow, the dispatch call will come again. Asagiri Housing, Building Four. One vacancy.",
+          "They gave my name back. It did not get any smaller."
         ]
       },
       D: {
@@ -15546,9 +15546,9 @@ button:focus:not(:focus-visible) {
         "April 4, Showa 44. Month and day only: 0404. Leave out the era."
       ],
       p2: [
-        "The 404 plate is in the mailbox in the corridor. Face down.",
-        "Check it against the guardroom roster. 404 is vacant on the roster.",
-        "The unit that is not on the roster is 404. The name on the plate is yours."
+        "What you need is the one plate from the corridor mailboxes and the roster on the guardroom wall.",
+        "Compare them one by one. Five plates match the roster in both unit and name.",
+        "One plate sits on a unit the roster calls vacant. 404. The name on it is yours."
       ],
       endC: [
         "If you pull your own tag from the bundle, you can no longer return all of them.",
@@ -17217,7 +17217,7 @@ button:focus:not(:focus-visible) {
           "ホームの端で名前を呼ばれても、振り向かない。声は、自分の声かもしれない。",
           "時刻表の修正液が乾いていたら、その夜はもう終わっている。",
           "線路の向こうから戻ってきた者は、歩き方が違う。違っても、指摘しない。",
-          "手動警報機の暗証は、名簿の欠番。番号を探すのは、退勤の欄から。"
+          "手動警報機の暗証は、夜明けの時刻。日誌の最後の行から探す。"
         ]
       },
       characters: {
@@ -17374,7 +17374,7 @@ button:focus:not(:focus-visible) {
               "名簿をめくった机。カードが一枚、机の上に伏せてある。",
               "湯呑みの温かいほうから、湯気。飲んだのは、誰だ。",
               "時計の秒針が、午前一時四十七分のところで、進んだり戻ったりしている。",
-              "制御盤のテンキーが、ひとつだけ点いている。1。",
+              "制御盤のテンキーが、4 だけ点いている。",
               "奥の椅子が、少し引かれている。"
             ]
           },
@@ -17382,7 +17382,7 @@ button:focus:not(:focus-visible) {
             flags: ["f_pin"],
             desc: [
               "開いた制御盤。手動開放のレバーが、赤い持ち手をこちらへ向けている。",
-              "テンキーの表示が、0147 のまま止まっている。",
+              "テンキーの表示が、0444 のまま止まっている。",
               "机の名簿が、いつのまにか閉じられている。",
               "湯呑みが、三つに増えた。",
               "時計の秒針が、初めて進んだ。カチ、と。"
@@ -17603,7 +17603,7 @@ button:focus:not(:focus-visible) {
           "最後の数ページを開く。",
           "「午前一時四十七分 警報機を手動に切り替え。列車の到着を待つ」",
           "同じ一行が、続く。翌日も、翌月も、翌年も。",
-          "「午前一時四十七分 警報機を手動に切り替え。列車の到着を待つ」",
+          "次のページには、違う一行。「午前四時四十四分 回送列車通過。乗客なし。警報機を戻す」",
           "字が、少しずつ変わっている。最初は子どもらしい丸い字。途中で、大人の字に。",
           "また、丸い字に戻っている。",
           "最新の一行は、震える字で、それでも丁寧に。「今夜、来ますように」",
@@ -17635,7 +17635,7 @@ button:focus:not(:focus-visible) {
         text: [
           "壁の制御盤。鉄の扉に、テンキーが埋まっている。",
           "警報機の手動開放、遮断機の上げ下げ、非常電話。",
-          "テンキーの上に、ラベル。「暗証は、名簿の欠番」",
+          "テンキーの上に、ラベル。「暗証は、夜明けの時刻」",
           "四桁を、押す。"
         ]
       },
@@ -17733,6 +17733,8 @@ button:focus:not(:focus-visible) {
           "玄関に、靴が並んでいる。子どもの靴から、お年寄りの草履まで。全部、きれいに揃えてある。",
           "上がり框に、座布団が一枚。誰も座っていない。",
           "奥の間に、人が座っている。線路のほうを向いて。",
+          "柱の時計が、三つ。どれも午前一時四十七分を指している。",
+          "壁のカレンダーは、十八年前の八月で止まっている。",
           "五人の背中。六人。七人。数えるのをやめる。",
           "どの背中の膝にも、切符が一枚。白い切符。私のポケットと同じ。",
           "一番手前に、小さな背中。紺の浴衣に、白い帯。",
@@ -17798,7 +17800,7 @@ button:focus:not(:focus-visible) {
         answer: "0147",
         identify: [
           "0147。高瀬 湊。",
-          "名簿の一番下のカードが、私の指で止まった。",
+          "私の指が、一枚のカードで止まった。",
           "採用、十八年前。退勤、空欄。",
           "電話の欄には、横棒が一本だけ。",
           "名簿は、退勤できない者の連絡先を消すと、日誌の最初のページに書いてあった。",
@@ -17821,19 +17823,19 @@ button:focus:not(:focus-visible) {
         keypad: {
           prompt: [
             "制御盤のテンキー。四桁。",
-            "ラベルに小さく。「暗証は、名簿の欠番」",
-            "退勤の欄が空の職員の、職員番号。"
+            "ラベルに小さく。「暗証は、夜明けの時刻」",
+            "夜明けの時刻は、日誌の最後の行にある。"
           ],
-          code: "0147",
+          code: "0444",
           hints: [
-            "詰所の名簿を先に調べる。",
-            "退勤の記録がない職員が、ひとりだけいる。",
-            "その職員の番号は四桁。時刻表の空白と同じ数字。"
+            "詰所の日誌に、夜明けの時刻が書いてある。",
+            "回送列車が通過する時刻と、警報機を戻す時刻は、同じ。",
+            "午前四時四十四分。数字にすると 0444。"
           ],
           correct: [
-            "0、1、4、7。",
+            "0、4、4、4。",
             "ピ、ピ、ピ、ピ。",
-            "間があって、カチリ。",
+            "間があって、カチリ。表示が、0444 で止まる。",
             "鉄の扉が、指の力だけで開く。",
             "制御盤の中に、手動のレバー。赤い持ち手。",
             "その横に、古い写真がテープで留めてある。",
@@ -17844,7 +17846,7 @@ button:focus:not(:focus-visible) {
           ],
           wrong: [
             "ピー、と低い音。表示が、光らない。",
-            "ラベルをもう一度読む。「暗証は、名簿の欠番」",
+            "ラベルをもう一度読む。「暗証は、夜明けの時刻」",
             "何度でも、押せる。時間は、かからない。"
           ],
           after: [
@@ -17932,7 +17934,7 @@ button:focus:not(:focus-visible) {
         title: "回送",
         kind: "true",
         type: "TRUE",
-        hint: "名簿の欠番で制御盤を開き、手動警報を止める。",
+        hint: "夜明けの時刻で制御盤を開き、手動警報を止める。",
         text: [
           "警報が止まった後、夜はしばらく、何も言わなかった。",
           "遮断機は上がったまま、二度と下りない気がした。",
@@ -18004,8 +18006,8 @@ button:focus:not(:focus-visible) {
       ],
       p2: [
         "制御盤は、名簿を調べた後に開く。",
-        "暗証は四桁。名簿の欠番の職員番号。",
-        "0147。時刻表の空白と同じ時刻。"
+        "暗証は四桁。夜明けの時刻で、日誌の最後の行にある。",
+        "午前四時四十四分。0444。"
       ],
       endB: [
         "線路を渡るのは、警報音を聞いてから。",
@@ -18013,9 +18015,9 @@ button:focus:not(:focus-visible) {
         "家の中で腰を下ろすと、エンディング。戻るなら、腰を下ろす前に。"
       ],
       endD: [
-        "詰所の名簿と制御盤を、最後まで進める。",
-        "暗証を入れると、制御盤の中に手動のレバーがある。",
-        "レバーを引くと、夜が終わる。止めたら、返ってくる。"
+        "詰所の日誌と名簿を読み、制御盤を開ける。",
+        "暗証は夜明けの時刻。日誌の最後の行を見る。",
+        "0444。レバーを引くと、夜が終わる。"
       ]
     }
   };
@@ -18072,7 +18074,7 @@ button:focus:not(:focus-visible) {
           "If your name is called at the end of the platform, do not turn around. The voice may be your own.",
           "If the correction fluid on the timetable is dry, then the night is already over.",
           "Those who come back from beyond the tracks walk differently. Even so, do not mention it.",
-          "The code for the manual bell is the roster's missing number. Look for it in the clock-out column."
+          "The code for the manual bell is the hour of dawn. Look for it in the last line of the logbook."
         ]
       },
       characters: {
@@ -18229,7 +18231,7 @@ button:focus:not(:focus-visible) {
               "The desk where I went through the roster. One card lies face down on it.",
               "Steam rises from the warm cup. Who drank from it?",
               "The second hand moves forward and back around 1:47 a.m.",
-              "One key on the control panel is lit. 1.",
+              "Only the 4 on the control panel is lit.",
               "The chair at the back has been pulled out a little."
             ]
           },
@@ -18237,7 +18239,7 @@ button:focus:not(:focus-visible) {
             flags: ["f_pin"],
             desc: [
               "The control panel stands open. The manual release lever points its red handle at me.",
-              "The keypad display is frozen at 0147.",
+              "The keypad display is frozen at 0444.",
               "The roster on the desk has been closed. I didn't close it.",
               "There are three teacups now.",
               "The second hand has moved at last. Tick."
@@ -18458,7 +18460,7 @@ button:focus:not(:focus-visible) {
           "I open it near the end.",
           "\"1:47 a.m. Switched the bell to manual. Awaiting arrival of the train.\"",
           "The same line continues. The next day, the next month, the next year.",
-          "\"1:47 a.m. Switched the bell to manual. Awaiting arrival of the train.\"",
+          "The next page has a different line: \"4:44 a.m. Deadhead train passed. No passengers. Bell returned to automatic.\"",
           "The handwriting shifts by degrees. At first round and childlike. Then an adult's.",
           "Then round again.",
           "The newest line is shaky but still careful: \"Please let it come tonight.\"",
@@ -18490,7 +18492,7 @@ button:focus:not(:focus-visible) {
         text: [
           "The control panel on the wall. A keypad set into the iron door.",
           "Manual bell release, barrier raise and lower, emergency telephone.",
-          "Above the keypad, a label: \"The code is the roster's missing number.\"",
+          "Above the keypad, a label: \"The code is the hour of dawn.\"",
           "I press four digits."
         ]
       },
@@ -18588,6 +18590,8 @@ button:focus:not(:focus-visible) {
           "Shoes are lined up in the entry. Children's shoes. An old person's sandals. All neatly paired.",
           "One cushion at the step. No one sits on it.",
           "In the inner room, people are sitting. Facing the tracks.",
+          "Three clocks on the pillar. All of them read 1:47 a.m.",
+          "The calendar on the wall stopped in August, eighteen years ago.",
           "Five backs. Six. Seven. I stop counting.",
           "On every lap, a ticket. A white ticket. The same as mine.",
           "The nearest back is small. A navy summer kimono, a white sash.",
@@ -18653,7 +18657,7 @@ button:focus:not(:focus-visible) {
         answer: "0147",
         identify: [
           "0147. Minato Takase.",
-          "The last card in the roster stops under my finger.",
+          "My finger stops on one card.",
           "Hired eighteen years ago. Clock-out: blank.",
           "In the phone column there is only a dash.",
           "The roster erases the contact details of anyone who can't clock out, the first page of the logbook said.",
@@ -18676,19 +18680,19 @@ button:focus:not(:focus-visible) {
         keypad: {
           prompt: [
             "The keypad on the control panel. Four digits.",
-            "A small label: \"The code is the roster's missing number.\"",
-            "The staff number of the one whose clock-out is blank."
+            "A small label: \"The code is the hour of dawn.\"",
+            "The hour of dawn is in the last line of the logbook."
           ],
-          code: "0147",
+          code: "0444",
           hints: [
-            "Search the office roster first.",
-            "Exactly one staff member has no clock-out record.",
-            "His number is four digits. The same figure as the blank in the timetable."
+            "The hour of dawn is written in the office logbook.",
+            "The hour the deadhead passes and the hour the bell is returned are the same.",
+            "4:44 a.m. As digits: 0444."
           ],
           correct: [
-            "0, 1, 4, 7.",
+            "0, 4, 4, 4.",
             "Beep, beep, beep, beep.",
-            "A pause, then a click.",
+            "A pause, then a click. The display stops at 0444.",
             "The iron door opens with only the pressure of my fingers.",
             "Inside the panel, a manual lever. A red handle.",
             "Beside it, an old photograph taped to the metal.",
@@ -18699,7 +18703,7 @@ button:focus:not(:focus-visible) {
           ],
           wrong: [
             "A low buzz. The display doesn't light.",
-            "I read the label again. \"The code is the roster's missing number.\"",
+            "I read the label again. \"The code is the hour of dawn.\"",
             "I can press as many times as I like. It costs no time."
           ],
           after: [
@@ -18787,7 +18791,7 @@ button:focus:not(:focus-visible) {
         title: "Deadhead",
         kind: "true",
         type: "TRUE",
-        hint: "Open the control panel with the roster's missing number, then stop the manual bell.",
+        hint: "Open the control panel with the hour of dawn, then stop the manual bell.",
         text: [
           "After the bell stopped, the night said nothing for a long while.",
           "The barrier stayed up. I felt it would never come down again.",
@@ -18859,8 +18863,8 @@ button:focus:not(:focus-visible) {
       ],
       p2: [
         "Open the control panel only after searching the roster.",
-        "The code is four digits. The staff number of the roster's missing man.",
-        "0147. The same time as the blank in the timetable."
+        "The code is four digits: the hour of dawn, in the last line of the logbook.",
+        "4:44 a.m. That is 0444."
       ],
       endB: [
         "Cross the tracks only after hearing the bell.",
@@ -18868,9 +18872,9 @@ button:focus:not(:focus-visible) {
         "Sitting down in the house ends the night. If you want to return, do it before you sit."
       ],
       endD: [
-        "Carry the roster and the control panel all the way through.",
-        "Once the code is in, there is a manual lever inside the panel.",
-        "Pulling the lever ends the night. Stop it, and it comes back."
+        "Read the logbook and roster in the office, then open the control panel.",
+        "The code is the hour of dawn. Look at the last line of the logbook.",
+        "0444. Pull the lever and the night ends."
       ]
     }
   };
@@ -19734,6 +19738,9 @@ button:focus:not(:focus-visible) {
  * - UMD style. Registers into globalThis.RETURN_DEADLINE_GAME_PACKS["photo-studio"].en
  * - ja and en share the same key set, the same IDs and the same array lengths, and every text is non-empty.
  * - Conditions and effects use only keys understood by engine.js.
+ * - Item strings (e.g. "ネガ") are logical IDs shared with the ja pack (they live in saves and in
+ *   requires/effects), so they stay identical across languages. All prose refers to them in English
+ *   ("the negative"); only the ID itself is untranslated.
  */
 (function (root) {
   "use strict";
@@ -21257,8 +21264,8 @@ button:focus:not(:focus-visible) {
           code: "0024",
           hints: [
             "名簿の黒いカードの会員番号。",
-            "会員番号は、二十四。",
-            "四桁にすると、0024。"
+            "会員番号は、二十四。キーパッドは四桁。",
+            "二十四は二桁。足りない桁は、ゼロで埋める。"
           ],
           correct: [
             "0、0、2、4。",
@@ -21373,9 +21380,9 @@ button:focus:not(:focus-visible) {
     },
     endingRules: [
       { id: "D", requires: { flags: ["f_cancel"] } },
-      { id: "C", requires: { flags: ["f_reflect"] } },
       { id: "B", requires: { flags: ["f_run"] } },
-      { id: "C", requires: { minCorrosion: 5 } },
+      // C は「鏡に触れた」または「侵蝕5」の OR。B を先に置き、走行済みなら従来どおり B を優先する。
+      { id: "C", requires: { any: [{ flags: ["f_reflect"] }, { minCorrosion: 5 }] } },
       { id: "A", requires: {} }
     ],
     vignettes: [
@@ -21423,8 +21430,8 @@ button:focus:not(:focus-visible) {
       ],
       p2: [
         "二十四番のロッカーは、名簿を解いた後に開けられる。",
-        "暗証は四桁。キーパッドに「会員番号」とある。",
-        "黒いカードの会員番号は二十四。四桁で 0024。"
+        "暗証は四桁。キーパッドに「会員番号」とある。黒いカードの番号を見る。",
+        "会員番号は二十四。四桁にするには、足りない桁をゼロで埋める。"
       ],
       endD: [
         "退会届は、受付の引き出しにある。引き出しは、二十四番のロッカーで開く。",
@@ -22134,8 +22141,8 @@ button:focus:not(:focus-visible) {
           code: "0024",
           hints: [
             "The member number on the black card in the book.",
-            "The member number is twenty-four.",
-            "Padded to four digits: 0024."
+            "The member number is twenty-four. The keypad takes four digits.",
+            "Twenty-four is two digits. Pad the missing ones with zeros."
           ],
           correct: [
             "0, 0, 2, 4.",
@@ -22250,9 +22257,9 @@ button:focus:not(:focus-visible) {
     },
     endingRules: [
       { id: "D", requires: { flags: ["f_cancel"] } },
-      { id: "C", requires: { flags: ["f_reflect"] } },
       { id: "B", requires: { flags: ["f_run"] } },
-      { id: "C", requires: { minCorrosion: 5 } },
+      // C is the OR of "touched the mirror" and "corrosion 5". B stays first so running still wins as before.
+      { id: "C", requires: { any: [{ flags: ["f_reflect"] }, { minCorrosion: 5 }] } },
       { id: "A", requires: {} }
     ],
     vignettes: [
@@ -22300,8 +22307,8 @@ button:focus:not(:focus-visible) {
       ],
       p2: [
         "Locker 24 opens after you solve the member book.",
-        "Four digits. The keypad says \"member number.\"",
-        "The black card's member number is twenty-four. Four digits: 0024."
+        "Four digits. The keypad says \"member number.\" Check the black card.",
+        "The member number is twenty-four. To make four digits, pad the missing ones with zeros."
       ],
       endD: [
         "The cancellation form is in the desk drawer. Locker 24 opens the drawer.",
@@ -23676,6 +23683,8 @@ button:focus:not(:focus-visible) {
         if (variant.clockTo !== undefined) spec.clockMax = variant.clockTo;
         if (variant.flags !== undefined) spec.flags = variant.flags;
         if (variant.notFlags !== undefined) spec.notFlags = variant.notFlags;
+        if (variant.flagsMin !== undefined) spec.flagsMin = variant.flagsMin;
+        if (variant.flagsMax !== undefined) spec.flagsMax = variant.flagsMax;
         if (variant.items !== undefined) spec.items = variant.items;
         if (variant.workDone !== undefined) spec.workDone = variant.workDone;
         if (variant.minLoop !== undefined) spec.minLoop = variant.minLoop;

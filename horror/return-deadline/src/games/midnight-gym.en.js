@@ -683,8 +683,8 @@
           code: "0024",
           hints: [
             "The member number on the black card in the book.",
-            "The member number is twenty-four.",
-            "Padded to four digits: 0024."
+            "The member number is twenty-four. The keypad takes four digits.",
+            "Twenty-four is two digits. Pad the missing ones with zeros."
           ],
           correct: [
             "0, 0, 2, 4.",
@@ -799,9 +799,9 @@
     },
     endingRules: [
       { id: "D", requires: { flags: ["f_cancel"] } },
-      { id: "C", requires: { flags: ["f_reflect"] } },
       { id: "B", requires: { flags: ["f_run"] } },
-      { id: "C", requires: { minCorrosion: 5 } },
+      // C is the OR of "touched the mirror" and "corrosion 5". B stays first so running still wins as before.
+      { id: "C", requires: { any: [{ flags: ["f_reflect"] }, { minCorrosion: 5 }] } },
       { id: "A", requires: {} }
     ],
     vignettes: [
@@ -849,8 +849,8 @@
       ],
       p2: [
         "Locker 24 opens after you solve the member book.",
-        "Four digits. The keypad says \"member number.\"",
-        "The black card's member number is twenty-four. Four digits: 0024."
+        "Four digits. The keypad says \"member number.\" Check the black card.",
+        "The member number is twenty-four. To make four digits, pad the missing ones with zeros."
       ],
       endD: [
         "The cancellation form is in the desk drawer. Locker 24 opens the drawer.",

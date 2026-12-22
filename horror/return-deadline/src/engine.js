@@ -1348,6 +1348,8 @@
         if (variant.clockTo !== undefined) spec.clockMax = variant.clockTo;
         if (variant.flags !== undefined) spec.flags = variant.flags;
         if (variant.notFlags !== undefined) spec.notFlags = variant.notFlags;
+        if (variant.flagsMin !== undefined) spec.flagsMin = variant.flagsMin;
+        if (variant.flagsMax !== undefined) spec.flagsMax = variant.flagsMax;
         if (variant.items !== undefined) spec.items = variant.items;
         if (variant.workDone !== undefined) spec.workDone = variant.workDone;
         if (variant.minLoop !== undefined) spec.minLoop = variant.minLoop;

@@ -6,6 +6,9 @@
  * - UMD style. Registers into globalThis.RETURN_DEADLINE_GAME_PACKS["photo-studio"].en
  * - ja and en share the same key set, the same IDs and the same array lengths, and every text is non-empty.
  * - Conditions and effects use only keys understood by engine.js.
+ * - Item strings (e.g. "ネガ") are logical IDs shared with the ja pack (they live in saves and in
+ *   requires/effects), so they stay identical across languages. All prose refers to them in English
+ *   ("the negative"); only the ID itself is untranslated.
  */
 (function (root) {
   "use strict";

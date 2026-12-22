@@ -419,7 +419,7 @@
         label: "Sign the patrol log",
         scene: "guardroom",
         consume: false,
-        effects: { setFlags: { f_signed: true }, time: 1724 },
+        effects: { setFlags: { f_signed: true }, setTime: 1724 },
         text: [
           "The patrol log. The date column has held the same date for decades. April 4.",
           "Only the \"No abnormalities\" column is new each day.",
@@ -619,7 +619,7 @@
         oneTime: true,
         consume: false,
         requires: { flags: ["f_hatch"] },
-        effects: { setFlags: { f_tank: true }, time: 1724 },
+        effects: { setFlags: { f_tank: true }, setTime: 1724 },
         text: [
           "I grip the rim of the hatch. The water is still as a mirror.",
           "I put a foot in. Warm. Not cold.",
@@ -715,7 +715,7 @@
         oneTime: true,
         consume: false,
         requires: { items: ["Bundle of Name Tags"], flags: ["f_minutes"], notFlags: ["f_tag"] },
-        effects: { setFlags: { f_returned: true }, removeItems: ["Bundle of Name Tags"], time: 1724 },
+        effects: { setFlags: { f_returned: true }, removeItems: ["Bundle of Name Tags"], setTime: 1724 },
         text: [
           "I stand before the partition shelf. The boxes are numbered 101 through 405.",
           "One tag at a time from the bundle.",
@@ -771,14 +771,14 @@
         id: "p2",
         kind: "ledger",
         title: "Checking the Nameplates",
-        hint: "Roster excerpt: 101 Toki Onodera / 203 Genzo Hayase / 302 Kiyo Mimura / 401 Teru Oba / 403 Minoru Hasegawa / 404 vacant. Among the plates, choose the unit that is not on the roster.",
+        hint: "Guardroom roster (excerpt): 101 Toki Onodera / 203 Genzo Hayase / 302 Kiyo Mimura / 401 Teru Oba / 403 Minoru Hasegawa / 404 vacant / 405 vacant.",
         ledgerCards: [
-          { member: "101", name: "Toki Onodera", phone: "Resident since Showa 40" },
-          { member: "203", name: "Genzo Hayase", phone: "Resident since Showa 44" },
-          { member: "302", name: "Kiyo Mimura", phone: "Resident since Heisei 2" },
-          { member: "401", name: "Teru Oba", phone: "Resident since Heisei 12" },
-          { member: "403", name: "Minoru Hasegawa", phone: "Resident since Heisei 30" },
-          { member: "404", name: "Toru Kogure", phone: "Resident since this year" },
+          { member: "101", name: "Toki Onodera", phone: "Ext. 101" },
+          { member: "203", name: "Genzo Hayase", phone: "Ext. 203" },
+          { member: "302", name: "Kiyo Mimura", phone: "Ext. 302" },
+          { member: "401", name: "Teru Oba", phone: "Ext. 401" },
+          { member: "403", name: "Minoru Hasegawa", phone: "Ext. 403" },
+          { member: "404", name: "Toru Kogure", phone: "Ext. 404" },
           { member: "405", name: "―", phone: "―" }
         ],
         answer: "404",
@@ -844,10 +844,9 @@
         kind: "normal",
         hint: "Pull only your own tag from the bundle, then end the night.",
         text: [
-          "I go back to the guardroom with my tag against my chest.",
-          "I sign the log. The pen resists, then writes obediently.",
-          "The phone does not ring. The clock says 4:44, but there is no bell.",
-          "Outside, the fog is thin. The gate light burns in the distance.",
+          "I leave the building with my name tag against my chest.",
+          "The gate light is on. It was out a moment ago.",
+          "The fog is thin. Far off, a bus engine starts.",
           "Miss Onodera is in front of the mailboxes. Her umbrella on her knees.",
           "Toki: You're taking it home.",
           "Toki: Mine is fine now. I waited fifty years.",
@@ -856,7 +855,8 @@
           "At home, I set the tag on my desk. There is my name. \"Toru Kogure.\"",
           "I wake in the middle of the night. There are more tags on the desk. Two. Three.",
           "All of them are my name. One for every room in the building.",
-          "Tomorrow, the dispatch call will come again. Asagiri Housing, Building Four. One vacancy."
+          "Tomorrow, the dispatch call will come again. Asagiri Housing, Building Four. One vacancy.",
+          "They gave my name back. It did not get any smaller."
         ]
       },
       D: {
@@ -930,9 +930,9 @@
         "April 4, Showa 44. Month and day only: 0404. Leave out the era."
       ],
       p2: [
-        "The 404 plate is in the mailbox in the corridor. Face down.",
-        "Check it against the guardroom roster. 404 is vacant on the roster.",
-        "The unit that is not on the roster is 404. The name on the plate is yours."
+        "What you need is the one plate from the corridor mailboxes and the roster on the guardroom wall.",
+        "Compare them one by one. Five plates match the roster in both unit and name.",
+        "One plate sits on a unit the roster calls vacant. 404. The name on it is yours."
       ],
       endC: [
         "If you pull your own tag from the bundle, you can no longer return all of them.",

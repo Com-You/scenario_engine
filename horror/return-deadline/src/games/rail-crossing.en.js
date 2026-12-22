@@ -45,7 +45,7 @@
           "If your name is called at the end of the platform, do not turn around. The voice may be your own.",
           "If the correction fluid on the timetable is dry, then the night is already over.",
           "Those who come back from beyond the tracks walk differently. Even so, do not mention it.",
-          "The code for the manual bell is the roster's missing number. Look for it in the clock-out column."
+          "The code for the manual bell is the hour of dawn. Look for it in the last line of the logbook."
         ]
       },
       characters: {
@@ -202,7 +202,7 @@
               "The desk where I went through the roster. One card lies face down on it.",
               "Steam rises from the warm cup. Who drank from it?",
               "The second hand moves forward and back around 1:47 a.m.",
-              "One key on the control panel is lit. 1.",
+              "Only the 4 on the control panel is lit.",
               "The chair at the back has been pulled out a little."
             ]
           },
@@ -210,7 +210,7 @@
             flags: ["f_pin"],
             desc: [
               "The control panel stands open. The manual release lever points its red handle at me.",
-              "The keypad display is frozen at 0147.",
+              "The keypad display is frozen at 0444.",
               "The roster on the desk has been closed. I didn't close it.",
               "There are three teacups now.",
               "The second hand has moved at last. Tick."
@@ -431,7 +431,7 @@
           "I open it near the end.",
           "\"1:47 a.m. Switched the bell to manual. Awaiting arrival of the train.\"",
           "The same line continues. The next day, the next month, the next year.",
-          "\"1:47 a.m. Switched the bell to manual. Awaiting arrival of the train.\"",
+          "The next page has a different line: \"4:44 a.m. Deadhead train passed. No passengers. Bell returned to automatic.\"",
           "The handwriting shifts by degrees. At first round and childlike. Then an adult's.",
           "Then round again.",
           "The newest line is shaky but still careful: \"Please let it come tonight.\"",
@@ -463,7 +463,7 @@
         text: [
           "The control panel on the wall. A keypad set into the iron door.",
           "Manual bell release, barrier raise and lower, emergency telephone.",
-          "Above the keypad, a label: \"The code is the roster's missing number.\"",
+          "Above the keypad, a label: \"The code is the hour of dawn.\"",
           "I press four digits."
         ]
       },
@@ -561,6 +561,8 @@
           "Shoes are lined up in the entry. Children's shoes. An old person's sandals. All neatly paired.",
           "One cushion at the step. No one sits on it.",
           "In the inner room, people are sitting. Facing the tracks.",
+          "Three clocks on the pillar. All of them read 1:47 a.m.",
+          "The calendar on the wall stopped in August, eighteen years ago.",
           "Five backs. Six. Seven. I stop counting.",
           "On every lap, a ticket. A white ticket. The same as mine.",
           "The nearest back is small. A navy summer kimono, a white sash.",
@@ -626,7 +628,7 @@
         answer: "0147",
         identify: [
           "0147. Minato Takase.",
-          "The last card in the roster stops under my finger.",
+          "My finger stops on one card.",
           "Hired eighteen years ago. Clock-out: blank.",
           "In the phone column there is only a dash.",
           "The roster erases the contact details of anyone who can't clock out, the first page of the logbook said.",
@@ -649,19 +651,19 @@
         keypad: {
           prompt: [
             "The keypad on the control panel. Four digits.",
-            "A small label: \"The code is the roster's missing number.\"",
-            "The staff number of the one whose clock-out is blank."
+            "A small label: \"The code is the hour of dawn.\"",
+            "The hour of dawn is in the last line of the logbook."
           ],
-          code: "0147",
+          code: "0444",
           hints: [
-            "Search the office roster first.",
-            "Exactly one staff member has no clock-out record.",
-            "His number is four digits. The same figure as the blank in the timetable."
+            "The hour of dawn is written in the office logbook.",
+            "The hour the deadhead passes and the hour the bell is returned are the same.",
+            "4:44 a.m. As digits: 0444."
           ],
           correct: [
-            "0, 1, 4, 7.",
+            "0, 4, 4, 4.",
             "Beep, beep, beep, beep.",
-            "A pause, then a click.",
+            "A pause, then a click. The display stops at 0444.",
             "The iron door opens with only the pressure of my fingers.",
             "Inside the panel, a manual lever. A red handle.",
             "Beside it, an old photograph taped to the metal.",
@@ -672,7 +674,7 @@
           ],
           wrong: [
             "A low buzz. The display doesn't light.",
-            "I read the label again. \"The code is the roster's missing number.\"",
+            "I read the label again. \"The code is the hour of dawn.\"",
             "I can press as many times as I like. It costs no time."
           ],
           after: [
@@ -760,7 +762,7 @@
         title: "Deadhead",
         kind: "true",
         type: "TRUE",
-        hint: "Open the control panel with the roster's missing number, then stop the manual bell.",
+        hint: "Open the control panel with the hour of dawn, then stop the manual bell.",
         text: [
           "After the bell stopped, the night said nothing for a long while.",
           "The barrier stayed up. I felt it would never come down again.",
@@ -832,8 +834,8 @@
       ],
       p2: [
         "Open the control panel only after searching the roster.",
-        "The code is four digits. The staff number of the roster's missing man.",
-        "0147. The same time as the blank in the timetable."
+        "The code is four digits: the hour of dawn, in the last line of the logbook.",
+        "4:44 a.m. That is 0444."
       ],
       endB: [
         "Cross the tracks only after hearing the bell.",
@@ -841,9 +843,9 @@
         "Sitting down in the house ends the night. If you want to return, do it before you sit."
       ],
       endD: [
-        "Carry the roster and the control panel all the way through.",
-        "Once the code is in, there is a manual lever inside the panel.",
-        "Pulling the lever ends the night. Stop it, and it comes back."
+        "Read the logbook and roster in the office, then open the control panel.",
+        "The code is the hour of dawn. Look at the last line of the logbook.",
+        "0444. Pull the lever and the night ends."
       ]
     }
   };
