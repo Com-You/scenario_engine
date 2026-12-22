@@ -1004,3 +1004,56 @@ test("resolveNightEnding は content の endingRules/endingTypes を優先し �
   assert.equal(typesOnly.ending.id, "B");
   assert.equal(typesOnly.ending.type, "NORMAL");
 });
+
+function runDescVariantsAction(variants, fTape) {
+  const customContent = clone(CONTENT);
+  customContent.actions.read_notice.descVariants = clone(variants);
+  const customCtx = { content: customContent };
+  const initial = engine.createNewGame(customCtx, 1);
+  const moved = engine.moveTo(customCtx, initial, "entrance");
+  assert.equal(moved.ok, true);
+  const state = moved.state;
+  state.flags.f_tape = fTape;
+  const snapshot = JSON.stringify(state);
+  const result = engine.performAction(customCtx, state, "read_notice");
+  assert.equal(result.ok, true, result.error);
+  assert.equal(JSON.stringify(state), snapshot, "performAction は入力を破壊しない");
+  return result.event.text;
+}
+
+test("descVariants の flagsMin は f_tape 3/4 境界で切り替わる", () => {
+  const variants = [{ flagsMin: { f_tape: 4 }, desc: ["MIN4-A", "MIN4-B"] }];
+  const originalText = CONTENT.actions.read_notice.text.join("\n");
+  assert.equal(runDescVariantsAction(variants, 3), originalText);
+  assert.equal(runDescVariantsAction(variants, 4), "MIN4-A\nMIN4-B");
+  assert.equal(runDescVariantsAction(variants, 5), "MIN4-A\nMIN4-B");
+});
+
+test("descVariants の flagsMax は f_tape 2/3 境界で切り替わる", () => {
+  const variants = [{ flagsMax: { f_tape: 2 }, desc: ["MAX2-A", "MAX2-B"] }];
+  const originalText = CONTENT.actions.read_notice.text.join("\n");
+  assert.equal(runDescVariantsAction(variants, 1), "MAX2-A\nMAX2-B");
+  assert.equal(runDescVariantsAction(variants, 2), "MAX2-A\nMAX2-B");
+  assert.equal(runDescVariantsAction(variants, 3), originalText);
+});
+
+test("descVariants は複数該当時に後ろを優先し 不該当時は元の desc へフォールバックする", () => {
+  const priorityVariants = [
+    { flagsMax: { f_tape: 3 }, desc: ["MAX3"] },
+    { flagsMin: { f_tape: 2 }, desc: ["MIN2"] },
+  ];
+  assert.equal(runDescVariantsAction(priorityVariants, 1), "MAX3");
+  assert.equal(runDescVariantsAction(priorityVariants, 2), "MIN2");
+  assert.equal(runDescVariantsAction(priorityVariants, 3), "MIN2");
+  assert.equal(runDescVariantsAction(priorityVariants, 5), "MIN2");
+
+  const originalText = CONTENT.actions.read_notice.text.join("\n");
+  const gapVariants = [
+    { flagsMin: { f_tape: 4 }, desc: ["MIN4"] },
+    { flagsMax: { f_tape: 1 }, desc: ["MAX1"] },
+  ];
+  assert.equal(runDescVariantsAction(gapVariants, 0), "MAX1");
+  assert.equal(runDescVariantsAction(gapVariants, 2), originalText);
+  assert.equal(runDescVariantsAction(gapVariants, 3), originalText);
+  assert.equal(runDescVariantsAction(gapVariants, 4), "MIN4");
+});
