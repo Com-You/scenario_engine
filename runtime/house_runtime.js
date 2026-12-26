@@ -15,6 +15,7 @@
   const { RandomSelector, createRng } = runtime;
   const VERSION = 1;
   const MEMORY_SHOWN = 5;
+  const ROOM_LIMIT = 2; // 1つの部屋で同時に起きる行動の数
   const TRUST_WORDS = [[1, "今日会ったばかりの他人"], [3, "少し気を許している"], [99, "信頼している"]];
 
   /** 条件を満たすか。書かれていない項目は問わない。 */
@@ -88,6 +89,21 @@
       need(fate.omen, `${fate.id}: 気配がない`); checkLines(fate.saved, fate.id); checkLines(fate.away, fate.id);
       checkWhen(fate.when, fate.id); checkWhen(fate.save, fate.id);
     }
+    for (const act of story.acts) for (const take of act.takes || []) checkLines(take, act.id);
+    for (const talk of story.talks) for (const take of [...(talk.takes || []), ...((talk.cold && talk.cold.takes) || [])]) checkLines(take, talk.id);
+    const { flow } = story;
+    for (const id of cast) need((flow.leads[id] || []).length, `flow.leads: ${id} がない`);
+    for (const id of cast) {
+      const tiers = flow.part[id] || [];
+      need(tiers.length === TRUST_WORDS.length, `flow.part: ${id} の段階の数が違う`);
+      for (const list of tiers) { need(list.length, `flow.part: ${id} の文章がない`); for (const lines of list) checkLines(lines, `flow.part/${id}`); }
+    }
+    for (const id of places) need((flow.empty[id] || []).length, `flow.empty: ${id} がない`);
+    for (let hour = story.start + 1; hour <= story.end + 1; hour++) need((flow.bells[hour] || []).length, `flow.bells: ${hour} がない`);
+    for (const fate of story.fates) need(flow.after[fate.id], `flow.after: ${fate.id} がない`);
+    for (const t of flow.thoughts) { checkWhen(t.when, "flow.thoughts"); need(t.texts.length, "flow.thoughts: 文章がない"); }
+    for (const [id, list] of Object.entries(flow.nexts)) { need(facts.has(id), `flow.nexts: 事実 ${id} がない`); for (const n of list) checkWhen(n, "flow.nexts"); }
+    for (const step of story.finale.steps) if (step.alt) { checkWhen(step.alt.when, "finale"); checkLines(step.alt.lines, "finale"); }
     const ids = [...story.acts, ...story.talks, ...story.searches].map((x) => x.id);
     need(new Set(ids).size === ids.length, "id が重複しています");
     for (const f of story.facts) {
@@ -97,11 +113,12 @@
     if (problems.length) throw new Error(`物語の形が不正です:\n${problems.join("\n")}`);
   }
 
-  /** 一晩。facts は夜をまたいで残り、ほかは毎晩はじめに戻る。 */
+  /** 一晩。facts と shown（見せた文章の数）は夜をまたいで残り、ほかは毎晩はじめに戻る。 */
   class Night {
-    constructor({ story, selector, seed, facts, saved }) {
+    constructor({ story, selector, seed, facts, shown = {}, saved }) {
       this.story = story;
       this.selector = selector;
+      this.shown = shown;
       this.rng = createRng(seed);
       this.fallback = new RandomSelector(this.rng);
       this.counts = { slm: 0, fallback: 0 };
@@ -147,20 +164,40 @@
       return fresh;
     }
 
+    /** 用意した文章を、見せた回数の順に選ぶ。 */
+    turn(key, list) {
+      const n = this.shown[key] || 0;
+      this.shown[key] = n + 1;
+      return list[n % list.length];
+    }
+
+    /** 行動の文章。別の書き方をすべて見せたあとは、短く言い換える。 */
+    scene(act) {
+      const list = [act.lines, ...(act.takes || [])];
+      if ((this.shown[act.id] || 0) < list.length) return this.turn(act.id, list);
+      const name = this.story.cast.find((c) => c.id === act.who).name;
+      return [{ text: `${name}が、${act.hint}。前の夜にも見た。` }];
+    }
+
     /** この時間の、全員の行動を決める。まだ何も起きない。 */
     async plan() {
       const { story, state } = this;
       const free = new Set(story.cast.map((c) => c.id));
       const order = story.cast.map((c) => [this.rng(), c.id]).sort((a, b) => a[0] - b[0]).map(([, id]) => id);
       const now = [];
+      // 人に見せられない行動は、誰もいない部屋でだけ起き、あとから誰も入ってこない
+      const open = (act) => {
+        const there = now.filter((a) => a.place === act.place);
+        return there.length < (act.private ? 1 : ROOM_LIMIT) && !there.some((a) => a.private);
+      };
       for (const who of order) {
         if (!free.has(who)) continue;
         const options = story.acts.filter((a) => a.who === who && (!a.with || free.has(a.with)) &&
           a.hours[0] <= state.hour && state.hour <= a.hours[1] && matches(a.when, state) &&
-          !(a.once && this.done.some((d) => d.id === a.id)) &&
+          !(a.once && this.done.some((d) => d.id === a.id)) && open(a) &&
           this.done.filter((d) => d.id === a.id && d.hour >= state.hour - 1).length === 0);
-        const list = options.length ? options
-          : story.acts.filter((a) => a.who === who && !a.with && !a.when && a.hours[0] <= state.hour && state.hour <= a.hours[1]);
+        const always = story.acts.filter((a) => a.who === who && !a.with && !a.when && !a.once && a.hours[0] <= state.hour && state.hour <= a.hours[1]);
+        const list = [options, always.filter(open), always].find((l) => l.length);
         const act = list.length === 1 ? list[0] : await this.choose(who, list);
         free.delete(who);
         if (act.with) free.delete(act.with);
@@ -217,9 +254,10 @@
      */
     enter(place) {
       const { hour } = this.state;
-      const traces = this.done.filter((d) => d.act.place === place && !d.seen && !d.traced && d.act.trace && d.hour >= hour - 3).slice(-2);
+      const left = this.done.filter((d) => d.act.place === place && !d.seen && !d.traced && d.act.trace && d.hour >= hour - 3);
+      const traces = left.filter((d, i) => left.findLastIndex((x) => x.id === d.id) === i).slice(-2);
+      for (const d of left) d.traced = true;
       for (const d of traces) {
-        d.traced = true;
         // 燃えかけの火は、見つけたときに消える
         if (d.act.effects && (d.act.effects.flags || []).includes("fire_risk")) this.apply({ unset: ["fire_risk"], vars: { panic: -1 } });
       }
@@ -231,7 +269,8 @@
         this.done.push({ id: act.id, hour, seen: here, heard: [], act });
         this.apply(stopped ? act.caught.effects : act.effects);
         if (!here) continue;
-        scenes.push({ id: act.id, lines: stopped ? act.caught.lines : act.lines });
+        const join = scenes.length ? [{ text: this.turn("joins", this.story.flow.joins) }] : [];
+        scenes.push({ id: act.id, lines: [...join, ...(stopped ? act.caught.lines : this.scene(act))] });
         facts.push(...this.learn(stopped ? act.caught.facts : act.facts));
       }
       const present = this.now.filter((a) => a.place === place).flatMap((a) => [a.who, a.with].filter((id) => id && !(a.leaves || []).includes(id)));
@@ -244,7 +283,7 @@
       const found = this.done.filter((d) => !d.seen && !d.heard.includes(who) && d.hour < this.state.hour && (d.act.told || {})[who]).at(-1);
       if (!found) return null;
       found.heard.push(who);
-      return { id: found.id, lines: found.act.told[who] };
+      return { id: found.id, lead: this.turn(`leads/${who}`, this.story.flow.leads[who]), lines: found.act.told[who] };
     }
 
     /** いまここで言えること。大事なものから順に、1人4つまで。 */
@@ -259,26 +298,32 @@
       this.said.add(talk.id);
       if (talk.every) {
         const news = this.news(talk.to, true);
-        return { lines: news ? news.lines : this.story.hinaNone, facts: [], cold: false };
+        return { lines: news ? news.lines : this.story.hinaNone, facts: [], cold: false, news: Boolean(news) };
       }
       if (talk.cold && trust[talk.to] < talk.need) {
         this.apply(talk.cold.effects);
         this.said.delete(talk.id);
         this.refused.set(talk.id, this.state.hour);
-        return { lines: talk.cold.lines, facts: [], cold: true };
+        return { lines: this.turn(`${talk.id}/cold`, [talk.cold.lines, ...(talk.cold.takes || [])]), facts: [], cold: true };
       }
       this.apply(talk.effects);
       trust[talk.to] += talk.trust;
-      return { lines: talk.lines, facts: this.learn(talk.facts), cold: false };
+      return { lines: this.turn(talk.id, [talk.lines, ...(talk.takes || [])]), facts: this.learn(talk.facts), cold: false };
+    }
+
+    /** 話を終えて離れるときの一言。親しさで変わる。 */
+    part(who) {
+      const tier = TRUST_WORDS.findIndex(([limit]) => this.state.trust[who] < limit);
+      return this.turn(`part/${who}/${tier}`, this.story.flow.part[who][tier]);
     }
 
     /** 誰もいない部屋を調べる。 */
     search(place) {
       const found = this.story.searches.find((s) => s.place === place && !this.searched.has(s.id) && matches(s.when, this.state));
-      if (!found) return { lines: this.story.nothing, facts: [] };
+      if (!found) return { lines: [{ text: this.turn(`empty/${place}`, this.story.flow.empty[place]) }], facts: [], found: false };
       this.searched.add(found.id);
       this.apply(found.effects);
-      return { lines: found.lines, facts: this.learn(found.facts) };
+      return { lines: found.lines, facts: this.learn(found.facts), found: true };
     }
 
     advance() { this.state.hour += 1; }
@@ -321,6 +366,23 @@
       const listening = place === "genkan";
       events.push({ id: "quiet", kind: "quiet", lines: known ? known.lines : listening ? story.quiet.genkan : story.quiet.other, facts: listening ? this.learn(["ringer"]) : [] });
       return { events, victim: null };
+    }
+
+    /** 次に確かめたいこと。わかっていないことの先頭から選ぶ。 */
+    thought() {
+      const found = this.story.flow.thoughts.find((t) => matches(t.when, this.state));
+      return found ? this.turn(`thought/${found.texts[0]}`, found.texts) : null;
+    }
+
+    /** わかったばかりの事実から浮かぶ、次の疑問。 */
+    next(fact) {
+      const found = (this.story.flow.nexts[fact] || []).find((n) => matches(n, this.state));
+      return found ? found.text : null;
+    }
+
+    /** 最後の夜の1段。その夜にもう話が済んでいれば、別の言い方にする。 */
+    answer(step) {
+      return step.alt && matches(step.alt.when, this.state) ? step.alt.lines : step.right;
     }
 
     epilogue() {

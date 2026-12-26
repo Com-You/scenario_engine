@@ -330,6 +330,8 @@
         el("small", { textContent: `手帳に書いた　${known()} / ${story.facts.length}` }),
         el("h3", { textContent: fact.ask }), el("p", { className: "answer", textContent: fact.text }))], { auto: false });
     }
+    const next = ids.map((id) => night.next(id)).filter(Boolean).at(-1);
+    if (next && night.state.hour <= story.end) await say([{ text: next }], { keep: true });
   }
 
   async function guide(id) {
@@ -363,7 +365,7 @@
 
   function startNight(saved) {
     const facts = new Set(run.facts);
-    night = new Night({ story, selector, seed: Math.floor(Math.random() * 2 ** 31), facts, saved });
+    night = new Night({ story, selector, seed: Math.floor(Math.random() * 2 ** 31), facts, shown: run.shown, saved });
     if (!saved) Object.assign(run, { notes: [], place: "irori" });
   }
 
@@ -380,7 +382,13 @@
         const list = story.wakes[run.wake.kind];
         await say(list[run.n % list.length], { fill: { victim: run.wake.victim ? PEOPLE[run.wake.victim].name : "" } });
       }
+      if (run.wake && run.wake.fate && !run.guided.includes(run.wake.fate)) {
+        run.guided.push(run.wake.fate);
+        await say([{ text: story.flow.after[run.wake.fate] }]);
+      }
       await guide("start");
+      const thought = night.thought();
+      if (thought) await say([{ text: thought }]);
       run.awake = true;
     }
     if (known() === story.facts.length) await guide("full");
@@ -389,10 +397,20 @@
       if (await playHour()) return finale();
       night.advance();
       setPeople([]);
-      if (night.state.hour <= story.end) sound.fx("bell");
+      sound.fx("bell");
+      if (night.state.hour <= story.end) await bell();
     }
     save();
     return midnight();
+  }
+
+  /** 時計が進む。 */
+  async function bell() {
+    const { hour } = night.state;
+    hideAll();
+    setHeader(hour);
+    const list = story.flow.bells[hour];
+    await say([{ text: list[run.n % list.length] }]);
   }
 
   /** 1時間。みんなを集めたときだけ true。 */
@@ -427,8 +445,8 @@
     if (visit.present.length) await talk(visit.present);
     else {
       const found = night.search(to);
-      if (found.lines !== story.nothing || !(visit.scenes.length || visit.traces.length)) await say(found.lines);
-      if (found.lines !== story.nothing) note("跡", found.lines[0].text);
+      if (found.found || !(visit.scenes.length || visit.traces.length)) await say(found.lines);
+      if (found.found) note("跡", found.lines[0].text);
       await write(found.facts);
     }
     return false;
@@ -452,25 +470,33 @@
       const news = night.news(who);
       if (!news) continue;
       note("話", `${nameOf(who)}「${news.lines.find((l) => l.who === who).text}」`);
-      await say(news.lines);
+      onstage = [who];
+      await say([{ text: news.lead }, ...news.lines], { keep: true });
       break;
     }
+    // 断られたときと、大事な話を聞いたあとは、軽い一言で終わらせない
+    let last = null;
     for (let left = story.talksPerHour; left > 0; left--) {
       const people = present.filter((who) => night.talks(who).length);
-      if (!people.length) return;
+      if (!people.length) break;
       setPeople(present);
       const picked = await chooseTalk(people, `この時間に話せるのは、あと${left === 1 ? "一" : "二"}回`);
-      if (!picked) return;
+      if (!picked) break;
       const said = picked.say.match(/^「(.*)」$/);
       const answer = night.say(picked);
       onstage = [picked.to];
       if (said) await say([{ who: "you", text: said[1] }], { keep: true });
-      if (picked.every) {
+      if (picked.every && answer.news) {
         const line = answer.lines.find((l) => l.who === picked.to);
         note("話", `${nameOf(picked.to)}「${line.text}」`);
       }
       await say(answer.lines, { keep: true });
       await write(answer.facts);
+      last = answer.cold || (picked.facts || []).length ? null : picked.to;
+    }
+    if (last) {
+      onstage = [last];
+      await say(night.part(last), { keep: true });
     }
   }
 
@@ -522,12 +548,14 @@
     setHeader(24);
     setRoom(run.place);
     const omens = night.omens();
+    await bell();
     await guide(omens.length ? "midnight" : "calm");
     const to = await pickPlace("もうすぐ零時。どこにいる？", omens, false);
     await arrive(to);
     const { events, victim } = night.midnight(to);
     let fate = null;
-    for (const event of events) {
+    for (const [i, event] of events.entries()) {
+      if (i) await say([{ text: story.flow.between[event.kind] || story.flow.between.saved }], { keep: true });
       if (event.kind === "away") {
         fate = story.fates.find((f) => f.id === event.id);
         const swapped = fate.swap && event.victim !== fate.victim;
@@ -545,7 +573,7 @@
       sound.fx("death");
       run.past.push([run.n, end.title, `零時に、${nameOf(victim)}が死んだ。`]);
       await card([el("p", { textContent: `第${kanji(run.n)}夜` }), el("h2", { textContent: end.title }), el("p", { textContent: `${nameOf(victim)}が、死んだ。` })], { solid: true });
-      run.wake = { kind: "death", victim };
+      run.wake = { kind: "death", victim, fate: end.id };
     } else {
       run.past.push([run.n, "誰も死ななかった夜", to === "genkan" ? "零時に、玄関で戸の音を聞いた。" : "零時に、玄関のほうで戸が鳴った。"]);
       run.wake = { kind: "quiet" };
@@ -591,11 +619,11 @@
         missed = true;
         await say(miss);
       }
-      await say(step.right);
+      await say(night.answer(step));
     }
     await say(letter);
     run.place = "genkan";
-    meta.door = { n: run.n, met: run.met, facts: [...night.state.facts], night: night.save() };
+    meta.door = { n: run.n, met: run.met, facts: [...night.state.facts], shown: run.shown, night: night.save() };
     store();
     return atDoor();
   }
@@ -790,7 +818,7 @@
   function enter(state) {
     epoch += 1;
     sound.start();
-    run = structuredClone(state);
+    run = { ...FRESH(), ...structuredClone(state) };
     night = null;
     history = [];
     $("view").classList.remove("dawn");
@@ -798,7 +826,7 @@
     show("play");
   }
 
-  const FRESH = () => ({ phase: "prologue", scene: 0, n: 1, facts: ["letter"], met: [], visits: {}, notes: [], past: [], guided: [], place: "irori", wake: null, awake: false, night: null });
+  const FRESH = () => ({ phase: "prologue", scene: 0, n: 1, facts: ["letter"], met: [], visits: {}, shown: {}, notes: [], past: [], guided: [], place: "irori", wake: null, awake: false, night: null });
 
   function resume() {
     enter(meta.run);
@@ -808,9 +836,9 @@
   }
 
   function enterDoor() {
-    const { n, met, facts, night: saved } = meta.door;
+    const { n, met, facts, shown, night: saved } = meta.door;
     const kept = meta.run;
-    enter({ ...FRESH(), phase: "night", n, met, facts, place: "genkan" });
+    enter({ ...FRESH(), phase: "night", n, met, facts, shown, place: "genkan" });
     startNight(saved);
     meta.run = kept;
     return atDoor();

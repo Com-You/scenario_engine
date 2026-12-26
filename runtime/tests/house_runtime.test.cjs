@@ -152,3 +152,48 @@ test("選択器には、本人が関わった出来事だけを渡す", async ()
   assert.ok(!of("黒部") || !of("黒部").question.includes(hint));
   assert.ok(["陸", "灯里"].some((n) => of(n) && of(n).question.includes(hint)));
 });
+
+test("同じ行動は、書き方を変えて見せ、尽きたら短く言い換える", () => {
+  const shown = {};
+  const see = () => set(make({ shown }), "r_tea").enter("ume").scenes[0].lines;
+  const { lines, takes } = act("r_tea");
+  assert.deepEqual([see(), see(), see()], [lines, ...takes]);
+  assert.deepEqual(see().map((l) => l.text), [`陸が、${act("r_tea").hint}。前の夜にも見た。`]);
+});
+
+test("一つの部屋で重なる行動は2つまでで、内緒の行動には誰も居合わせない", async () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const night = make({ seed });
+    for (; night.state.hour <= story.end; night.advance()) {
+      const now = await night.plan();
+      for (const place of story.places) {
+        const here = now.filter((a) => a.place === place.id);
+        // 眠ってしまったひなだけは、行き場がなければ3つ目になる
+        assert.ok(here.filter((a) => a.id !== "h_sleep").length <= 2, `${seed}: ${here.map((a) => a.id)}`);
+        assert.ok(here.length <= 1 || !here.some((a) => a.private), `${seed}: ${here.map((a) => a.id)}`);
+      }
+      night.enter(null);
+    }
+  }
+});
+
+test("同じ部屋で2つのことが起きると、つなぎの一文が入る", () => {
+  const { scenes } = set(make(), "s_mend", "h_draw").enter("irori");
+  assert.ok(story.flow.joins.includes(scenes[1].lines[0].text));
+});
+
+test("外へ出ないと約束した灯里は、その夜、雪の中へ出ていかない", () => {
+  const night = make({ facts: new Set(ALL) });
+  night.state.vars.resolve = 9;
+  assert.ok(night.coming().some((f) => f.id === "snow"));
+  night.say(story.talks.find((t) => t.id === "t_a_stay"));
+  assert.ok(!night.coming().some((f) => f.id === "snow"));
+});
+
+test("別れぎわの一言は、親しさで変わる", () => {
+  const night = make();
+  const of = (tier) => story.flow.part.riku[tier];
+  assert.ok(of(0).includes(night.part("riku")));
+  night.state.trust.riku = 9;
+  assert.ok(of(2).includes(night.part("riku")));
+});
