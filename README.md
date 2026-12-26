@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # scenario-engine（検証）
 
 事前生成したシナリオ候補プール＋決定的シミュレーション＋選択/演出LLM層を分離し、複数のゲームで再利用できるシナリオ生成基盤を作るプロジェクト。数値更新は候補の effects をプログラムで適用し、LLM には選択と台詞の微調整だけを担わせる（bounded autonomy）。
@@ -87,3 +88,6 @@ python scripts/generation_cli.py generate --pack <pack.json> --effects <effects.
 - spec の承認（`docs/spec/scenario-engine.md`、U-001〜U-004 参照）
 - `.venv` の作成と開発依存（pytest/ruff/mypy）のインストール承認（現在はグローバル環境で暫定検証）
 - git init / 初回コミット（指示があるまで行わない）
+=======
+# scenario_engine
+>>>>>>> e56664f7315d3f635f00990a8951e5a2e98a38e1
