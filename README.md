@@ -50,6 +50,7 @@
 - UI演出: `docs/design/ui-interaction.md`
 - 用語集: `docs/glossary.md`
 - ループ仕様・記録: `docs/loop/`
+- 認識合わせの進め方（共有ホワイトボード）: `.agents/skills/alignment-whiteboard/SKILL.md`
 - 作業契約: `AGENTS.md`（詳細ルールは `.agents/rules/`）
 
 ## 検証プロトタイプ（世界系シミュレーションUI）

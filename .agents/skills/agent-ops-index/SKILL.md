@@ -49,6 +49,7 @@ metadata:
 | リンク切れ | doc freshness harness（検出）→ 採用時は fix-markdown-links（決定論修正） |
 | 実装後の関連 docs 内容 | `skills/sync-related-docs` → リンク検証 |
 | docs のみ変更 | 対象 SSOT → 相対リンク・パス検索（全文スキャン） |
+| 本人との認識合わせ（図解・ホワイトボード） | `skills/alignment-whiteboard` |
 | 調査（何を読むべきか未確定） | 調査メモ＋未決事項の台帳化（`decision-records` 未決台帳・採用時） |
 | リリース | release 手順 / `phases/release` |
 | 指摘の取り込み（仕様書・設計書・コード・文書） | `skills/metacognitive-revision`（採用時。対象複合条件のみ。単独「検証して」は対象なしでは発火しない） |
