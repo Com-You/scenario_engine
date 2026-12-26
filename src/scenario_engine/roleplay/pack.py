@@ -38,6 +38,7 @@ class Character:
 
     ``is_player`` の役は、事前生成ではLLMが演じ、ゲーム中は人間が操作する。
     ``moods`` は周ごとに1つ選ぶ「今日の気分」で、同じモデルでも展開を散らす。
+    ``never_says`` は役の口調に合わない言葉で、これを含む台詞は候補にしない。
     """
 
     id: str
@@ -47,6 +48,7 @@ class Character:
     goal: str
     is_player: bool
     moods: tuple[str, ...] = ()
+    never_says: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -268,13 +270,17 @@ def _parse_cast(value: object) -> tuple[Character, ...]:
     cast = []
     keys = {"id", "name", "personality", "speech", "goal"}
     for item in _items(value, "cast", 2, 20):
-        data = _obj(item, "cast の要素", keys, {"is_player", "moods"})
+        data = _obj(item, "cast の要素", keys, {"is_player", "moods", "never_says"})
         is_player = data.get("is_player", False)
         if not isinstance(is_player, bool):
             raise PackError("is_player は真偽値で指定してください")
         texts = {key: _text(data[key], f"cast.{key}") for key in keys}
         moods = tuple(_text(m, "moods", 100) for m in _items(data.get("moods", []), "moods", 0, 50))
-        cast.append(Character(**texts, is_player=is_player, moods=moods))
+        never = tuple(
+            _text(word, "never_says", 20)
+            for word in _items(data.get("never_says", []), "never_says", 0, 50)
+        )
+        cast.append(Character(**texts, is_player=is_player, moods=moods, never_says=never))
     _unique([character.id for character in cast], "cast")
     if sum(character.is_player for character in cast) != 1:
         raise PackError("プレイヤー役はちょうど1人にしてください")

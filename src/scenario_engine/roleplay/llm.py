@@ -101,10 +101,13 @@ class OpenAICompatibleModel:
         return data
 
 
-def load_models(path: str | Path, role_ids: list[str]) -> dict[str, ChatModel]:
+def load_models(
+    path: str | Path, role_ids: list[str], temperature: float | None = None
+) -> dict[str, ChatModel]:
     """役ごとのモデル設定を読む。
 
     形式: ``{"役ID": {"base_url": ..., "model": ..., "api_key_env": ...}}``。
+    ``temperature`` を渡すと、設定ファイルの値より優先する。
 
     Raises:
         ValueError: 役の過不足・未知のキー・URL の不正。
@@ -123,5 +126,7 @@ def load_models(path: str | Path, role_ids: list[str]) -> dict[str, ChatModel]:
         parsed = urlsplit(str(row["base_url"]))
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError(f"{role_id} の base_url は http(s) の URL で指定してください")
+        if temperature is not None:
+            row = {**row, "temperature": temperature}
         models[role_id] = OpenAICompatibleModel(**row)
     return models

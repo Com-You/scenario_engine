@@ -4,6 +4,8 @@ from scenario_engine.roleplay.library import (
     build_library,
     candidates_from_run,
     fill_slot,
+    fits_act,
+    fits_any_topic,
     odd_reply,
 )
 from scenario_engine.roleplay.llm import ChatModel, ModelError, OpenAICompatibleModel, load_models
@@ -23,6 +25,8 @@ __all__ = [
     "build_library",
     "candidates_from_run",
     "fill_slot",
+    "fits_act",
+    "fits_any_topic",
     "load_models",
     "load_pack",
     "odd_reply",

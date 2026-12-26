@@ -86,15 +86,17 @@
 
     allowed(source, target, previous) {
       const band = this.band(source, target);
+      return this.possible(source, target, previous)
+        .filter((act) => !act.bands || act.bands.includes(band));
+    }
+
+    /** 気持ちの段階を問わず、流れと交際の状態からできる行動。人間の入力に使う。 */
+    possible(source, target, previous) {
       const status = this.status(source, target);
       return this.pack.acts.filter((act) => {
         const repliesTo = act.replies_to || [];
         const fits = previous === null ? repliesTo.length === 0 : repliesTo.includes(previous);
-        return (
-          fits &&
-          (!act.bands || act.bands.includes(band)) &&
-          (!act.statuses || act.statuses.includes(status))
-        );
+        return fits && (!act.statuses || act.statuses.includes(status));
       });
     }
 
@@ -333,12 +335,13 @@
     /**
      * 自由入力を行動に対応づける。どれにも当たらなければ null。
      * 相手の行動への返事待ちなら、先に返事として読み、違えば新しい話として読む。
+     * 気持ちは人間が決めるものなので、数値の段階では選択肢を縛らない。
      */
     async classify(text, to, previous) {
       const { state, player } = this;
       if (previous !== null) {
         const reply = await this.matchAct(
-          text, to, state.allowed(player.id, to, previous),
+          text, to, state.possible(player.id, to, previous),
           `${this.name(to)}がした行動: ${this.act(previous).label}（${this.act(previous).hint}）\n` +
             "それに対する返事の種類を選ぶ。",
           "返事になっていない（別の話、意味不明）",
@@ -346,7 +349,7 @@
         if (reply !== null) return reply;
       }
       return this.matchAct(
-        text, to, state.allowed(player.id, to, null), "入力の種類を選ぶ。",
+        text, to, state.possible(player.id, to, null), "入力の種類を選ぶ。",
         "どれにも当たらない（意味不明、会話になっていない）",
       );
     }

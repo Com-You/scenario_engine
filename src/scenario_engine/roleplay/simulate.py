@@ -77,10 +77,14 @@ def line_problem(pack: Pack, speaker: str, target: str, text: str) -> str | None
         return "blocked"
     if any(text.startswith(c.name) for c in pack.cast if c.id != target):
         return "wrong_name"
+    if any(word in text for word in pack.character(speaker).never_says):
+        return "out_of_character"
     labels = [act.label for act in pack.acts] + [odd.label for odd in pack.odd_replies]
     if text in labels or any(len(label) >= 5 and label in text for label in labels):
         return "repeats_instruction"
-    if any(f"「{act.label}」" in text or act.hint in text for act in pack.acts):
+    if any(
+        f"「{act.label}」" in text or act.hint in text or text in act.examples for act in pack.acts
+    ):
         return "repeats_instruction"
     return None
 
@@ -183,6 +187,12 @@ class RoleActor:
         for number, (act, target) in enumerate(shown, 1):
             name = self.pack.character(target).name
             lines.append(f"{number}. {name}に対して「{act.label}」: {act.hint}")
+            if len(shown) == 1:
+                lines.append(f"この台詞だけを読んだ人にも「{act.label}」だと伝わるよう、")
+                lines.append("驚きや相づちだけで終わらせず、はっきり言葉にする。")
+                if act.examples:
+                    examples = "".join(f"「{text}」" for text in act.examples)
+                    lines.append(f"意味の例（同じ文は使わず、自分の話し方で書く）: {examples}")
         lines.append('形式: {"n": 番号, "text": "台詞"}')
         return "\n".join(lines)
 

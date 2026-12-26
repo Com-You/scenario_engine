@@ -246,3 +246,12 @@ test("不正な接続設定・候補集・入力は受け付けない", async ()
   await assert.rejects(session.say("あ".repeat(201), "natsume"));
   await assert.rejects(session.say("やあ", "player"));
 });
+
+test("プレイヤーの気持ちの数値がどうであっても、誘いは誘いとして読む", async () => {
+  for (const feeling of [0, 50, 100]) {
+    const session = newSession({ selector: scripted("誘う") });
+    session.state.feelings["player>natsume"] = feeling;
+    const [input] = await session.say("一緒に帰ろうよ", "natsume");
+    assert.equal(input.act, "invite");
+  }
+});

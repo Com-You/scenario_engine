@@ -4,6 +4,7 @@
     python scripts/roleplay_cli.py run   --pack P --models M --out DIR --runs 20 --seed 1
     python scripts/roleplay_cli.py odd   --pack P --models M --out DIR --per-stage 3
     python scripts/roleplay_cli.py fill  --pack P --models M --out DIR --slots misses.json
+    python scripts/roleplay_cli.py check --pack P --models M --out DIR
     python scripts/roleplay_cli.py build --pack P --out DIR --library library.json
 """
 
@@ -20,19 +21,24 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from scenario_engine.roleplay import (  # noqa: E402
+    ModelError,
     Pack,
     RoleActor,
     build_library,
     candidates_from_run,
     fill_slot,
+    fits_act,
+    fits_any_topic,
     load_models,
     load_pack,
     odd_reply,
     run_once,
 )
 from scenario_engine.roleplay.library import SLOT_KEYS, state_for_slot  # noqa: E402
+from scenario_engine.roleplay.simulate import line_problem  # noqa: E402
 
 EXTRA_FILE = "extra.jsonl"
+CHECK_FILE = "checked.jsonl"
 
 
 def _write_json(path: Path, data: object) -> None:
@@ -42,8 +48,7 @@ def _write_json(path: Path, data: object) -> None:
     temporary.replace(path)
 
 
-def _read_extra(out: Path) -> list[dict]:
-    path = out / EXTRA_FILE
+def _read_lines(path: Path) -> list[dict]:
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
@@ -80,8 +85,10 @@ def command_run(args: argparse.Namespace, pack: Pack) -> None:
         if not (out / f"run-{seed}.json").exists()
     ]
 
+    models = load_models(args.models, [c.id for c in pack.cast])
+
     def one(seed: int) -> dict:
-        actors = _make_actors(pack, args.models)
+        actors = {role: RoleActor(pack, role, model) for role, model in models.items()}
         record = run_once(pack, actors, seed)
         record["rejected"] = {role: actor.rejected for role, actor in actors.items()}
         _write_json(out / f"run-{seed}.json", record)
@@ -93,16 +100,20 @@ def command_run(args: argparse.Namespace, pack: Pack) -> None:
 
 
 def command_odd(args: argparse.Namespace, pack: Pack) -> None:
-    """変な入力への反応を、役と段階ごとに作る。"""
+    """変な入力への反応を、役と段階ごとに指定の件数まで作る。"""
     actors = _make_actors(pack, args.models)
+    out = Path(args.out)
+    have = Counter(
+        (c["speaker"], c["stage"]) for c in _all_candidates(out, pack) if c["kind"] == "odd"
+    )
     jobs = [
         lambda role=c.id, odd=odd, seed=n: odd_reply(pack, actors[role], odd, seed)
         for c in pack.cast
         if not c.is_player
         for odd in pack.odd_replies
-        for n in range(args.per_stage)
+        for n in range(have[c.id, odd.id], args.per_stage)
     ]
-    print(f"変な入力への反応: {_collect(Path(args.out), jobs, args.workers)}/{len(jobs)} 件")
+    print(f"変な入力への反応: {_collect(out, jobs, args.workers)}/{len(jobs)} 件")
 
 
 def command_fill(args: argparse.Namespace, pack: Pack) -> None:
@@ -130,10 +141,67 @@ def command_fill(args: argparse.Namespace, pack: Pack) -> None:
 
 
 def _all_candidates(out: Path, pack: Pack) -> list[dict]:
-    found = _read_extra(out)
+    """記録と補充分から、検査で外れたものを除いた候補を集める。"""
+    # 補充分も、今の設定パックの禁止語や口調に照らして見直す
+    found = [
+        candidate
+        for candidate in _read_lines(out / EXTRA_FILE)
+        if not line_problem(pack, candidate["speaker"], candidate["to"], candidate["text"])
+    ]
     for path in sorted(out.glob("run-*.json")):
         found += candidates_from_run(pack, json.loads(path.read_text(encoding="utf-8")))
-    return found
+    rejected = {row["id"] for row in _read_lines(out / CHECK_FILE) if not row["ok"]}
+    return [candidate for candidate in found if candidate["id"] not in rejected]
+
+
+def command_check(args: argparse.Namespace, pack: Pack) -> None:
+    """台詞が行動に合い、別の周に混ぜても通じるかを、別の役のモデルに判定させる。
+
+    済んだ候補は飛ばす。
+    """
+    out = Path(args.out)
+    judges = load_models(args.models, [c.id for c in pack.cast], temperature=0.0)
+    npcs = [c.id for c in pack.cast if not c.is_player]
+    done = {row["id"] for row in _read_lines(out / CHECK_FILE)}
+    todo = {
+        c["id"]: c
+        for c in _all_candidates(out, pack)
+        if c["speaker"] in npcs and c["id"] not in done
+    }
+
+    def ask(test: Callable[..., bool], candidate: dict) -> bool | None:
+        others = [role for role in npcs if role != candidate["speaker"]]
+        judge = judges[others[0] if others else next(c.id for c in pack.cast if c.is_player)]
+        try:
+            return test(pack, judge, candidate)
+        except ModelError:
+            return None  # 判定できなかった分は、次に実行したときにやり直す
+
+    passed = 0
+    with (
+        ThreadPoolExecutor(args.workers) as executor,
+        (out / CHECK_FILE).open("a", encoding="utf-8") as sink,
+    ):
+
+        def record(candidate: dict, ok: bool) -> int:
+            sink.write(json.dumps({"id": candidate["id"], "ok": ok}) + "\n")
+            sink.flush()
+            return int(ok)
+
+        # 同じ検査を続けて流す。指示文が同じだと、モデルが前半を使い回せて速い
+        replies = []
+        rows = list(todo.values())
+        for candidate, ok in zip(rows, executor.map(lambda c: ask(fits_act, c), rows), strict=True):
+            if ok and candidate.get("previous"):
+                replies.append(candidate)
+            elif ok is not None:
+                passed += record(candidate, ok)
+        for candidate, ok in zip(
+            replies, executor.map(lambda c: ask(fits_any_topic, c), replies), strict=True
+        ):
+            if ok is not None:
+                passed += record(candidate, ok)
+    print(f"台詞の検査: {len(todo)} 件中 {passed} 件が合格")
 
 
 def command_build(args: argparse.Namespace, pack: Pack) -> None:
@@ -151,6 +219,7 @@ def main() -> None:
         "run": command_run,
         "odd": command_odd,
         "fill": command_fill,
+        "check": command_check,
         "build": command_build,
     }
     for name, handler in handlers.items():
