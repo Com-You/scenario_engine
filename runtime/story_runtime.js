@@ -84,6 +84,19 @@
         }
       }
     }
+    const sceneIds = new Set(story.scenes.map((s) => s.id));
+    for (const page of story.prologue || []) checkLines(page.lines, "prologue");
+    for (const bridge of story.bridges || []) {
+      need(sceneIds.has(bridge.before), `${bridge.id}: つなぐ先の場面がない`);
+      for (const part of bridge.parts) {
+        checkWhen(part.when, bridge.id);
+        checkLines(part.lines, bridge.id);
+      }
+    }
+    if (story.days) {
+      const days = new Set(story.days.map((d) => d.day));
+      for (const scene of story.scenes) need(days.has(scene.day), `${scene.id}: ${scene.day}日目の見出しがない`);
+    }
     need(stats.has(story.result.stat), "result.stat がない");
     for (const b of story.result.bonus || []) checkWhen(b.when, "result");
     need(story.endings.length && !story.endings.at(-1).when, "最後の結末は条件なしにする");
@@ -104,6 +117,8 @@
       checkStory(story);
       this.story = story;
       this.selector = selector;
+      this.seed = seed;
+      this.cursor = 0;
       this.rng = createRng(seed);
       this.fallback = new RandomSelector(this.rng);
       this.state = {
@@ -136,18 +151,46 @@
 
     /** 最初から結末まで進め、起きたことの列を返す。 */
     async play() {
-      for (const scene of this.story.scenes) {
-        if (matches(scene.when, this.state)) await this.playScene(scene);
+      for (let turn = this.nextScene(); turn; turn = this.nextScene()) {
+        await this.act(turn, await this.pickOption(turn));
       }
       this.finish();
       return this.log;
     }
 
-    async playScene(scene) {
-      const { state } = this;
-      const setup = scene.setup.find((s) => matches(s.when, state)).text;
-      const options = scene.options.filter((o) => matches(o.when, state));
-      const option = await this.choose(scene, scene.chooser, setup, scene.question, options, options[0].responder);
+    /** 条件に合う次の場面を開く。場面の前のつなぎの文章があれば、いっしょに渡す。残りが無ければ null。 */
+    nextScene() {
+      const { state, story } = this;
+      while (this.cursor < story.scenes.length) {
+        const scene = story.scenes[this.cursor++];
+        if (!matches(scene.when, state)) continue;
+        const bridge = (story.bridges || []).find((b) => b.before === scene.id);
+        const lines = bridge
+          ? bridge.parts.filter((p) => matches(p.when, state)).flatMap((p) => p.lines) : [];
+        if (lines.length) {
+          const { id, time, place, title, present } = bridge;
+          this.log.push({ kind: "bridge", id, day: scene.day, time, place, title, present, lines });
+        }
+        return {
+          scene,
+          bridge: lines.length ? this.log.at(-1) : null,
+          setup: scene.setup.find((s) => matches(s.when, state)).text,
+          options: scene.options.filter((o) => matches(o.when, state)),
+        };
+      }
+      return null;
+    }
+
+    /** 行動する役の行動を選ばせる。人が選ぶときは呼ばず、act に直接渡す。 */
+    pickOption({ scene, setup, options }) {
+      return this.choose(scene, scene.chooser, setup, scene.question, options, options[0].responder);
+    }
+
+    /**
+     * 選んだ行動を実行し、相手の反応まで進める。respond を渡すと、反応を SLM ではなくその関数で決める
+     * （人が演じる役が反応するときに使う）。
+     */
+    async act({ scene, setup, options }, option, respond) {
       this.apply(option);
       const entry = {
         kind: "scene", id: scene.id, day: scene.day, time: scene.time, place: scene.place,
@@ -157,29 +200,32 @@
       let memory = option.memory;
       if (option.responses) {
         const said = option.lines.map((l) => (l.speaker ? `${this.person(l.speaker).name}「${l.text}」` : l.text)).join("");
-        const response = await this.choose(
+        const reaction = respond ? await respond(option.responses) : await this.choose(
           scene, option.responder, `${setup}\n${said}`,
           `${this.person(scene.chooser).name}の言葉や行動に、${this.person(option.responder).name}はどう反応するか`,
-          option.responses, scene.chooser);
-        this.apply(response);
-        Object.assign(entry, { responder: option.responder, response: response.id, responseLabel: response.label });
-        entry.lines.push(...response.lines);
-        memory += `（${this.person(option.responder).name}は、${response.label}）`;
+          option.responses, scene.chooser, option);
+        this.apply(reaction);
+        Object.assign(entry, { responder: option.responder, response: reaction.id, responseLabel: reaction.label });
+        entry.lines.push(...reaction.lines);
+        memory += `（${this.person(option.responder).name}は、${reaction.label}）`;
       }
       const known = new Set([...scene.present, option.responder].filter(Boolean));
-      this.memories.push({ text: memory, known });
+      this.memories.push({ text: memory, known, day: scene.day });
       this.log.push(entry);
+      return entry;
     }
 
-    apply({ feelings = {}, stats = {}, flags = [] }) {
+    /** 効果を反映する。result は、ゲームの側で試合の勝ち負けを決めたときだけ渡す。 */
+    apply({ feelings = {}, stats = {}, flags = [], result }) {
       const { state } = this;
+      if (result) this.decided = result;
       for (const [key, delta] of Object.entries(feelings)) state.feelings[key] = clamp(state.feelings[key] + delta);
       for (const [key, delta] of Object.entries(stats)) state.stats[key] = Math.max(0, state.stats[key] + delta);
       for (const flag of flags) state.flags.add(flag);
     }
 
     /** 本人が知っていることだけを渡し、選択肢の番号を選ばせる。 */
-    async choose(scene, who, setup, question, choices, partner) {
+    async choose(scene, who, setup, question, choices, partner, option) {
       const me = this.person(who);
       // 並び順の癖が出ないように、毎回混ぜて見せる
       const list = choices.map((c) => [this.rng(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
@@ -188,6 +234,7 @@
       const feelings = people.map((id) => `${this.person(id).name}を${feelingWord(this.state.feelings[`${who}>${id}`])}`);
       const request = {
         purpose: "story",
+        keys: list.map((c) => `${scene.id}/${option ? `${option.id}/` : ""}${c.id}`),
         instruction:
           `物語の登場人物${me.name}の行動を選ぶ。${me.name}の性格: ${me.personality} 本人だけの事情: ${me.secret}\n` +
           "性格、気持ち、これまでの経緯から、いちばん自然な行動の番号を選ぶ。",
@@ -216,10 +263,12 @@
     finish() {
       const { state, story } = this;
       const bonus = (story.result.bonus || []).filter((b) => matches(b.when, state)).reduce((sum, b) => sum + b.add, 0);
+      this.bonus = bonus;
       this.score = state.stats[story.result.stat] + bonus;
-      state.result = this.score >= story.result.min ? "win" : "lose";
+      state.result = this.decided || (this.score >= story.result.min ? "win" : "lose");
       const ending = story.endings.find((e) => matches(e.when, state));
       this.log.push({ kind: "result", result: state.result, lines: story.result[state.result] });
+      this.ending = ending;
       this.log.push({ kind: "ending", id: ending.id, title: ending.title, lines: ending[state.result] });
       for (const group of story.epilogue) {
         const variant = group.variants.find((v) => matches(v.when, state));
@@ -230,5 +279,98 @@
     }
   }
 
-  return { StoryRun, checkStory, matches };
+  /** SLM につながないときに使う。前に SLM で回した周の回数を重みにして選ぶ。 */
+  class TendencySelector {
+    constructor(counts, rng) {
+      this.counts = counts;
+      this.random = new RandomSelector(rng);
+    }
+
+    pick(request) {
+      const weight = (index) => 1 + (this.counts[request.keys[index]] || 0);
+      return this.random.pick({ ...request, weight });
+    }
+  }
+
+  /** 周の記録から、選ばれた回数を数える。 */
+  function countChoices(plays) {
+    const counts = {};
+    const add = (key) => { counts[key] = (counts[key] || 0) + 1; };
+    for (const { path } of plays) {
+      for (const [scene, option, response] of path) {
+        add(`${scene}/${option}`);
+        if (response) add(`${scene}/${option}/${response}`);
+      }
+    }
+    return counts;
+  }
+
+  /**
+   * 選ばれた行動と反応の列から、同じ周をもう一度作る。セーブの読み込みと、見本の周の表示に使う。
+   *
+   * extras は、試合の出来など、ゲーム側が場面の前に加えた効果（場面の id → 効果）。
+   * 列が途中で終わっていれば、その次の場面の直前で止まった周を返す。
+   */
+  async function replay({ story, selector, seed, path, extras = {} }) {
+    const run = new StoryRun({ story, selector, seed });
+    const steps = new Map(path.map(([scene, ...step]) => [scene, step]));
+    for (;;) {
+      const at = { cursor: run.cursor, logged: run.log.length };
+      const turn = run.nextScene();
+      if (!turn) break;
+      const step = steps.get(turn.scene.id);
+      if (!step) {
+        run.cursor = at.cursor;
+        run.log.length = at.logged;
+        return run;
+      }
+      run.apply(extras[turn.scene.id] || {});
+      const option = turn.options.find((o) => o.id === step[0]);
+      const response = ((option && option.responses) || []).find((r) => r.id === step[1]);
+      if (!option || (option.responses && !response)) throw new Error(`${turn.scene.id}: 記録された行動を選べません`);
+      await run.act(turn, option, () => response);
+    }
+    run.finish();
+    return run;
+  }
+
+  /**
+   * 結末を分けた場面を挙げる。why は、made（条件をそろえた）、added（数値を積んだ）、
+   * missed（別の行動なら変わった）、moved（気持ちが大きく動いた）のどれか。
+   */
+  function turningPoints(run, limit = 4) {
+    const { story, ending } = run;
+    const when = ending.when || {};
+    const played = run.log.filter((e) => e.kind === "scene").map((entry) => {
+      const scene = story.scenes.find((s) => s.id === entry.id);
+      const option = scene.options.find((o) => o.id === entry.option);
+      const response = (option.responses || []).find((r) => r.id === entry.response);
+      return { entry, scene, done: [option, response].filter(Boolean) };
+    });
+    const found = new Map();
+    const add = ({ entry }, why) => { if (!found.has(entry.id)) found.set(entry.id, { entry, why }); };
+    const sets = (effects, flags) => effects.some((e) => (e.flags || []).some((f) => flags.includes(f)));
+    const needed = [...(when.all || []), ...(when.any || [])];
+    for (const p of played) if (sets(p.done, needed)) add(p, "made");
+    for (const c of when.stats || []) {
+      if (c.min === undefined) continue;
+      played.map((p) => [p.done.reduce((sum, e) => sum + ((e.stats || {})[c.id] || 0), 0), p])
+        .filter(([sum]) => sum > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, p]) => add(p, "added"));
+    }
+    // どの結末の条件にも届かなかったときは、届くはずだった場面を挙げる
+    const others = ending.when ? when.none || [] : story.endings.flatMap((e) => [...((e.when || {}).all || []), ...((e.when || {}).any || [])]);
+    for (const p of played) {
+      const could = p.scene.options.filter((o) => p.entry.offered.includes(o.id)).flatMap((o) => [o, ...(o.responses || [])]);
+      if (found.size < limit && sets(could, others) && !sets(p.done, others)) add(p, "missed");
+    }
+    // 条件からは挙げられないときは、気持ちがいちばん動いた場面を挙げる
+    if (!found.size) {
+      const moved = ({ done }) => done.flatMap((e) => Object.values(e.feelings || {})).reduce((sum, v) => sum + Math.abs(v), 0);
+      [...played].sort((a, b) => moved(b) - moved(a)).slice(0, 3).forEach((p) => add(p, "moved"));
+    }
+    const order = played.map((p) => p.entry.id);
+    return [...found.values()].slice(0, limit).sort((a, b) => order.indexOf(a.entry.id) - order.indexOf(b.entry.id));
+  }
+
+  return { StoryRun, TendencySelector, checkStory, countChoices, feelingWord, matches, replay, turningPoints };
 });

@@ -1,0 +1,11 @@
+{
+  "name": "week-battle",
+  "private": true,
+  "description": "物語の試合で使う3D戦闘のビルド",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "esbuild": "0.28.2",
+    "three": "0.186.1"
+  }
+}

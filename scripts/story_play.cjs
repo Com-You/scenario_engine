@@ -4,6 +4,7 @@
  * node scripts/story_play.cjs --story data/stories/part1_week.json [--plays 10] [--seed 1]
  *   [--slm config.json]  SLM の接続設定。省くと乱数で選ぶ
  *   [--out plays.json]   周ごとの記録の出力先
+ *   [--paths paths.json] 選ばれた行動と反応の列だけの出力先（ゲームに同梱する）
  */
 "use strict";
 const fs = require("node:fs");
@@ -14,7 +15,7 @@ function readArgs(argv) {
   const args = { plays: "10", seed: "1" };
   for (let i = 0; i < argv.length; i += 2) {
     const name = argv[i].replace(/^--/, "");
-    if (!["story", "plays", "seed", "slm", "out"].includes(name) || argv[i + 1] === undefined) {
+    if (!["story", "plays", "seed", "slm", "out", "paths"].includes(name) || argv[i + 1] === undefined) {
       throw new Error(`引数が不正です: ${argv[i]}`);
     }
     args[name] = argv[i + 1];
@@ -51,6 +52,15 @@ async function main() {
       stats: run.state.stats, flags: [...run.state.flags], feelings: run.state.feelings, log,
     });
     if (args.out) fs.writeFileSync(args.out, JSON.stringify(plays, null, 1) + "\n");
+  }
+  if (args.paths) {
+    const compact = plays.map((p) => ({
+      seed: p.seed, ending: p.ending, result: p.result,
+      path: p.log.filter((e) => e.kind === "scene").map((e) => [e.id, e.option, e.response].filter(Boolean)),
+    }));
+    const lines = compact.map((p) => `  ${JSON.stringify(p)}`).join(",\n");
+    const model = slm ? slm[slm.mode].model : "random";
+    fs.writeFileSync(args.paths, `{\n "story": "${story.id}", "model": "${model}", "plays": [\n${lines}\n ]\n}\n`);
   }
   console.log(JSON.stringify({
     plays: plays.length, endings, distinct_paths: paths.size, choices, totals,
