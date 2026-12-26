@@ -192,8 +192,110 @@ test("外へ出ないと約束した灯里は、その夜、雪の中へ出て�
 
 test("別れぎわの一言は、親しさで変わる", () => {
   const night = make();
-  const of = (tier) => story.flow.part.riku[tier];
-  assert.ok(of(0).includes(night.part("riku")));
+  const among = (tier, lines) => story.flow.part.riku[tier].some((x) => JSON.stringify(night.fit(x)) === JSON.stringify(lines));
+  assert.ok(among(0, night.part("riku")));
   night.state.trust.riku = 9;
-  assert.ok(of(2).includes(night.part("riku")));
+  assert.ok(among(2, night.part("riku")));
+});
+
+const talk = (id) => story.talks.find((t) => t.id === id);
+const fate = (id) => story.fates.find((f) => f.id === id);
+const at = (night, place, ...present) => Object.assign(night.state, { place, present: new Set(present) }) && night;
+
+test("地の文に出てくる物は、その物がある部屋でだけ使える", () => {
+  const broken = structuredClone(story);
+  broken.talks.find((t) => t.id === "t_r_akari").lines.push({ text: "陸は、棚から瓶を出した。" });
+  assert.throws(() => checkHouse(broken), /t_r_akari: 「棚」は/);
+  const lines = (place) => at(make({ facts: new Set(ALL) }), place, "riku").say(talk("t_r_akari")).lines.map((l) => l.text).join("");
+  assert.match(lines("kitchen"), /棚から蜂蜜/);
+  assert.doesNotMatch(lines("genkan"), /棚/);
+});
+
+test("本人の前でその人の話はせず、人目があれば切り出せないとわかる", () => {
+  const night = make({ facts: new Set(ALL) });
+  at(night, "ume", "riku", "akari");
+  assert.ok(!night.talks("riku").includes(talk("t_r_akari")));
+  at(night, "ume", "riku");
+  assert.ok(night.talks("riku").includes(talk("t_r_akari")));
+  const early = make({ facts: new Set(["letter", "sayo"]) });
+  assert.equal(at(early, "ume", "akari", "riku").hushed("akari"), true);
+  assert.equal(at(early, "ume", "akari").hushed("akari"), false);
+});
+
+test("もう本人が知っていることは、言えなくなる", () => {
+  const night = at(make({ facts: new Set(ALL) }), "kitchen", "riku");
+  night.say(talk("t_r_akari"));
+  assert.ok(night.state.flags.has("riku_knows"));
+  const other = at(make({ facts: new Set(ALL) }), "kitchen", "riku");
+  other.apply({ flags: ["riku_knows"] });
+  assert.ok(!other.talks("riku").includes(talk("t_r_akari")));
+});
+
+test("手帳には聞いたことだけを書き、新しい中身は書き足し、おおまかな話は重ねない", () => {
+  const texts = {};
+  const night = make({ texts });
+  night.say(talk("t_h_stone"));
+  assert.equal(texts.sayo.length, 1);
+  assert.doesNotMatch(texts.sayo[0], /十九歳/);
+  night.state.trust.sumie = 9;
+  night.say(talk("t_s_sayo"));
+  assert.match(texts.sayo[1], /十九歳/);
+  const reverse = {};
+  const later = make({ texts: reverse });
+  later.state.trust.sumie = 9;
+  later.say(talk("t_s_sayo"));
+  later.learn(["sayo"]);
+  assert.equal(reverse.sayo.length, 1);
+});
+
+test("届く言葉は、知っているか親しいときだけ選べる", () => {
+  const night = make();
+  const snow = fate("snow");
+  assert.ok(night.pleas(snow).every((p) => !p.ok));
+  assert.equal(night.confront(snow, night.pleas(snow)[0]).why, snow.lack);
+  const wise = make({ facts: new Set(ALL) });
+  const right = wise.pleas(snow).find((p) => p.ok);
+  const wrong = wise.pleas(snow).find((p) => !p.ok);
+  assert.equal(wise.confront(snow, wrong).why, story.missed);
+  assert.equal(make({ facts: new Set(ALL) }).confront(snow, right).kind, "saved");
+});
+
+test("止めた人は、そのあと同じ夜に同じことをしない", () => {
+  const night = make({ facts: new Set(ALL) });
+  CAUSE.snow(night.state);
+  night.confront(fate("snow"), night.pleas(fate("snow")).find((p) => p.ok));
+  assert.ok(!night.coming().some((f) => f.id === "snow"));
+});
+
+test("何が効いたかは、したことを取り消して確かめる", () => {
+  const night = make({ facts: new Set(ALL) });
+  night.apply({ vars: { resolve: 9 } });
+  night.say(talk("t_a_stay"));
+  night.say(talk("t_h_play"));
+  assert.deepEqual(night.causes().map((c) => [c.id, c.by.map((b) => b.say)]), [["snow", [talk("t_a_stay").say]]]);
+  // 放っておいても起きなかったことは、手柄にしない
+  const calm = make({ facts: new Set(ALL) });
+  calm.say(talk("t_a_stay"));
+  assert.deepEqual(calm.causes(), []);
+  const saved = JSON.parse(JSON.stringify(night.save()));
+  assert.deepEqual(make({ facts: new Set(ALL), saved }).causes(), night.causes());
+});
+
+test("最後の問いには、答えを1つ含む4つの項目を見せる", () => {
+  for (const step of story.finale.steps) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const list = make({ seed }).evidence(step);
+      assert.equal(new Set(list).size, 4);
+      assert.ok(list.includes(step.answer) && !list.some((id) => step.near.includes(id)));
+    }
+  }
+});
+
+test("その後の話は、戸を開けた人で変わる", () => {
+  const after = story.finale.doorChoices.filter((id) => !story.finale.doorNo[id]).map((id) => {
+    const night = make({ facts: new Set(ALL) });
+    night.state.flags.add(`opened_${id}`);
+    return JSON.stringify(night.epilogue());
+  });
+  assert.equal(new Set(after).size, after.length);
 });

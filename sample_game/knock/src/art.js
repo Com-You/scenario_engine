@@ -120,7 +120,7 @@
       ${night(500, 150, 600, 540, "gn")}
       <path d="M500 150 h600 v540 h-600z M800 150 V690 ${repeat(9, (i) => `M${560 + i * 60 - (i > 3 ? 0 : 0)} 150 V690`)} M500 300 H1100 M500 560 H1100" fill="none" stroke="#1e120c" stroke-width="11"/>
       <rect x="470" y="418" width="660" height="38" rx="5" fill="#a77c4c"/><path d="M480 430 H1120" stroke="#caa06c" stroke-width="4"/><path d="M540 400 v74 M1060 400 v74" stroke="#20140e" stroke-width="22"/>
-      <g transform="translate(300 200)"><rect x="-50" y="-60" width="100" height="250" rx="8" fill="#26160f"/><circle r="40" cy="-6" fill="#e9dcbd"/><path d="M0 -6 V-34 M0 -6 L14 6" stroke="#26160f" stroke-width="5"/><path d="M0 60 V140" stroke="#c99a4b" stroke-width="5" class="pendulum"/><circle cy="146" r="15" fill="#c99a4b"/></g>
+      <g transform="translate(300 200)"><rect x="-50" y="-60" width="100" height="250" rx="8" fill="#26160f"/><circle r="40" cy="-6" fill="#e9dcbd"/><path d="M0 -6 V-34" stroke="#26160f" stroke-width="4"/><path class="hour-hand" d="M0 -6 V-26" stroke="#26160f" stroke-width="6"/><path d="M0 60 V140" stroke="#c99a4b" stroke-width="5" class="pendulum"/><circle cy="146" r="15" fill="#c99a4b"/></g>
       <path d="M1180 470 h210 v26 h-210z" fill="#2a1a12"/><path d="M1230 470 q-6 -56 54 -58 q62 2 56 58z" fill="#15110f"/><path d="M1218 416 q66 -36 134 0 l-6 18 q-60 -22 -122 0z" fill="#231d1a"/><circle cx="1285" cy="446" r="17" fill="#d8cdb6"/>
       <path d="M560 742 q40 -20 78 0 l8 22 h-92z M662 742 q40 -20 78 0 l8 22 h-92z" fill="#5a2620"/><path d="M880 748 h64 v24 h-64z M960 748 h64 v24 h-64z" fill="#22252d"/>
       <path d="M1090 56 V130" stroke="#120b08" stroke-width="6"/><path d="M1040 170 L1062 126 H1118 L1140 170z" fill="#f7dca4"/>${beams}${glow("g1")}`,
