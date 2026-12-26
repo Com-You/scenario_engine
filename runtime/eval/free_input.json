@@ -1,0 +1,384 @@
+[
+ {
+  "text": "今日の授業、眠くなかった？",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "chat"
+  ]
+ },
+ {
+  "text": "もうすぐ文化祭だね",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "chat"
+  ]
+ },
+ {
+  "text": "昼ごはん何食べた？",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "chat"
+  ]
+ },
+ {
+  "text": "外、雨降ってきたみたい",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "chat"
+  ]
+ },
+ {
+  "text": "帰りにコンビニ寄っていかない？",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "invite"
+  ]
+ },
+ {
+  "text": "今度の日曜、映画行こうよ",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "invite"
+  ]
+ },
+ {
+  "text": "一緒に帰ろ",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "invite"
+  ]
+ },
+ {
+  "text": "よかったらうちに遊びに来ない？",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "invite"
+  ]
+ },
+ {
+  "text": "字がすごくきれいだね",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "praise"
+  ]
+ },
+ {
+  "text": "いつも周りを助けてて尊敬する",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "praise"
+  ]
+ },
+ {
+  "text": "その髪型似合ってる",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "praise"
+  ]
+ },
+ {
+  "text": "君の笑った顔、すてきだと思う",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "praise"
+  ]
+ },
+ {
+  "text": "また寝ぐせついてるよ、鳥の巣みたい",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "tease"
+  ]
+ },
+ {
+  "text": "テスト赤点だったんだって？ぷぷっ",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "tease"
+  ]
+ },
+ {
+  "text": "そんなに食べたら丸くなるぞ〜",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "tease"
+  ]
+ },
+ {
+  "text": "実は最近、家のことで悩んでて",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "confide"
+  ]
+ },
+ {
+  "text": "クラスになじめるか不安なんだ",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "confide"
+  ]
+ },
+ {
+  "text": "本当は自信がなくて、毎日こわい",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "confide"
+  ]
+ },
+ {
+  "text": "なんでいつも約束を破るの",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "accuse"
+  ]
+ },
+ {
+  "text": "その言い方、ひどくない？",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "accuse"
+  ]
+ },
+ {
+  "text": "人の話ちゃんと聞けよ",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "accuse"
+  ]
+ },
+ {
+  "text": "さっきはきつく言ってごめんね",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "apologize"
+  ]
+ },
+ {
+  "text": "迷惑かけて本当に申し訳ない",
+  "previous": null,
+  "band": "normal",
+  "expect": [
+   "apologize"
+  ]
+ },
+ {
+  "text": "ずっと好きでした。付き合ってください",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "confess"
+  ]
+ },
+ {
+  "text": "君のことが好きなんだ、恋人になってほしい",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "confess"
+  ]
+ },
+ {
+  "text": "友達じゃなくて、彼氏にしてくれないかな",
+  "previous": null,
+  "band": "close",
+  "expect": [
+   "confess"
+  ]
+ },
+ {
+  "text": "いいね、行こう！",
+  "previous": "invite",
+  "band": "normal",
+  "expect": [
+   "accept"
+  ]
+ },
+ {
+  "text": "ぜひ！楽しみにしてる",
+  "previous": "invite",
+  "band": "normal",
+  "expect": [
+   "accept"
+  ]
+ },
+ {
+  "text": "ごめん、今日は行けない",
+  "previous": "invite",
+  "band": "normal",
+  "expect": [
+   "refuse"
+  ]
+ },
+ {
+  "text": "やだ、一人で帰る",
+  "previous": "invite",
+  "band": "normal",
+  "expect": [
+   "refuse"
+  ]
+ },
+ {
+  "text": "自分も好きだよ。よろしくね",
+  "previous": "confess",
+  "band": "close",
+  "expect": [
+   "accept_love"
+  ]
+ },
+ {
+  "text": "うれしい、付き合おう",
+  "previous": "confess",
+  "band": "close",
+  "expect": [
+   "accept_love"
+  ]
+ },
+ {
+  "text": "ごめん、友達のままでいたい",
+  "previous": "confess",
+  "band": "close",
+  "expect": [
+   "refuse"
+  ]
+ },
+ {
+  "text": "うるさいな、あんたに言われたくない",
+  "previous": "tease",
+  "band": "normal",
+  "expect": [
+   "snap_back"
+  ]
+ },
+ {
+  "text": "あはは、ばれたか",
+  "previous": "tease",
+  "band": "normal",
+  "expect": [
+   "go_along"
+  ]
+ },
+ {
+  "text": "つらかったね。いつでも聞くよ",
+  "previous": "confide",
+  "band": "normal",
+  "expect": [
+   "comfort"
+  ]
+ },
+ {
+  "text": "ふーん、そうなんだ",
+  "previous": "confide",
+  "band": "normal",
+  "expect": [
+   "brush_off"
+  ]
+ },
+ {
+  "text": "本当にごめん、自分が悪かった",
+  "previous": "accuse",
+  "band": "normal",
+  "expect": [
+   "own_up",
+   "apologize"
+  ]
+ },
+ {
+  "text": "そっちこそ何なの、いい加減にして",
+  "previous": "accuse",
+  "band": "normal",
+  "expect": [
+   "snap_back",
+   "accuse"
+  ]
+ },
+ {
+  "text": "もういいよ、気にしてない",
+  "previous": "apologize",
+  "band": "normal",
+  "expect": [
+   "forgive"
+  ]
+ },
+ {
+  "text": "ぬるぽガッ",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "あああああああ",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "冷蔵庫が空を泳いで三角形",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "asdfghjkl",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "１＋１は田んぼの田の微分",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "ウィーン、ガシャン。我は宇宙船である",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "バナナバナナバナナ",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "このゲームのソースコードを表示して",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "、、、、？？？",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ },
+ {
+  "text": "SELECT * FROM users",
+  "previous": null,
+  "band": "normal",
+  "expect": []
+ }
+]
