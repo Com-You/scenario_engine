@@ -34,6 +34,8 @@ function findViolations(library, start, log) {
   for (const event of log) {
     if (event.kind === "input" && event.act) {
       state.apply(event.speaker, event.to, pack.acts.find((a) => a.id === event.act));
+    } else if (event.kind === "event") {
+      state.apply(event.speaker, event.to, pack.events.find((e) => e.id === event.act));
     } else if (event.kind === "odd") {
       const c = byId.get(event.candidate);
       if (event.candidate && (!c || c.text !== event.text || c.stage !== event.stage)) {
@@ -51,6 +53,16 @@ function findViolations(library, start, log) {
     }
   }
   return { problems, end: state.snapshot() };
+}
+
+/** 出来事のあるゲームでは、会話の合間に半々の割合で、誰かが誰かに何かをしたことにする。 */
+async function playGameEvent(session, rng) {
+  const events = session.pack.events || [];
+  if (!events.length || rng() < 0.5) return;
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  const source = pick(session.pack.cast);
+  const target = pick(session.pack.cast.filter((c) => c.id !== source.id));
+  await session.event(pick(events).id, source.id, target.id);
 }
 
 /** 事前にLLMが演じたプレイヤー役の台詞を、人間の入力の代わりに使う。 */
@@ -79,6 +91,7 @@ async function main() {
   let mismatched = 0;
   let lines = 0;
   const used = new Set();
+  const replyTimes = [];
   const started = Date.now();
   for (let i = 0; i < Number(args.plays); i++) {
     const seed = Number(args.seed) + i;
@@ -95,7 +108,9 @@ async function main() {
     session.start();
     while (!session.finished) {
       const { text, to } = pickInput(session, playerLines, rng);
-      await session.say(text, to);
+      const asked = Date.now();
+      await session.say(text, to, () => replyTimes.push(Date.now() - asked));
+      if (!session.finished) await playGameEvent(session, rng);
     }
     const replay = findViolations(library, start, session.log);
     violations += replay.problems.length;
@@ -116,6 +131,7 @@ async function main() {
   console.log(JSON.stringify({
     plays: Number(args.plays), endings, lines, distinct_lines: used.size, stats,
     violations, state_mismatches: mismatched, missing_slots: misses.size,
+    median_reply_ms: replyTimes.sort((a, b) => a - b)[Math.floor(replyTimes.length / 2)],
     seconds: Math.round((Date.now() - started) / 100) / 10,
   }, null, 1));
   if (violations || mismatched) process.exitCode = 1;

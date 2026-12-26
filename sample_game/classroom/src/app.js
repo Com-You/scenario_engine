@@ -57,8 +57,9 @@
       row.className = "pair";
       const pair = document.createElement("span");
       pair.textContent = `${name(from)} → ${name(to)}`;
+      const bond = state.kinds.find((kind) => kind.id === state.bond(from, to));
       const value = document.createElement("b");
-      value.textContent = state.isLovers(from, to) ? "恋人" : labels[state.band(from, to)];
+      value.textContent = bond ? bond.label : labels[state.band(from, to)];
       row.append(pair, value);
       return row;
     }));
@@ -87,6 +88,7 @@
     $("log").replaceChildren();
     session.start().forEach(show);
     refresh();
+    session.warm();
     if (problem) $("status").textContent = problem;
   }
 
@@ -102,9 +104,13 @@
     $("apply").disabled = true;
     $("status").textContent = "考えています…";
     try {
-      const events = await current.say(text, to);
-      $("text").value = "";
-      events.forEach(show);
+      let shown = 0;
+      const events = await current.say(text, to, (reply) => {
+        $("text").value = "";
+        reply.forEach(show);
+        shown = reply.length;
+      });
+      events.slice(shown).forEach(show);
     } finally {
       $("restart").disabled = false;
       $("apply").disabled = false;
@@ -113,6 +119,7 @@
     if (current.stats.fallback > failures) {
       $("status").textContent = "SLMが答えなかったため、一部を乱数で選びました。";
     }
+    current.warm();
     if (!current.finished) $("text").focus();
   }
 

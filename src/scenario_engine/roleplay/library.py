@@ -8,7 +8,7 @@ import random
 from collections.abc import Iterable
 
 from scenario_engine.roleplay.llm import ChatModel
-from scenario_engine.roleplay.pack import STATUSES, Act, OddReply, Pack
+from scenario_engine.roleplay.pack import FREE, TAKEN, Act, OddReply, Pack
 from scenario_engine.roleplay.simulate import RoleActor, line_problem, normalize
 from scenario_engine.roleplay.state import RelationState
 
@@ -74,7 +74,7 @@ def fill_slot(pack: Pack, actor: RoleActor, slot: dict, act: Act, seed: int) -> 
         raise ValueError(f"この場面では使えない行動です: {act.id}")
     history = []
     if slot["previous"] is not None:
-        previous = pack.act(slot["previous"])
+        previous = pack.cue(slot["previous"])
         history.append(
             {
                 "kind": "line",
@@ -98,13 +98,16 @@ def state_for_slot(pack: Pack, slot: dict) -> RelationState:
     band = next(band for band in pack.bands if band.id == slot["band"])
     pair = (slot["speaker"], slot["to"])
     state.feelings[pair] = (band.min + band.max) // 2
-    if slot["status"] not in STATUSES:
-        raise ValueError(f"未知の交際の状態です: {slot['status']!r}")
-    if slot["status"] == "lovers":
-        state.lovers.add(frozenset(pair))
-    elif slot["status"] == "taken":
-        third = next(c.id for c in pack.cast if c.id not in pair)
-        state.lovers.add(frozenset((slot["speaker"], third)))
+    if slot["status"] not in pack.statuses:
+        raise ValueError(f"未知の関係の状態です: {slot['status']!r}")
+    if slot["status"] == TAKEN:
+        third = next((c.id for c in pack.cast if c.id not in pair), None)
+        if third is None:
+            raise ValueError("役が2人だけの設定では taken は起きません")
+        bond = next(bond.id for bond in pack.bonds if bond.exclusive)
+        state.bonds[frozenset((slot["speaker"], third))] = bond
+    elif slot["status"] != FREE:
+        state.bonds[frozenset(pair)] = slot["status"]
     return state
 
 
@@ -164,7 +167,7 @@ def fits_any_topic(pack: Pack, judge: ChatModel, candidate: dict) -> bool:
     Raises:
         ModelError: 判定するモデルの呼び出しに失敗した。
     """
-    previous = pack.act(candidate["previous"])
+    previous = pack.cue(candidate["previous"])
     answer = judge.ask(
         "返事の検査をする。相手がした行動の種類だけが分かっていて、具体的に何を言ったかは分からない。"
         "返事がどんな内容に対しても通じるなら1を返す。"

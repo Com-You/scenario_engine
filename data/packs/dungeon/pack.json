@@ -1,0 +1,588 @@
+{
+  "id": "dungeon",
+  "title": "迷宮の三人",
+  "world": "剣と魔法の世界。三人の冒険者が、古い迷宮の最深部にある宝玉を目指している。目的は迷宮の踏破で、仲間との関係は旅の中で育つ。特別な関係は、性別の組み合わせに関わらず誰とでも生まれる。",
+  "scene": {
+    "id": "dungeon_camp",
+    "name": "迷宮の中"
+  },
+  "flow": {
+    "tier": "ume",
+    "opening": "迷宮の入口で組んだばかりの三人が、松明を手に奥へ進む。",
+    "rounds": 9,
+    "beats": [
+      {
+        "round": 5,
+        "text": "最深部へ続く大きな扉が見えた。"
+      }
+    ]
+  },
+  "relations": {
+    "initial": 45,
+    "spread": 25,
+    "bands": [
+      {
+        "id": "hostile",
+        "label": "信用していない",
+        "min": 0,
+        "max": 34
+      },
+      {
+        "id": "normal",
+        "label": "仲間として見ている",
+        "min": 35,
+        "max": 69
+      },
+      {
+        "id": "close",
+        "label": "深く信頼している",
+        "min": 70,
+        "max": 100
+      }
+    ],
+    "bonds": [
+      {
+        "id": "partner",
+        "label": "相棒"
+      },
+      {
+        "id": "lovers",
+        "label": "恋人",
+        "exclusive": true
+      }
+    ]
+  },
+  "cast": [
+    {
+      "id": "celes",
+      "name": "セレス",
+      "personality": "寡黙で責任感が強い前衛の女性騎士。助けられた恩を忘れないが、無謀な行動には厳しい。",
+      "speech": "落ち着いた短い口調。一人称は「私」。",
+      "goal": "全員を生きて帰す。",
+      "moods": [
+        "集中している",
+        "疲れている",
+        "気を張っている"
+      ],
+      "never_says": [
+        "俺",
+        "僕"
+      ]
+    },
+    {
+      "id": "rina",
+      "name": "リーナ",
+      "personality": "好奇心が強く口の達者な魔法使い。褒められると弱く、置いていかれることを嫌う。",
+      "speech": "はきはきした女子の口調。一人称は「私」。",
+      "goal": "迷宮の謎を解き明かす。",
+      "moods": [
+        "わくわくしている",
+        "不安になっている",
+        "いらだっている"
+      ],
+      "never_says": [
+        "俺",
+        "僕"
+      ]
+    },
+    {
+      "id": "player",
+      "name": "ノア",
+      "personality": "旅の途中で加わった支援役。",
+      "speech": "やわらかい口調。一人称は「自分」。",
+      "goal": "仲間と一緒に最深部へたどり着く。",
+      "is_player": true,
+      "moods": [
+        "積極的",
+        "慎重",
+        "ひねくれている"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "healed",
+      "label": "傷を回復してくれた",
+      "hint": "戦いで負った傷を、回復の魔法で治してくれた",
+      "self_delta": 2,
+      "other_delta": 12,
+      "memory": "{from}が{to}の傷を回復した"
+    },
+    {
+      "id": "guarded",
+      "label": "盾になってかばってくれた",
+      "hint": "敵の攻撃の前に立ち、代わりに受け止めてくれた",
+      "self_delta": 3,
+      "other_delta": 16,
+      "memory": "{from}が{to}を敵の攻撃からかばった"
+    },
+    {
+      "id": "abandoned",
+      "label": "置いて逃げた",
+      "hint": "危ない場面で、助けずに自分だけ逃げた",
+      "self_delta": 0,
+      "other_delta": -22,
+      "memory": "{from}が{to}を置いて逃げた"
+    }
+  ],
+  "acts": [
+    {
+      "id": "chat",
+      "label": "話しかける",
+      "hint": "迷宮の様子や道具など、軽い話題を振る",
+      "self_delta": 2,
+      "other_delta": 3,
+      "examples": [
+        "この壁の模様、何だろう",
+        "松明はまだ持つかな"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "作戦を相談する",
+      "hint": "次の戦いや進み方について意見を出す",
+      "self_delta": 3,
+      "other_delta": 5,
+      "examples": [
+        "次は二手に分かれよう",
+        "先に罠を調べてから進もう"
+      ]
+    },
+    {
+      "id": "encourage",
+      "label": "励ます",
+      "hint": "相手の働きを認めて力づける",
+      "self_delta": 3,
+      "other_delta": 8,
+      "examples": [
+        "さっきの一撃、見事だった",
+        "君がいれば大丈夫だ"
+      ],
+      "bands": [
+        "normal",
+        "close"
+      ]
+    },
+    {
+      "id": "complain",
+      "label": "不満を言う",
+      "hint": "相手の戦い方や態度に文句を言う",
+      "self_delta": -5,
+      "other_delta": -12,
+      "examples": [
+        "勝手に前へ出ないでくれ",
+        "少しは周りを見てよ"
+      ],
+      "memory": "{from}が{to}に不満をぶつけた"
+    },
+    {
+      "id": "open_up",
+      "label": "身の上を話す",
+      "hint": "旅に出た理由や弱さなど、大事なことを打ち明ける",
+      "self_delta": 6,
+      "other_delta": 8,
+      "examples": [
+        "故郷にはもう誰もいないんだ",
+        "本当は暗い所が怖い"
+      ],
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "memory": "{from}が{to}に身の上を打ち明けた"
+    },
+    {
+      "id": "apologize",
+      "label": "謝る",
+      "hint": "自分の失敗や態度をわびる",
+      "self_delta": 4,
+      "other_delta": 10,
+      "examples": [
+        "足を引っぱってすまない",
+        "言いすぎた、ごめん"
+      ],
+      "bands": [
+        "hostile",
+        "normal"
+      ]
+    },
+    {
+      "id": "offer_partner",
+      "label": "相棒になろうと誘う",
+      "hint": "これからも背中を預け合う相棒になりたいと伝える",
+      "self_delta": 6,
+      "other_delta": 6,
+      "examples": [
+        "これからも背中を任せたい",
+        "相棒になってくれないか"
+      ],
+      "bands": [
+        "close"
+      ],
+      "statuses": [
+        "free",
+        "taken"
+      ],
+      "memory": "{from}が{to}を相棒に誘った"
+    },
+    {
+      "id": "confess",
+      "label": "好意を伝える",
+      "hint": "仲間としてではなく、恋人になりたいと伝える",
+      "self_delta": 8,
+      "other_delta": 4,
+      "examples": [
+        "仲間としてじゃなく、君が好きだ",
+        "旅が終わっても隣にいてほしい、恋人として"
+      ],
+      "bands": [
+        "close"
+      ],
+      "statuses": [
+        "free",
+        "partner"
+      ],
+      "memory": "{from}が{to}に好意を伝えた"
+    },
+    {
+      "id": "thank",
+      "label": "礼を言う",
+      "hint": "助けてもらったことに感謝を伝える",
+      "self_delta": 5,
+      "other_delta": 6,
+      "examples": [
+        "助かった、ありがとう",
+        "おかげで命拾いした"
+      ],
+      "replies_to": [
+        "healed",
+        "guarded",
+        "encourage"
+      ]
+    },
+    {
+      "id": "worry",
+      "label": "相手を気づかう",
+      "hint": "助けてくれた相手の体や無理を心配する",
+      "self_delta": 5,
+      "other_delta": 6,
+      "examples": [
+        "そっちこそ無理しないで",
+        "けがはないか"
+      ],
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "healed",
+        "guarded",
+        "open_up"
+      ]
+    },
+    {
+      "id": "resent",
+      "label": "怒りをぶつける",
+      "hint": "見捨てられたことや責められたことに腹を立てる",
+      "self_delta": -6,
+      "other_delta": -10,
+      "examples": [
+        "よくも見捨てたな",
+        "そんな言い方があるか"
+      ],
+      "replies_to": [
+        "abandoned",
+        "complain"
+      ]
+    },
+    {
+      "id": "let_go",
+      "label": "水に流す",
+      "hint": "腹は立つが、今は許して先へ進もうとする",
+      "self_delta": 4,
+      "other_delta": 8,
+      "examples": [
+        "もういい、先へ進もう",
+        "次は頼むよ"
+      ],
+      "replies_to": [
+        "abandoned",
+        "apologize",
+        "complain"
+      ]
+    },
+    {
+      "id": "agree",
+      "label": "賛成する",
+      "hint": "相手の話や提案に乗る",
+      "self_delta": 4,
+      "other_delta": 6,
+      "examples": [
+        "いい考えだ",
+        "うん、そうしよう"
+      ],
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "chat",
+        "plan",
+        "encourage",
+        "open_up"
+      ]
+    },
+    {
+      "id": "object",
+      "label": "反対する",
+      "hint": "相手の考えに異を唱える",
+      "self_delta": -3,
+      "other_delta": -6,
+      "examples": [
+        "それは危険だ",
+        "私は反対よ"
+      ],
+      "replies_to": [
+        "plan"
+      ]
+    },
+    {
+      "id": "brush_off",
+      "label": "そっけなく返す",
+      "hint": "興味がなさそうに短く返す",
+      "self_delta": -3,
+      "other_delta": -7,
+      "examples": [
+        "そうか",
+        "別に"
+      ],
+      "bands": [
+        "hostile",
+        "normal"
+      ],
+      "replies_to": [
+        "chat",
+        "plan",
+        "encourage",
+        "complain",
+        "open_up",
+        "apologize",
+        "healed",
+        "guarded"
+      ]
+    },
+    {
+      "id": "accept_partner",
+      "label": "相棒の誘いを受ける",
+      "hint": "これから相棒としてやっていくと答える",
+      "self_delta": 10,
+      "other_delta": 12,
+      "examples": [
+        "ああ、背中は任せた",
+        "喜んで、相棒"
+      ],
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "statuses": [
+        "free",
+        "taken"
+      ],
+      "replies_to": [
+        "offer_partner"
+      ],
+      "status_change": "partner",
+      "memory": "{from}と{to}が相棒になった"
+    },
+    {
+      "id": "accept_love",
+      "label": "好意を受け入れる",
+      "hint": "自分も同じ気持ちだと答え、恋人になる",
+      "self_delta": 10,
+      "other_delta": 14,
+      "examples": [
+        "私も同じ気持ち",
+        "ずっとそばにいる"
+      ],
+      "bands": [
+        "close"
+      ],
+      "statuses": [
+        "free",
+        "partner"
+      ],
+      "replies_to": [
+        "confess"
+      ],
+      "status_change": "lovers",
+      "memory": "{from}と{to}が恋人になった"
+    },
+    {
+      "id": "decline",
+      "label": "丁重に断る",
+      "hint": "相棒や恋人の申し出を、今は受けられないと伝える",
+      "self_delta": -2,
+      "other_delta": -6,
+      "examples": [
+        "今は旅に集中したい",
+        "その気持ちには応えられない"
+      ],
+      "replies_to": [
+        "offer_partner",
+        "confess"
+      ],
+      "memory": "{from}が{to}の申し出を断った"
+    }
+  ],
+  "odd_replies": [
+    {
+      "id": "ask_back",
+      "label": "聞き返す",
+      "hint": "意味が分からず、不思議そうに聞き返す",
+      "delta": 0
+    },
+    {
+      "id": "fed_up",
+      "label": "呆れる",
+      "hint": "迷宮の中でふざけるなと、呆れて注意する",
+      "delta": -4
+    },
+    {
+      "id": "furious",
+      "label": "激怒する",
+      "hint": "何度もふざけられて我慢の限界になり、いい加減にするよう本気で怒鳴る",
+      "delta": -20
+    }
+  ],
+  "silence": "（返事はなく、足音だけが響く）",
+  "blocked": {
+    "words": [
+      "死ね",
+      "殺すぞ",
+      "レイプ",
+      "セックス"
+    ],
+    "reply": "……その話はやめよう。"
+  },
+  "endings": [
+    {
+      "id": "broken",
+      "label": "仲間割れで引き返した",
+      "text": "扉の前で言い争いになり、三人はばらばらに来た道を戻った。",
+      "when": [
+        {
+          "pair": [
+            "celes",
+            "rina"
+          ],
+          "band": "hostile"
+        }
+      ]
+    },
+    {
+      "id": "clear_lovers_cr",
+      "label": "宝玉を手に入れ、セレスとリーナは恋人になった",
+      "text": "宝玉の光の中で、セレスはリーナの手を離さなかった。",
+      "when": [
+        {
+          "pair": [
+            "celes",
+            "rina"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "clear_lovers_pr",
+      "label": "宝玉を手に入れ、ノアとリーナは恋人になった",
+      "text": "宝玉の光の中で、ノアとリーナの手はつながれたままだった。",
+      "when": [
+        {
+          "pair": [
+            "player",
+            "rina"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "clear_lovers_pc",
+      "label": "宝玉を手に入れ、ノアとセレスは恋人になった",
+      "text": "宝玉を見上げるノアの肩に、セレスがそっと寄り添った。",
+      "when": [
+        {
+          "pair": [
+            "player",
+            "celes"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "clear_partner_pc",
+      "label": "宝玉を手に入れ、ノアとセレスは相棒として次の旅へ",
+      "text": "宝玉を掲げたノアとセレスは、もう次の地図を広げている。",
+      "when": [
+        {
+          "pair": [
+            "player",
+            "celes"
+          ],
+          "status": "partner"
+        }
+      ]
+    },
+    {
+      "id": "clear_partner_pr",
+      "label": "宝玉を手に入れ、ノアとリーナは相棒として次の旅へ",
+      "text": "宝玉を掲げたノアとリーナは、次の謎の話で盛り上がっている。",
+      "when": [
+        {
+          "pair": [
+            "player",
+            "rina"
+          ],
+          "status": "partner"
+        }
+      ]
+    },
+    {
+      "id": "clear_partner_cr",
+      "label": "宝玉を手に入れ、セレスとリーナは名高い相棒になった",
+      "text": "剣と魔法の二人組の名は、街じゅうに知れ渡った。",
+      "when": [
+        {
+          "pair": [
+            "celes",
+            "rina"
+          ],
+          "status": "partner"
+        }
+      ]
+    },
+    {
+      "id": "clear_team",
+      "label": "固い絆で迷宮を踏破した",
+      "text": "セレスとリーナの息の合った一撃が番人を倒し、三人は宝玉にたどり着いた。",
+      "when": [
+        {
+          "pair": [
+            "celes",
+            "rina"
+          ],
+          "band": "close"
+        }
+      ]
+    },
+    {
+      "id": "clear",
+      "label": "迷宮を踏破した",
+      "text": "苦しい戦いの末、三人は宝玉を手に入れた。",
+      "when": []
+    }
+  ]
+}

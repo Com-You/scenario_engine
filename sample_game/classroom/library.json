@@ -3,7 +3,7 @@
  "pack": {
   "id": "classroom",
   "title": "放課後の教室",
-  "world": "現代日本の高校。登場人物は全員、同じクラスの3年生で18歳。",
+  "world": "現代日本の高校。登場人物は全員、同じクラスの3年生で18歳。恋愛は、性別の組み合わせに関わらず誰とでも生まれる。",
   "scene": {
    "id": "classroom_after_school",
    "name": "放課後の教室"
@@ -41,6 +41,13 @@
      "label": "強く好意を持っている",
      "min": 70,
      "max": 100
+    }
+   ],
+   "bonds": [
+    {
+     "id": "lovers",
+     "label": "恋人",
+     "exclusive": true
     }
    ]
   },
@@ -163,7 +170,8 @@
     "examples": [
      "最近よく眠れないんだ",
      "自分だけ置いていかれてる気がする"
-    ]
+    ],
+    "memory": "{from}が{to}に悩みを打ち明けた"
    },
    {
     "id": "accuse",
@@ -178,7 +186,8 @@
     "examples": [
      "どうして連絡をくれなかったの",
      "そういう態度、やめてよ"
-    ]
+    ],
+    "memory": "{from}が{to}を責めた"
    },
    {
     "id": "apologize",
@@ -210,7 +219,8 @@
     "examples": [
      "好きです。恋人になってください",
      "ずっと前から気になってた、付き合って"
-    ]
+    ],
+    "memory": "{from}が{to}に告白した"
    },
    {
     "id": "break_up",
@@ -227,7 +237,8 @@
     "examples": [
      "もう別れよう",
      "恋人でいるのは終わりにしたい"
-    ]
+    ],
+    "memory": "{from}が{to}に別れを切り出した"
    },
    {
     "id": "accept",
@@ -260,7 +271,8 @@
     "examples": [
      "今日はやめておく",
      "気持ちには応えられない"
-    ]
+    ],
+    "memory": "{from}が{to}の申し出を断った"
    },
    {
     "id": "go_along",
@@ -372,7 +384,8 @@
     "examples": [
      "大丈夫、怒ってないよ",
      "いいよ、仲直りしよう"
-    ]
+    ],
+    "memory": "{from}が{to}を許した"
    },
    {
     "id": "accept_love",
@@ -393,7 +406,8 @@
     "examples": [
      "私も同じ気持ちだよ",
      "はい、恋人になります"
-    ]
+    ],
+    "memory": "{from}が{to}の告白を受け入れた"
    },
    {
     "id": "part",
@@ -401,14 +415,15 @@
     "hint": "別れることを受け入れる",
     "self_delta": -5,
     "other_delta": -5,
-    "status_change": "breakup",
+    "status_change": "end",
     "replies_to": [
      "break_up"
     ],
     "examples": [
      "わかった、別れよう",
      "今までありがとう、さよなら"
-    ]
+    ],
+    "memory": "{from}と{to}が別れた"
    }
   ],
   "odd_replies": [

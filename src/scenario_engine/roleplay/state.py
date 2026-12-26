@@ -1,7 +1,7 @@
 """共有の世界の状態と、行動による変化。LLM は使わない。
 
 同じ規則をブラウザ側の ``runtime/scenario_runtime.js`` も持つ。両者の一致は
-``tests/test_roleplay_runtime.py`` が、周の記録を両方で再生して確かめる。
+``tests/test_roleplay.py`` が、周の記録を両方で再生して確かめる。
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from __future__ import annotations
 import random
 
 from scenario_engine.domain.relationships import apply_effects
-from scenario_engine.roleplay.pack import Act, Ending, Pack
+from scenario_engine.roleplay.pack import END_BOND, FREE, TAKEN, Act, Ending, Pack
 
 
 class RelationState:
-    """向きのある気持ち（A→B）と、交際している組を持つ。"""
+    """向きのある気持ち（A→B）と、特別な関係を結んでいる組を持つ。"""
 
     def __init__(self, pack: Pack, rng: random.Random) -> None:
         """パックの初期値に、周ごとのゆらぎを足して始める。"""
@@ -25,22 +25,36 @@ class RelationState:
             for b in pack.cast
             if a.id != b.id
         }
-        self.lovers: set[frozenset[str]] = set()
+        self.bonds: dict[frozenset[str], str] = {}
 
     def band(self, source: str, target: str) -> str:
         """``source`` から ``target`` への気持ちの段階。"""
         return self.pack.band_of(self.feelings[(source, target)])
 
     def status(self, source: str, target: str) -> str:
-        """``source`` から見た交際の状態。
+        """2人の間の関係の状態。
 
-        ``lovers``=相手と交際中、``taken``=どちらかに別の恋人がいる、``free``=それ以外。
+        特別な関係を結んでいればその ID、どちらかが1人としか結べない関係を別の人と
+        結んでいれば ``taken``、それ以外は ``free``。
         """
-        if frozenset((source, target)) in self.lovers:
-            return "lovers"
-        if any(source in pair or target in pair for pair in self.lovers):
-            return "taken"
-        return "free"
+        bond = self.bonds.get(frozenset((source, target)))
+        if bond is not None:
+            return bond
+        exclusive = [bond.id for bond in self.pack.bonds if bond.exclusive]
+        return TAKEN if any(self._holds(source, target, bond) for bond in exclusive) else FREE
+
+    def _holds(self, source: str, target: str, bond: str) -> bool:
+        """どちらかが、相手以外の人とその関係を結んでいるか。"""
+        pair = frozenset((source, target))
+        return any(
+            kind == bond and other != pair and other & pair for other, kind in self.bonds.items()
+        )
+
+    def _can_change(self, source: str, target: str, act: Act) -> bool:
+        exclusive = {bond.id for bond in self.pack.bonds if bond.exclusive}
+        return act.status_change not in exclusive or not self._holds(
+            source, target, act.status_change or ""
+        )
 
     def allowed(self, source: str, target: str, previous: str | None) -> list[Act]:
         """今の関係と直前の行動で選べる行動の種類。
@@ -58,17 +72,18 @@ class RelationState:
             if (previous in act.replies_to if previous is not None else not act.replies_to)
             and band in act.bands
             and status in act.statuses
+            and self._can_change(source, target, act)
         ]
 
     def apply(self, source: str, target: str, act: Act) -> None:
-        """行動の結果を関係へ反映する。数値はパックの表だけから決まる。"""
+        """行動や出来事の結果を関係へ反映する。数値はパックの表だけから決まる。"""
         self._shift(source, target, act.self_delta)
         self._shift(target, source, act.other_delta)
         pair = frozenset((source, target))
-        if act.status_change == "lovers":
-            self.lovers.add(pair)
-        elif act.status_change == "breakup":
-            self.lovers.discard(pair)
+        if act.status_change == END_BOND:
+            self.bonds.pop(pair, None)
+        elif act.status_change is not None:
+            self.bonds[pair] = act.status_change
 
     def _shift(self, source: str, target: str, delta: int) -> None:
         self.feelings[(source, target)] = apply_effects(self.feelings[(source, target)], delta)
@@ -84,8 +99,7 @@ class RelationState:
     def _matches(self, ending: Ending) -> bool:
         for cond in ending.when:
             a, b = cond["pair"]
-            is_lovers = frozenset((a, b)) in self.lovers
-            if "status" in cond and is_lovers != (cond["status"] == "lovers"):
+            if "status" in cond and self.bonds.get(frozenset((a, b))) != cond["status"]:
                 return False
             if "band" in cond and not (self.band(a, b) == self.band(b, a) == cond["band"]):
                 return False
@@ -95,5 +109,5 @@ class RelationState:
         """記録用に JSON 化できる形で返す。"""
         return {
             "feelings": {f"{a}>{b}": v for (a, b), v in sorted(self.feelings.items())},
-            "lovers": sorted(sorted(pair) for pair in self.lovers),
+            "bonds": sorted([*sorted(pair), bond] for pair, bond in self.bonds.items()),
         }

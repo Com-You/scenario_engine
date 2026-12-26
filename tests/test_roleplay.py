@@ -31,6 +31,7 @@ from scenario_engine.roleplay.simulate import clean_line, line_problem
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK_PATH = ROOT / "data" / "packs" / "classroom" / "pack.json"
+RPG_PATH = ROOT / "data" / "packs" / "dungeon" / "pack.json"
 ROLES = ("takashi", "natsume", "player")
 
 
@@ -61,8 +62,8 @@ def pack():
 
 def make_actors(pack, seed: int = 0) -> dict[str, RoleActor]:
     return {
-        role: RoleActor(pack, role, FakeModel(f"model-{role}", seed + i))
-        for i, role in enumerate(ROLES)
+        c.id: RoleActor(pack, c.id, FakeModel(f"model-{c.id}", seed + i))
+        for i, c in enumerate(pack.cast)
     }
 
 
@@ -150,6 +151,36 @@ def test_関係の変化は表の数値だけから決まる(pack) -> None:
         assert act in state.allowed(event["speaker"], event["to"], event["previous"])
         state.apply(event["speaker"], event["to"], act)
     assert state.snapshot() == record["end"]
+
+
+def test_ゲーム側の出来事が起きると_された側が反応する() -> None:
+    pack = load_pack(RPG_PATH)
+    events = [e for seed in range(20) for e in run_once(pack, make_actors(pack), seed)["events"]]
+    replies = [
+        (event, after)
+        for event, after in zip(events, events[1:], strict=False)
+        if event["kind"] == "event"
+    ]
+    assert len(replies) > 20
+    for event, reply in replies:
+        assert reply["previous"] == event["act"]
+        assert (reply["speaker"], reply["to"]) == (event["to"], event["speaker"])
+
+
+def test_特別な関係を使わない設定でも周が進む() -> None:
+    raw = json.loads(RPG_PATH.read_text(encoding="utf-8"))
+    del raw["relations"]["bonds"]
+    raw["world"] = "剣と魔法の世界。"
+    special = {"offer_partner", "confess", "accept_partner", "accept_love", "decline"}
+    raw["acts"] = [act for act in raw["acts"] if act["id"] not in special]
+    raw["endings"] = [e for e in raw["endings"] if all("status" not in c for c in e["when"])]
+    pack = parse_pack(raw)
+    actors = make_actors(pack)
+    record = run_once(pack, actors, 1)
+    assert pack.statuses == ("free",)
+    assert {e["status"] for e in record["events"] if e["kind"] == "line"} == {"free"}
+    prompts = "".join(s + u for actor in actors.values() for s, u in actor.model.calls)
+    assert not re.search("恋|付き合|特別な関係", prompts)
 
 
 def test_モデルが失敗し続けても周は止まらず関係も変えない(pack) -> None:
@@ -339,8 +370,12 @@ def test_CLI_の検査は不合格を記録し_済んだ候補を飛ばす(pack,
 # --- ブラウザ側の部品との一致
 
 
-def test_記録を_JavaScript_側で再生しても同じ関係と結末になる(pack, tmp_path: Path) -> None:
+@pytest.mark.parametrize("path", [PACK_PATH, RPG_PATH], ids=["classroom", "dungeon"])
+def test_記録を_JavaScript_側で再生しても同じ関係と結末になる(path: Path, tmp_path: Path) -> None:
+    pack = load_pack(path)
     records = [run_once(pack, make_actors(pack, seed), seed) for seed in range(60)]
+    kinds = {event["kind"] for record in records for event in record["events"]}
+    assert ("event" in kinds) == bool(pack.events)
     assert len({r["ending"] for r in records}) > 1
     (tmp_path / "records.json").write_text(json.dumps(records), encoding="utf-8")
     script = """
@@ -350,10 +385,13 @@ const pack = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const out = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).map((record) => {
   const state = new RelationState(pack, record.start);
   const allowed = [];
+  const cues = [...pack.acts, ...(pack.events || [])];
   for (const e of record.events) {
-    allowed.push(state.allowed(e.speaker, e.to, e.previous).some((a) => a.id === e.act)
-      && state.band(e.speaker, e.to) === e.band && state.status(e.speaker, e.to) === e.status);
-    state.apply(e.speaker, e.to, pack.acts.find((a) => a.id === e.act));
+    if (e.kind === "line") allowed.push(
+      state.allowed(e.speaker, e.to, e.previous).some((a) => a.id === e.act)
+      && state.band(e.speaker, e.to) === e.band
+      && state.status(e.speaker, e.to) === e.status);
+    state.apply(e.speaker, e.to, cues.find((a) => a.id === e.act));
   }
   return { end: state.snapshot(), ending: state.ending().id, ok: allowed.every(Boolean) };
 });
@@ -362,7 +400,7 @@ console.log(JSON.stringify(out));
     node = shutil.which("node")
     assert node is not None, "Node.js が必要です"
     done = subprocess.run(
-        [node, "-e", script, str(PACK_PATH), str(tmp_path / "records.json")],
+        [node, "-e", script, str(path), str(tmp_path / "records.json")],
         cwd=ROOT,
         check=True,
         capture_output=True,

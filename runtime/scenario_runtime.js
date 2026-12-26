@@ -12,13 +12,15 @@
   "use strict";
 
   const LIBRARY_VERSION = 1;
-  const SHORTLIST = 8;
+  // 1桁の番号は1トークンになる。一度に見せる選択肢をこれ以下にすると、1回の計算で選べる
+  const MAX_OPTIONS = 9;
+  // 考える過程を先に書くモデルでは、最初の1トークンが答えにならない
+  const NO_THINKING = { chat_template_kwargs: { enable_thinking: false } };
   const SLOT_KEYS = ["speaker", "to", "previous", "band", "status"];
-  const STATUS_LABELS = {
-    free: "付き合っていない",
-    lovers: "付き合っている",
-    taken: "どちらかに別の恋人がいる",
-  };
+  // 要約に載せる出来事の数と、変化とみなす気持ちの差
+  const MEMORY_SHOWN = 3;
+  const RECENT_LINES = 3;
+  const FEELING_MOVED = 10;
 
   /** 種から決まる乱数（mulberry32）。同じ種なら同じ展開を再現できる。 */
   function createRng(seed) {
@@ -41,16 +43,21 @@
     return out;
   }
 
+  function pairKey(a, b) {
+    return [a, b].sort().join("+");
+  }
+
   function normalize(text) {
     return text.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
   }
 
-  /** 向きのある気持ちと交際の状態。Python の RelationState と同じ規則。 */
+  /** 向きのある気持ちと、特別な関係（相棒・恋人など、設定パックで決める）。Python の RelationState と同じ規則。 */
   class RelationState {
     constructor(pack, start) {
       this.pack = pack;
       this.feelings = { ...start.feelings };
-      this.lovers = new Set(start.lovers.map((pair) => pair.slice().sort().join("+")));
+      this.bonds = new Map((start.bonds || []).map(([a, b, bond]) => [pairKey(a, b), bond]));
+      this.kinds = pack.relations.bonds || [];
     }
 
     static random(pack, rng) {
@@ -63,7 +70,7 @@
           feelings[`${a.id}>${b.id}`] = Math.max(0, Math.min(100, value));
         }
       }
-      return new RelationState(pack, { feelings, lovers: [] });
+      return new RelationState(pack, { feelings, bonds: [] });
     }
 
     band(source, target) {
@@ -71,17 +78,39 @@
       return this.pack.relations.bands.find((b) => b.min <= value && value <= b.max).id;
     }
 
-    isLovers(a, b) {
-      return this.lovers.has([a, b].sort().join("+"));
+    /** 2人が結んでいる特別な関係の ID。無ければ undefined。 */
+    bond(a, b) {
+      return this.bonds.get(pairKey(a, b));
     }
 
     status(source, target) {
-      if (this.isLovers(source, target)) return "lovers";
-      for (const pair of this.lovers) {
-        const members = pair.split("+");
-        if (members.includes(source) || members.includes(target)) return "taken";
+      const bond = this.bond(source, target);
+      if (bond) return bond;
+      return this.kinds.some((k) => k.exclusive && this.holds(source, target, k.id)) ? "taken" : "free";
+    }
+
+    /** どちらかが、相手以外の人とその関係を結んでいるか。 */
+    holds(source, target, kind) {
+      return [...this.bonds].some(([key, bond]) => {
+        const members = key.split("+");
+        return bond === kind && key !== pairKey(source, target) &&
+          (members.includes(source) || members.includes(target));
+      });
+    }
+
+    canChange(source, target, act) {
+      const kind = this.kinds.find((k) => k.id === act.status_change);
+      return !kind || !kind.exclusive || !this.holds(source, target, kind.id);
+    }
+
+    statusLabel(status) {
+      if (!this.kinds.length) return "";
+      if (status === "free") return "特別な関係はない";
+      if (status === "taken") {
+        const names = this.kinds.filter((k) => k.exclusive).map((k) => k.label).join("・");
+        return `どちらかに別の${names}がいる`;
       }
-      return "free";
+      return `${this.kinds.find((k) => k.id === status).label}の関係`;
     }
 
     allowed(source, target, previous) {
@@ -90,13 +119,14 @@
         .filter((act) => !act.bands || act.bands.includes(band));
     }
 
-    /** 気持ちの段階を問わず、流れと交際の状態からできる行動。人間の入力に使う。 */
+    /** 気持ちの段階を問わず、流れと関係の状態からできる行動。人間の入力に使う。 */
     possible(source, target, previous) {
       const status = this.status(source, target);
       return this.pack.acts.filter((act) => {
         const repliesTo = act.replies_to || [];
         const fits = previous === null ? repliesTo.length === 0 : repliesTo.includes(previous);
-        return fits && (!act.statuses || act.statuses.includes(status));
+        return fits && (!act.statuses || act.statuses.includes(status)) &&
+          this.canChange(source, target, act);
       });
     }
 
@@ -108,9 +138,8 @@
     apply(source, target, act) {
       this.shift(source, target, act.self_delta);
       this.shift(target, source, act.other_delta);
-      const pair = [source, target].sort().join("+");
-      if (act.status_change === "lovers") this.lovers.add(pair);
-      else if (act.status_change === "breakup") this.lovers.delete(pair);
+      if (act.status_change === "end") this.bonds.delete(pairKey(source, target));
+      else if (act.status_change) this.bonds.set(pairKey(source, target), act.status_change);
     }
 
     ending() {
@@ -119,7 +148,7 @@
       return endings.find((ending) =>
         ending.when.every((cond) => {
           const [a, b] = cond.pair;
-          if (cond.status && this.isLovers(a, b) !== (cond.status === "lovers")) return false;
+          if (cond.status && this.bond(a, b) !== cond.status) return false;
           return !cond.band || (this.band(a, b) === cond.band && this.band(b, a) === cond.band);
         })
       );
@@ -128,9 +157,65 @@
     snapshot() {
       return {
         feelings: { ...this.feelings },
-        lovers: [...this.lovers].sort().map((pair) => pair.split("+")),
+        bonds: [...this.bonds].sort().map(([key, bond]) => [...key.split("+"), bond]),
       };
     }
+  }
+
+  /** 選べる選択肢だけを番号つきで並べる。番号は、選べないものがあっても変えない。 */
+  function optionLines(request) {
+    const lines = request.available.map((i) => `${i + 1}. ${request.options[i]}`);
+    if (request.allowNone) lines.push(`0. ${request.noneLabel}`);
+    return lines;
+  }
+
+  /**
+   * 次の1トークンの logit だけを読む問い合わせ。
+   * - 選択肢までを前に固定し、毎回変わる文だけを最後に置く。前半の計算をサーバーが使い回せる。
+   *   使用済みの選択肢も消さずに載せ、選ぶときに外す。
+   * - 答えの書き出しをこちらで埋める。埋めないと、小さなモデルは0に偏る。
+   */
+  function logitBody(request) {
+    const shown = { ...request, available: request.options.map((_, i) => i) };
+    return {
+      temperature: 0,
+      max_tokens: 1,
+      logprobs: true,
+      top_logprobs: 20,
+      messages: [
+        {
+          role: "system",
+          content: `${request.instruction}番号だけを答える。\n${optionLines(shown).join("\n")}`,
+        },
+        { role: "user", content: request.question },
+        { role: "assistant", content: "番号: " },
+      ],
+    };
+  }
+
+  /** 番号ごとの対数確率を取り出す。番号が1つも無ければ null。 */
+  function readNumberLogits(data, numbers) {
+    const first = data.choices[0].logprobs?.content?.[0];
+    const found = new Map();
+    for (const { token, logprob } of first?.top_logprobs || []) {
+      const key = token.trim();
+      if (!found.has(key)) found.set(key, logprob);
+    }
+    if (!numbers.some((n) => found.has(String(n)))) return null;
+    return numbers.map((n) => found.get(String(n)) ?? -Infinity);
+  }
+
+  /** 対数確率から1つ選ぶ。温度が0なら最大のもの、それ以外は確率に応じて乱数で選ぶ。 */
+  function sample(weights, temperature, rng) {
+    const best = Math.max(...weights);
+    if (!temperature) return weights.indexOf(best);
+    const odds = weights.map((w) => Math.exp((w - best) / temperature));
+    let point = rng() * odds.reduce((sum, x) => sum + x, 0);
+    for (const [i, x] of odds.entries()) {
+      point -= x;
+      if (point < 0) return i;
+    }
+    return weights.indexOf(best);
   }
 
   /** 答えを番号だけに縛る指定。llama-cpp-python だけは "json_object" を使う。 */
@@ -148,6 +233,8 @@
   /**
    * SLM の接続口。端末でもサーバーでも OpenAI 互換 API なので、入力と出力は同じ。
    * 設定: { mode: "device" | "server", device: {base_url, model}, server: {...} }
+   * 選べる項目: method（logit / json）、extra_body（問い合わせに足す項目）、timeout_ms、
+   *   system_suffix と json_format（json のときだけ使う）
    */
   class HttpSelector {
     constructor(config, fetchImpl) {
@@ -159,18 +246,52 @@
         throw new Error("SLM の接続先は http(s) の base_url と model が必要です");
       }
       this.target = target;
+      this.method = target.method || "logit";
+      if (!["logit", "json"].includes(this.method)) throw new Error("method は logit / json です");
       this.fetch = fetchImpl || ((...args) => fetch(...args));
     }
 
-    /** 選択肢の番号（0始まり）を返す。どれも合わなければ -1。失敗は例外。 */
+    /**
+     * 選択肢の番号（0始まり）を返す。どれも合わなければ -1。失敗は例外。
+     * ふだんは logit で選ぶ。logit を返さないサーバーでは、番号を書かせる方式に切り替える。
+     */
     async pick(request) {
-      const { base_url, model, system_suffix = "", json_format, timeout_ms = 15000 } = this.target;
-      const numbers = request.options.map((_, i) => i + 1);
-      const lines = request.options.map((option, i) => `${i + 1}. ${option}`);
-      if (request.allowNone) {
-        numbers.push(0);
-        lines.push(`0. ${request.noneLabel}`);
+      const numbers = request.available.map((i) => i + 1);
+      if (request.allowNone) numbers.push(0);
+      if (this.method === "logit" && request.options.length <= MAX_OPTIONS) {
+        const weights = readNumberLogits(await this.post(logitBody(request)), numbers);
+        if (weights) return numbers[sample(weights, request.temperature, request.rng)] - 1;
+        this.method = "json";
       }
+      return (await this.pickByJson(request, numbers)) - 1;
+    }
+
+    /** 指示と選択肢だけを先に読ませておく。次に選ぶときは、入力の分だけ読めば済む。 */
+    async warm(request) {
+      if (this.method === "logit") await this.post(logitBody(request));
+    }
+
+    async pickByJson(request, numbers) {
+      const data = await this.post({
+        temperature: request.temperature,
+        max_tokens: 20,
+        messages: [
+          {
+            role: "system",
+            content: `${request.instruction}JSONだけを返す。形式: {"n": 番号}${this.target.system_suffix || ""}`,
+          },
+          { role: "user", content: `${optionLines(request).join("\n")}\n${request.question}` },
+        ],
+        response_format: responseFormat(numbers, this.target.json_format),
+      });
+      const content = data.choices[0].message.content;
+      const n = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)).n;
+      if (!numbers.includes(n)) throw new Error("SLM が選択肢にない番号を返しました");
+      return n;
+    }
+
+    async post(body) {
+      const { base_url, model, extra_body = NO_THINKING, timeout_ms = 15000 } = this.target;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeout_ms);
       try {
@@ -178,23 +299,10 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            model,
-            temperature: request.temperature,
-            max_tokens: 20,
-            messages: [
-              { role: "system", content: request.system + system_suffix },
-              { role: "user", content: [request.situation, ...lines, request.question || ""].join("\n").trim() },
-            ],
-            response_format: responseFormat(numbers, json_format),
-          }),
+          body: JSON.stringify({ model, ...body, ...extra_body }),
         });
         if (!response.ok) throw new Error(`SLM の応答が HTTP ${response.status} でした`);
-        const data = await response.json();
-        const content = data.choices[0].message.content;
-        const n = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)).n;
-        if (!numbers.includes(n)) throw new Error("SLM が選択肢にない番号を返しました");
-        return n - 1;
+        return await response.json();
       } finally {
         clearTimeout(timer);
       }
@@ -208,7 +316,7 @@
     }
 
     async pick(request) {
-      return Math.floor(this.rng() * request.options.length);
+      return request.available[Math.floor(this.rng() * request.available.length)];
     }
   }
 
@@ -236,6 +344,8 @@
       this.state = RelationState.random(this.pack, this.rng);
       this.player = this.pack.cast.find((c) => c.is_player);
       this.others = this.pack.cast.filter((c) => !c.is_player);
+      this.startFeelings = { ...this.state.feelings };
+      this.memories = [];
       this.round = 0;
       this.log = [];
       this.odd = {};
@@ -264,8 +374,9 @@
       return this.pack.cast.find((c) => c.id === id).name;
     }
 
+    /** 行動、またはゲーム側の出来事を ID から返す。 */
     act(id) {
-      return this.pack.acts.find((act) => act.id === id);
+      return [...this.pack.acts, ...(this.pack.events || [])].find((act) => act.id === id);
     }
 
     /** 物語を始める。最初の出来事を返す。 */
@@ -282,8 +393,9 @@
     /**
      * 人間の自由入力を1つ受け取り、そのあと起きた出来事を返す。
      * 1入力ごとに「プレイヤーのやり取り」と「ほかの役どうしのやり取り」が進む。
+     * onReply には、話した相手の返事が決まった時点の出来事を渡す。画面は続きを待たずに出せる。
      */
-    async say(text, to) {
+    async say(text, to, onReply = () => {}) {
       if (this.finished) throw new Error("この物語は終わっています");
       if (typeof text !== "string" || !text.trim() || text.length > 200) {
         throw new Error("入力は1〜200文字にしてください");
@@ -304,13 +416,99 @@
         else {
           this.odd[to] = 0;
           this.log[this.log.length - 1].act = act.id;
-          this.state.apply(this.player.id, to, act);
+          this.apply(this.player.id, to, act);
           if (!(act.replies_to || []).length) await this.speak(to, this.player.id, act.id);
         }
       }
+      onReply(this.log.slice(from));
       await this.othersMove();
       this.finishRound();
       return this.log.slice(from);
+    }
+
+    /**
+     * ゲーム側で起きた出来事（回復した、かばったなど）を伝える。関係が動き、
+     * された側がプレイヤー以外なら反応する。会話の回数は進まない。
+     */
+    async event(id, source, target) {
+      if (this.finished) throw new Error("この物語は終わっています");
+      const event = (this.pack.events || []).find((e) => e.id === id);
+      const known = (who) => this.pack.cast.some((c) => c.id === who);
+      if (!event || !known(source) || !known(target) || source === target) {
+        throw new Error("出来事の指定が不正です");
+      }
+      const from = this.log.length;
+      this.log.push({ kind: "event", speaker: source, to: target, act: id, text: "" });
+      this.apply(source, target, event);
+      this.log.at(-1).text = this.memories.at(-1).text;
+      if (target !== this.player.id && this.state.allowed(target, source, id).length) {
+        await this.speak(target, source, id);
+      }
+      return this.log.slice(from);
+    }
+
+    /** 行動や出来事を関係に反映し、後まで残る出来事なら覚える。 */
+    apply(source, target, cue) {
+      this.state.apply(source, target, cue);
+      if (!cue.memory) return;
+      const text = cue.memory
+        .replaceAll("{from}", this.name(source)).replaceAll("{to}", this.name(target));
+      this.memories.push({ people: [source, target], text, at: this.log.length - 1 });
+    }
+
+    bandLabel(id) {
+      return this.pack.relations.bands.find((b) => b.id === id).label;
+    }
+
+    /**
+     * 返事を選ぶための、これまでの短い要約と直近の会話。文章は数値と出来事の記録からプログラムが組み立てる。
+     * 話し手が知りえないこと（相手が自分をどう思っているか）は入れない。
+     */
+    recall(speaker, to) {
+      const parts = [];
+      const recent = this.log.map((e, at) => ({ ...e, at }))
+        .filter((e) => e.speaker && e.text).slice(-RECENT_LINES);
+      const since = recent.length ? recent[0].at : 0;
+      // 直近の会話に見えている出来事は、二重に書かない
+      const involved = this.memories.filter((m) =>
+        m.at < since && (m.people.includes(speaker) || m.people.includes(to)));
+      const texts = [...new Set(involved.map((m) => m.text).reverse())].slice(0, MEMORY_SHOWN);
+      if (texts.length) parts.push(`これまで: ${texts.reverse().join("。")}。`);
+
+      const key = `${speaker}>${to}`;
+      const moved = this.state.feelings[key] - this.startFeelings[key];
+      const first = new RelationState(this.pack, { feelings: this.startFeelings }).band(speaker, to);
+      const now = this.state.band(speaker, to);
+      if (first !== now) {
+        parts.push(`気持ちの変化: 「${this.bandLabel(first)}」から「${this.bandLabel(now)}」に変わった。`);
+      } else if (Math.abs(moved) >= FEELING_MOVED) {
+        parts.push(`気持ちの変化: ${moved > 0 ? "前より良くなった" : "前より悪くなった"}。`);
+      }
+
+      const around = this.pack.cast
+        .filter((c) => c.id !== speaker && c.id !== to)
+        .flatMap((c) => this.around(speaker, to, c));
+      if (around.length) parts.push(`周り: ${around.join("。")}。`);
+      parts.push("会話:", ...recent.map((e) => e.kind === "event"
+        ? `（${e.text}）`
+        : `${this.name(e.speaker)}→${this.name(e.to)}: ${e.text}`));
+      if (!recent.length) parts.push("（始まったばかり）");
+      return `${parts.join("\n")}\n`;
+    }
+
+    /** 話し手と相手それぞれの、別の1人との関係。ふつうの関係は書かない。 */
+    around(speaker, to, third) {
+      const { bands } = this.pack.relations;
+      const strong = [bands[0].id, bands.at(-1).id];
+      return [speaker, to].flatMap((who) => {
+        const pair = `${this.name(who)}と${third.name}`;
+        const bond = this.state.bond(who, third.id);
+        if (bond) return [`${pair}は${this.state.statusLabel(bond)}`];
+        const band = this.state.band(who, third.id);
+        // プレイヤーの気持ちは人間が決めるもので、数値からは分からない
+        if (who === this.player.id || bands.length < 2 || !strong.includes(band)) return [];
+        return [`${this.name(who)}は${third.name}を「${this.bandLabel(band)}」`];
+      });
     }
 
     beginRound() {
@@ -338,38 +536,49 @@
      * 気持ちは人間が決めるものなので、数値の段階では選択肢を縛らない。
      */
     async classify(text, to, previous) {
-      const { state, player } = this;
-      if (previous !== null) {
-        const reply = await this.matchAct(
-          text, to, state.possible(player.id, to, previous),
-          `${this.name(to)}がした行動: ${this.act(previous).label}（${this.act(previous).hint}）\n` +
-            "それに対する返事の種類を選ぶ。",
-          "返事になっていない（別の話、意味不明）",
-        );
-        if (reply !== null) return reply;
+      for (const request of this.classifyRequests(text, to, previous)) {
+        const index = await this.choose(request);
+        if (index >= 0) return request.acts[index];
       }
-      return this.matchAct(
-        text, to, state.possible(player.id, to, null), "入力の種類を選ぶ。",
-        "どれにも当たらない（意味不明、会話になっていない）",
-      );
+      return null;
     }
 
-    /** 並びを固定し、入力を最後に置く。前半が毎回同じになり、モデルが使い回せて速い。 */
-    async matchAct(text, to, options, situation, noneLabel) {
-      if (!options.length) return null;
-      const index = await this.choose({
+    classifyRequests(text, to, previous) {
+      const { state, player } = this;
+      const make = (acts, situation, noneLabel) => ({
         purpose: "classify",
-        system:
-          "ゲームの入力を分類する。入力の意味に最も近い種類の番号を選ぶ。" +
-          'JSONだけを返す。形式: {"n": 番号}',
-        situation,
-        options: options.map(describeAct),
-        question: `入力（${this.name(to)}に向けた言葉）: 「${text}」`,
+        acts,
+        instruction: `ゲームの入力を分類する。入力の意味に最も近い種類の番号を選ぶ。${situation}`,
+        options: acts.map(describeAct),
+        available: acts.map((_, i) => i),
+        question: `入力（相手に向けた言葉）: 「${text}」`,
         allowNone: true,
         noneLabel,
         temperature: 0,
       });
-      return index < 0 ? null : options[index];
+      const requests = [make(
+        state.possible(player.id, to, null), "入力の種類を選ぶ。",
+        "どれにも当たらない（意味不明、会話になっていない）",
+      )];
+      if (previous !== null) {
+        const { label, hint } = this.act(previous);
+        requests.unshift(make(
+          state.possible(player.id, to, previous),
+          `相手がした行動: ${label}（${hint}）。それに対する返事の種類を選ぶ。`,
+          "返事になっていない（別の話、意味不明）",
+        ));
+      }
+      return requests.filter((request) => request.acts.length);
+    }
+
+    /** 人間が文章を考えている間に、入力を読むための指示を SLM に読ませておく。 */
+    async warm() {
+      if (this.finished || !this.selector.warm) return;
+      const { waitingFor } = this;
+      const to = waitingFor || this.others[0].id;
+      const requests = this.classifyRequests("", to, waitingFor && this.pending.act);
+      // 温めは速さのためだけなので、失敗しても遊びには影響させない
+      await Promise.allSettled(requests.map((request) => this.selector.warm(request)));
     }
 
     /** 変な入力への反応。続けるほど段階が進み、最後は関係が大きく悪くなる。 */
@@ -399,7 +608,10 @@
       else await this.speak(target.id, speaker.id, act);
     }
 
-    /** 使える候補だけに絞り、行動の種類が偏らないように数件を選ぶ。 */
+    /**
+     * 使える候補を絞る。lines は SLM に見せる一覧、available はその中で選べる番号。
+     * 一覧に収まるときは並びを変えず、使用済みも残す。同じ場面の問い合わせが同じ形になる。
+     */
     shortlist(speaker, to, previous) {
       const slot = {
         speaker, to, previous,
@@ -413,25 +625,31 @@
       const unused = usable.filter((c) => !this.used.has(c.id));
       // 同じ台詞の繰り返しは避けるが、使い切ったときは黙るより繰り返す
       const fresh = unused.length ? unused : usable;
+      const lines = usable.length <= MAX_OPTIONS ? usable : this.mixActs(fresh);
+      return { lines, available: lines.flatMap((c, i) => (fresh.includes(c) ? [i] : [])) };
+    }
+
+    /** 行動の種類が偏らないように、見せる件数まで減らす。 */
+    mixActs(candidates) {
       const byAct = new Map();
-      for (const c of shuffled(fresh, this.rng)) {
+      for (const c of shuffled(candidates, this.rng)) {
         if (!byAct.has(c.act)) byAct.set(c.act, []);
         byAct.get(c.act).push(c);
       }
       const picked = [];
       const queues = shuffled([...byAct.values()], this.rng);
-      while (picked.length < SHORTLIST && queues.some((q) => q.length)) {
+      while (picked.length < MAX_OPTIONS && queues.some((q) => q.length)) {
         for (const queue of queues) {
-          if (queue.length && picked.length < SHORTLIST) picked.push(queue.shift());
+          if (queue.length && picked.length < MAX_OPTIONS) picked.push(queue.shift());
         }
       }
-      return shuffled(picked, this.rng);
+      return picked;
     }
 
     /** 1人の発言・行動を SLM に選ばせて反映する。行動の ID（黙ったときは null）を返す。 */
     async speak(speaker, to, previous) {
-      const list = this.shortlist(speaker, to, previous);
-      if (!list.length) {
+      const { lines, available } = this.shortlist(speaker, to, previous);
+      if (!lines.length) {
         this.stats.silence += 1;
         this.log.push({ kind: "silence", speaker, to, text: this.pack.silence });
         return null;
@@ -439,31 +657,26 @@
       const me = this.pack.cast.find((c) => c.id === speaker);
       const band = this.state.band(speaker, to);
       const status = this.state.status(speaker, to);
-      const label = this.pack.relations.bands.find((b) => b.id === band).label;
-      const recent = this.log
-        .filter((e) => e.speaker && e.text)
-        .slice(-4)
-        .map((e) => `${this.name(e.speaker)}→${this.name(e.to)}: ${e.text}`);
-      const index = list.length === 1 ? 0 : await this.choose({
+      const index = available.length === 1 ? available[0] : await this.choose({
         purpose: "reply",
-        system:
-          `${me.name}の次の発言を選ぶ。性格と気持ちに合い、会話が自然につながるものを1つ選ぶ。` +
-          'JSONだけを返す。形式: {"n": 番号}',
-        situation:
-          `性格: ${me.personality}\n${this.name(to)}への気持ち: ${label}。` +
-          `${STATUS_LABELS[status]}\n会話:\n${recent.join("\n") || "（始まったばかり）"}\n` +
-          `${me.name}から${this.name(to)}への発言の候補:`,
-        options: list.map((c) => `（${this.act(c.act).label}）${c.text}`),
+        instruction:
+          `${me.name}が${this.name(to)}に言う台詞を選ぶ。` +
+          `${me.name}の性格: ${me.personality}${this.name(to)}への気持ち: ${this.bandLabel(band)}。` +
+          `${this.state.statusLabel(status)}\nこれまでの経緯と会話に自然につながり、性格と気持ちに合う台詞の番号を選ぶ。`,
+        options: lines.map((c) => `（${this.act(c.act).label}）${c.text}`),
+        available,
+        question: `${this.recall(speaker, to)}${me.name}→${this.name(to)}:`,
         allowNone: false,
         temperature: 0.8,
+        rng: this.rng,
       });
-      const chosen = list[index];
+      const chosen = lines[index];
       this.used.add(chosen.id);
       this.log.push({
         kind: "line", speaker, to, act: chosen.act, previous, band, status,
         candidate: chosen.id, text: chosen.text,
       });
-      this.state.apply(speaker, to, this.act(chosen.act));
+      this.apply(speaker, to, this.act(chosen.act));
       return chosen.act;
     }
 
@@ -471,8 +684,7 @@
     async choose(request) {
       try {
         const index = await this.selector.pick(request);
-        const lowest = request.allowNone ? -1 : 0;
-        if (!Number.isInteger(index) || index < lowest || index >= request.options.length) {
+        if (!request.available.includes(index) && !(request.allowNone && index === -1)) {
           throw new Error("選択の結果が範囲外です");
         }
         this.stats.slm += 1;

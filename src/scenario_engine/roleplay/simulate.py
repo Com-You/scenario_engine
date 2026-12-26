@@ -22,11 +22,7 @@ HISTORY_LINES = 6
 ATTEMPTS = 3
 # 一度に見せる選択肢の数。毎回ちがう一部だけを見せ、同じ行動ばかり選ぶ偏りを防ぐ
 OPTIONS_SHOWN = 6
-STATUS_LABELS = {
-    "free": "付き合ってはいない",
-    "lovers": "付き合っている",
-    "taken": "付き合っていない。自分か相手に別の恋人がいる",
-}
+EVENT_CHANCE = 0.5
 # 他の周と混ぜたときに話が合わなくなる、その場限りの言及
 _CONTEXT_BOUND = re.compile(r"さっき|先ほど|昨日|この前|この間|先週|前に言|前にも|また今度")
 # 日本語では使わない簡体字（小型モデルが混ぜることがある）
@@ -178,7 +174,7 @@ class RoleActor:
             if other.id == self.role_id:
                 continue
             band = labels[state.band(self.role_id, other.id)]
-            status = STATUS_LABELS[state.status(self.role_id, other.id)]
+            status = self.pack.status_label(state.status(self.role_id, other.id))
             lines.append(f"- {other.name}: {band}。{status}")
         lines.append("ここまでの会話:")
         recent = history[-HISTORY_LINES:]
@@ -197,7 +193,7 @@ class RoleActor:
         return "\n".join(lines)
 
     def _history_line(self, item: dict) -> str:
-        if item["kind"] == "beat":
+        if item["kind"] in ("beat", "event"):
             return f"（{item['text']}）"
         speaker = self.pack.character(item["speaker"]).name
         target = self.pack.character(item["to"]).name
@@ -235,6 +231,8 @@ def run_once(pack: Pack, actors: dict[str, RoleActor], seed: int) -> dict:
         for beat in pack.active_beats:
             if beat.round == round_number:
                 events.append({"kind": "beat", "round": round_number, "text": beat.text})
+        if pack.events and rng.random() < EVENT_CHANCE:
+            _play_event(pack, actors, state, events, rng, moods, round_number)
         if not order:
             order = [c.id for c in pack.cast]
             rng.shuffle(order)
@@ -262,6 +260,36 @@ def run_once(pack: Pack, actors: dict[str, RoleActor], seed: int) -> dict:
     record["end"] = state.snapshot()
     record["ending"] = state.ending().id
     return record
+
+
+def _play_event(
+    pack: Pack,
+    actors: dict[str, RoleActor],
+    state: RelationState,
+    events: list[dict],
+    rng: random.Random,
+    moods: dict[str, str],
+    round_number: int,
+) -> None:
+    """ゲーム側の出来事を1つ起こし、された側に反応させる。"""
+    event = rng.choice(pack.events)
+    source, target = rng.sample([c.id for c in pack.cast], 2)
+    names = {"from": pack.character(source).name, "to": pack.character(target).name}
+    events.append(
+        {
+            "kind": "event",
+            "round": round_number,
+            "speaker": source,
+            "to": target,
+            "act": event.id,
+            "text": event.memory.format(**names),
+        }
+    )
+    state.apply(source, target, event)
+    replies = [(act, source) for act in state.allowed(target, source, event.id)]
+    if replies:
+        mood = moods[target]
+        _turn(actors[target], replies, state, events, rng, mood, round_number, previous=event.id)
 
 
 def _turn(

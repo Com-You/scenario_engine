@@ -12,8 +12,9 @@ from pathlib import Path
 
 PACK_BYTES_MAX = 1024 * 1024
 TIERS = ("matsu", "take", "ume")
-STATUSES = ("free", "lovers", "taken")
-STATUS_CHANGES = ("lovers", "breakup")
+FREE = "free"
+TAKEN = "taken"
+END_BOND = "end"
 FEELING_MIN = 0
 FEELING_MAX = 100
 
@@ -30,6 +31,18 @@ class Band:
     label: str
     min: int
     max: int
+
+
+@dataclass(frozen=True)
+class Bond:
+    """気持ちとは別に、2人の間に結ばれる特別な関係（相棒・師弟・恋人など）。
+
+    ``exclusive`` なら、同じ関係を同時に2人とは結べない。
+    """
+
+    id: str
+    label: str
+    exclusive: bool
 
 
 @dataclass(frozen=True)
@@ -61,11 +74,12 @@ class Act:
         hint: どんな発言・行動かの説明。
         replies_to: 返事として使える直前の行動。空なら自分から始める行動。
         bands: 使える気持ちの段階。
-        statuses: 使える交際の状態。
+        statuses: 使える関係の状態（``free`` / 特別な関係の ID / ``taken``）。
         self_delta: 行動した側の、相手への関係値の変化。
         other_delta: された側の、行動した人への関係値の変化。
-        status_change: 交際の状態の変化（``lovers`` / ``breakup`` / None）。
+        status_change: 結ぶ特別な関係の ID。``end`` なら解消する。None なら変えない。
         examples: 言い方の例。ゲーム中に、自由入力を行動へ対応づける手がかりにする。
+        memory: 後まで覚えておく出来事としての書き方。``{from}`` と ``{to}`` に名前が入る。
     """
 
     id: str
@@ -78,6 +92,7 @@ class Act:
     other_delta: int
     status_change: str | None
     examples: tuple[str, ...] = ()
+    memory: str = ""
 
 
 @dataclass(frozen=True)
@@ -127,6 +142,8 @@ class Pack:
     bands: tuple[Band, ...]
     cast: tuple[Character, ...]
     acts: tuple[Act, ...]
+    events: tuple[Act, ...]
+    bonds: tuple[Bond, ...]
     odd_replies: tuple[OddReply, ...]
     silence: str
     blocked_words: tuple[str, ...]
@@ -147,6 +164,30 @@ class Pack:
             if act.id == act_id:
                 return act
         raise PackError(f"未知の行動です: {act_id!r}")
+
+    def cue(self, cue_id: str) -> Act:
+        """返事のきっかけになるもの（行動、またはゲーム側の出来事）を ID から返す。"""
+        for event in self.events:
+            if event.id == cue_id:
+                return event
+        return self.act(cue_id)
+
+    @property
+    def statuses(self) -> tuple[str, ...]:
+        """2人の間の関係が取りうる状態。"""
+        taken = (TAKEN,) if any(bond.exclusive for bond in self.bonds) else ()
+        return (FREE, *(bond.id for bond in self.bonds), *taken)
+
+    def status_label(self, status: str) -> str:
+        """関係の状態を、LLM に見せる言葉にする。特別な関係を使わないゲームでは空。"""
+        if not self.bonds:
+            return ""
+        if status == FREE:
+            return "特別な関係はない"
+        if status == TAKEN:
+            names = "・".join(bond.label for bond in self.bonds if bond.exclusive)
+            return f"どちらかに別の{names}がいる"
+        return next(bond.label for bond in self.bonds if bond.id == status) + "の関係"
 
     def band_of(self, value: int) -> str:
         """関係値から気持ちの段階の ID を返す。"""
@@ -232,17 +273,71 @@ def _parse_bands(value: object) -> tuple[Band, ...]:
     return tuple(bands)
 
 
-def _parse_acts(value: object, band_ids: set[str]) -> tuple[Act, ...]:
+def _parse_bonds(value: object) -> tuple[Bond, ...]:
+    bonds = []
+    for item in _items(value, "bonds", 0, 10):
+        data = _obj(item, "bonds の要素", {"id", "label"}, {"exclusive"})
+        exclusive = data.get("exclusive", False)
+        if not isinstance(exclusive, bool):
+            raise PackError("bonds.exclusive は真偽値で指定してください")
+        bonds.append(
+            Bond(
+                _text(data["id"], "bonds.id", 50),
+                _text(data["label"], "bonds.label", 20),
+                exclusive,
+            )
+        )
+    ids = _unique([bond.id for bond in bonds], "bonds")
+    if ids & {FREE, TAKEN, END_BOND}:
+        raise PackError(f"bonds.id に {FREE} / {TAKEN} / {END_BOND} は使えません")
+    return tuple(bonds)
+
+
+def _memory(value: object) -> str:
+    text = _text(value, "memory", 100)
+    if "{from}" not in text or "{to}" not in text:
+        raise PackError("memory には {from} と {to} を入れてください")
+    return text
+
+
+def _parse_events(value: object) -> tuple[Act, ...]:
+    """ゲーム側で起きる出来事（回復した、かばったなど）。台詞は持たず、関係だけを動かす。"""
+    events = []
+    for item in _items(value, "events", 0, 50):
+        keys = {"id", "label", "hint", "self_delta", "other_delta", "memory"}
+        row = _obj(item, "events の要素", keys)
+        events.append(
+            Act(
+                id=_text(row["id"], "events.id", 50),
+                label=_text(row["label"], "events.label", 50),
+                hint=_text(row["hint"], "events.hint", 300),
+                replies_to=(),
+                bands=(),
+                statuses=(),
+                self_delta=_int(row["self_delta"], "self_delta", -100, 100),
+                other_delta=_int(row["other_delta"], "other_delta", -100, 100),
+                status_change=None,
+                memory=_memory(row["memory"]),
+            )
+        )
+    return tuple(events)
+
+
+def _parse_acts(
+    value: object, band_ids: set[str], bonds: tuple[Bond, ...], event_ids: list[str]
+) -> tuple[Act, ...]:
+    bond_ids = {bond.id for bond in bonds}
+    statuses = {FREE, *bond_ids, *({TAKEN} if any(bond.exclusive for bond in bonds) else ())}
     items = _items(value, "acts", 2, 60)
     keys = {"id", "label", "hint", "self_delta", "other_delta"}
-    optional = {"replies_to", "bands", "statuses", "status_change", "examples"}
+    optional = {"replies_to", "bands", "statuses", "status_change", "examples", "memory"}
     rows = [_obj(item, "acts の要素", keys, optional) for item in items]
-    ids = _unique([_text(row["id"], "acts.id", 50) for row in rows], "acts")
+    ids = _unique([_text(row["id"], "acts.id", 50) for row in rows] + event_ids, "acts と events")
     _unique([_text(row["label"], "acts.label", 50) for row in rows], "acts.label")
     acts = []
     for row in rows:
         change = row.get("status_change")
-        if change is not None and change not in STATUS_CHANGES:
+        if change is not None and change not in {*bond_ids, END_BOND}:
             raise PackError(f"status_change が不正です: {change!r}")
         acts.append(
             Act(
@@ -251,9 +346,7 @@ def _parse_acts(value: object, band_ids: set[str]) -> tuple[Act, ...]:
                 hint=_text(row["hint"], "acts.hint", 300),
                 replies_to=_choices(row.get("replies_to", []), "replies_to", ids),
                 bands=_choices(row.get("bands", sorted(band_ids)), "acts.bands", band_ids),
-                statuses=_choices(
-                    row.get("statuses", list(STATUSES)), "acts.statuses", set(STATUSES)
-                ),
+                statuses=_choices(row.get("statuses", sorted(statuses)), "acts.statuses", statuses),
                 self_delta=_int(row["self_delta"], "self_delta", -100, 100),
                 other_delta=_int(row["other_delta"], "other_delta", -100, 100),
                 status_change=change,
@@ -261,6 +354,7 @@ def _parse_acts(value: object, band_ids: set[str]) -> tuple[Act, ...]:
                     _text(item, "acts.examples", 60)
                     for item in _items(row.get("examples", []), "acts.examples", 0, 5)
                 ),
+                memory=_memory(row["memory"]) if "memory" in row else "",
             )
         )
     return tuple(acts)
@@ -287,7 +381,9 @@ def _parse_cast(value: object) -> tuple[Character, ...]:
     return tuple(cast)
 
 
-def _parse_endings(value: object, cast_ids: set[str], band_ids: set[str]) -> tuple[Ending, ...]:
+def _parse_endings(
+    value: object, cast_ids: set[str], band_ids: set[str], bond_ids: set[str]
+) -> tuple[Ending, ...]:
     endings = []
     for item in _items(value, "endings", 1, 100):
         data = _obj(item, "endings の要素", {"id", "label", "text", "when"})
@@ -297,8 +393,8 @@ def _parse_endings(value: object, cast_ids: set[str], band_ids: set[str]) -> tup
             pair = _choices(cond["pair"], "endings.pair", cast_ids)
             if len(pair) != 2 or not ({"status", "band"} & set(cond)):
                 raise PackError("endings.when は2人の pair と status か band が必要です")
-            if "status" in cond and cond["status"] not in ("lovers", "not_lovers"):
-                raise PackError("endings.status は lovers / not_lovers で指定してください")
+            if "status" in cond and cond["status"] not in bond_ids:
+                raise PackError(f"endings.status が未知の関係です: {cond['status']!r}")
             if "band" in cond and cond["band"] not in band_ids:
                 raise PackError(f"endings.band が未知です: {cond['band']!r}")
             when.append(dict(cond))
@@ -327,18 +423,23 @@ def parse_pack(value: object) -> Pack:
         "pack",
         {"id", "title", "world", "scene", "flow", "relations", "cast", "acts"}
         | {"odd_replies", "silence", "blocked", "endings"},
+        {"events"},
     )
     scene = _obj(data["scene"], "scene", {"id", "name"})
     flow = _obj(data["flow"], "flow", {"tier", "opening", "rounds"}, {"beats", "ending"})
-    relations = _obj(data["relations"], "relations", {"initial", "spread", "bands"})
+    relations = _obj(data["relations"], "relations", {"initial", "spread", "bands"}, {"bonds"})
     blocked = _obj(data["blocked"], "blocked", {"words", "reply"})
     if flow["tier"] not in TIERS:
         raise PackError(f"flow.tier は {TIERS} のどれかにしてください")
     bands = _parse_bands(relations["bands"])
     band_ids = {band.id for band in bands}
     cast = _parse_cast(data["cast"])
-    acts = _parse_acts(data["acts"], band_ids)
-    endings = _parse_endings(data["endings"], {c.id for c in cast}, band_ids)
+    bonds = _parse_bonds(relations.get("bonds", []))
+    events = _parse_events(data.get("events", []))
+    acts = _parse_acts(data["acts"], band_ids, bonds, [event.id for event in events])
+    endings = _parse_endings(
+        data["endings"], {c.id for c in cast}, band_ids, {bond.id for bond in bonds}
+    )
     rounds = _int(flow["rounds"], "flow.rounds", 1, 100)
     beats = []
     for item in _items(flow.get("beats", []), "flow.beats", 0, 50):
@@ -382,6 +483,8 @@ def parse_pack(value: object) -> Pack:
         bands=bands,
         cast=cast,
         acts=acts,
+        events=events,
+        bonds=bonds,
         odd_replies=tuple(odd),
         silence=_text(data["silence"], "silence", 200),
         blocked_words=words,
@@ -396,7 +499,7 @@ def parse_pack(value: object) -> Pack:
 def _check_reachable(pack: Pack) -> None:
     """どの関係でも、始める行動とその返事が必ず1つ以上あることを確かめる。"""
     for band in pack.bands:
-        for status in STATUSES:
+        for status in pack.statuses:
             openers = [
                 a
                 for a in pack.acts
@@ -406,7 +509,7 @@ def _check_reachable(pack: Pack) -> None:
                 raise PackError(f"自分から始める行動がありません: {band.id}/{status}")
     for opener in (a for a in pack.acts if not a.replies_to):
         for band in pack.bands:
-            for status in STATUSES:
+            for status in pack.statuses:
                 if not any(
                     opener.id in a.replies_to and band.id in a.bands and status in a.statuses
                     for a in pack.acts
