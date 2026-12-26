@@ -413,3 +413,99 @@ test("関係の発展は性別で制限されない。どの組み合わせで�
     }
   }
 });
+
+/** 学校の例の別行動の設定を変えて始める。 */
+function awaySession(change, options = {}) {
+  const library = fullLibrary((pack) => { Object.assign(pack.offscreen, change); });
+  return newSession({ library, selector: new RandomSelector(createRng(5)), ...options });
+}
+
+test("別行動の間、プレイヤー以外どうしが行動して会話し、関係が動く", async () => {
+  const session = awaySession({ solo: 0 });
+  const before = session.state.snapshot().feelings;
+  const events = await session.passTime("after_school");
+  assert.deepEqual(events.map((e) => e.kind), ["period", "event", "line", "line"]);
+  assert.ok(events.slice(1).every((e) => e.offscreen && !e.present.includes("player")));
+  const after = session.state.snapshot().feelings;
+  assert.notDeepEqual(after, before);
+  for (const key of Object.keys(before).filter((k) => k.includes("player"))) {
+    assert.equal(after[key], before[key]);
+  }
+  assert.equal(session.round, 1);
+  assert.equal(session.present, null);
+  await assert.rejects(session.passTime("unknown"));
+  await assert.rejects(session.passTime("holiday", { together: ["player"] }));
+});
+
+test("別行動だけを続けても、物語は結末まで進む", async () => {
+  const session = awaySession({});
+  while (!session.finished) await session.passTime("holiday");
+  assert.equal(session.log.at(-1).kind, "ending");
+});
+
+test("別行動の進み方は設定で変わる", async () => {
+  const quiet = awaySession({ solo: 0, talk: 0, pace: 0, uses_round: false });
+  const before = quiet.state.snapshot();
+  const events = await quiet.passTime("holiday");
+  assert.deepEqual(events.map((e) => e.kind), ["period", "event", "event"]);
+  assert.deepEqual(quiet.state.snapshot(), before);
+  assert.equal(quiet.round, 0);
+
+  for (let seed = 1; seed <= 40; seed++) {
+    const session = awaySession({ bond_changes: false }, { seed });
+    while (!session.finished) await session.passTime("holiday");
+    assert.equal(session.state.bonds.size, 0);
+  }
+});
+
+test("プレイヤーと一緒にいる役は、別行動の相手にならない", async () => {
+  const session = awaySession({});
+  const events = await session.passTime("after_school", { together: ["natsume"] });
+  assert.deepEqual(events.slice(1).map((e) => [e.kind, e.speaker]), [["solo", "takashi"]]);
+});
+
+test("過ごし方は、気持ち・状況・経緯をもとにSLMが選ぶ。いなかった役には伝わらない", async () => {
+  const seen = [];
+  const selector = { pick: async (q) => { seen.push(q); return 0; } };
+  const session = awaySession({ solo: 100, talk: 0 }, { selector });
+  await session.passTime("after_school", { situation: "試験の前日" });
+  await session.passTime("after_school", { situation: "試験の前日" });
+  const asked = seen.filter((q) => q.purpose === "activity");
+  assert.equal(asked.length, 2);
+  assert.match(asked[0].question, /放課後。試験の前日\n気持ち: /);
+  assert.match(asked[1].question, /これまで: /);
+  assert.ok(asked[0].allowNone && asked[0].options.length <= 9);
+  const text = session.memories[0].text;
+  assert.ok(session.recall("takashi", "natsume").includes(text));
+  assert.ok(!session.recall("player", "takashi").includes(text));
+});
+
+test("起こりやすさとばらつきの設定が、SLMの確率に重なる", async () => {
+  const count = async (change) => {
+    let quarrels = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const library = fullLibrary((pack) => {
+        Object.assign(pack.offscreen, { talk: 0, solo: 0 }, change);
+        pack.offscreen.activities = ["study", "quarrel"].map((id) => ({
+          ...pack.offscreen.activities.find((a) => a.id === id), bands: undefined,
+          weight: id === "quarrel" ? change.quarrel : 100,
+        }));
+      });
+      // SLM は「言い争う」を千分の一ほどにしか見ていない
+      const fetchImpl = async (url, options) => {
+        const system = JSON.parse(options.body).messages[0].content;
+        const bad = system.match(/^(\d)\. .*言い争う/m)[1];
+        const top_logprobs = ["1", "2"].map((token) => ({ token, logprob: token === bad ? -7 : -0.001 }));
+        return { ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs }] } }] }) };
+      };
+      const session = newSession({ library, seed, selector: new HttpSelector(LOCAL, fetchImpl) });
+      const events = await session.passTime("after_school");
+      if (events[1].act === "quarrel") quarrels += 1;
+    }
+    return quarrels;
+  };
+  const plain = await count({ variety: 100, quarrel: 100 });
+  const varied = await count({ variety: 300, quarrel: 100 });
+  const frequent = await count({ variety: 300, quarrel: 1000 });
+  assert.ok(plain <= 2 && varied > plain && frequent > varied + 10, `${plain} ${varied} ${frequent}`);
+});

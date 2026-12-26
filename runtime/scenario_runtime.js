@@ -113,10 +113,22 @@
       return `${this.kinds.find((k) => k.id === status).label}の関係`;
     }
 
-    allowed(source, target, previous) {
+    /** offscreen はプレイヤーのいない間か。設定により、特別な関係を動かす行動を除く。 */
+    allowed(source, target, previous, offscreen = false) {
       const band = this.band(source, target);
+      const keepBonds = offscreen && this.pack.offscreen.bond_changes === false;
       return this.possible(source, target, previous)
-        .filter((act) => !act.bands || act.bands.includes(band));
+        .filter((act) => (!act.bands || act.bands.includes(band)) && !(keepBonds && act.status_change));
+    }
+
+    /** プレイヤーのいない間に、source が target を誘ってできる行動。 */
+    activities(source, target, period) {
+      const { offscreen } = this.pack;
+      if (!offscreen) return [];
+      const has = (list, value) => !list || list.includes(value);
+      return offscreen.activities.filter((a) =>
+        has(a.periods, period) && has(a.who, source) &&
+        has(a.bands, this.band(source, target)) && has(a.statuses, this.status(source, target)));
     }
 
     /** 気持ちの段階を問わず、流れと関係の状態からできる行動。人間の入力に使う。 */
@@ -135,9 +147,10 @@
       this.feelings[key] = Math.max(0, Math.min(100, this.feelings[key] + delta));
     }
 
-    apply(source, target, act) {
-      this.shift(source, target, act.self_delta);
-      this.shift(target, source, act.other_delta);
+    apply(source, target, act, offscreen = false) {
+      const pace = offscreen ? this.pack.offscreen.pace ?? 100 : 100;
+      this.shift(source, target, Math.trunc((act.self_delta * pace) / 100));
+      this.shift(target, source, Math.trunc((act.other_delta * pace) / 100));
       if (act.status_change === "end") this.bonds.delete(pairKey(source, target));
       else if (act.status_change) this.bonds.set(pairKey(source, target), act.status_change);
     }
@@ -205,11 +218,11 @@
     return numbers.map((n) => found.get(String(n)) ?? -Infinity);
   }
 
-  /** 対数確率から1つ選ぶ。温度が0なら最大のもの、それ以外は確率に応じて乱数で選ぶ。 */
-  function sample(weights, temperature, rng) {
+  /** 対数確率から1つ選ぶ。温度が0なら最大のもの、それ以外は確率に応じて乱数で選ぶ。bias は選択肢ごとの倍率。 */
+  function sample(weights, temperature, rng, bias) {
     const best = Math.max(...weights);
     if (!temperature) return weights.indexOf(best);
-    const odds = weights.map((w) => Math.exp((w - best) / temperature));
+    const odds = weights.map((w, i) => Math.exp((w - best) / temperature) * (bias ? bias[i] : 1));
     let point = rng() * odds.reduce((sum, x) => sum + x, 0);
     for (const [i, x] of odds.entries()) {
       point -= x;
@@ -260,7 +273,10 @@
       if (request.allowNone) numbers.push(0);
       if (this.method === "logit" && request.options.length <= MAX_OPTIONS) {
         const weights = readNumberLogits(await this.post(logitBody(request)), numbers);
-        if (weights) return numbers[sample(weights, request.temperature, request.rng)] - 1;
+        if (weights) {
+          const bias = request.weight && numbers.map((n) => request.weight(n - 1));
+          return numbers[sample(weights, request.temperature, request.rng, bias)] - 1;
+        }
         this.method = "json";
       }
       return (await this.pickByJson(request, numbers)) - 1;
@@ -273,7 +289,7 @@
 
     async pickByJson(request, numbers) {
       const data = await this.post({
-        temperature: request.temperature,
+        temperature: Math.min(request.temperature, 1),
         max_tokens: 20,
         messages: [
           {
@@ -316,7 +332,12 @@
     }
 
     async pick(request) {
-      return request.available[Math.floor(this.rng() * request.available.length)];
+      // 入力の「どれにも当たらない」は乱数では選ばないが、一人で過ごすのは普通の選択肢
+      const list = request.purpose === "activity" && request.allowNone
+        ? [...request.available, -1] : request.available;
+      const weight = request.weight || (() => 1);
+      let left = this.rng() * list.reduce((sum, index) => sum + weight(index), 0);
+      return list.find((index) => (left -= weight(index)) < 0) ?? list.at(-1);
     }
   }
 
@@ -351,6 +372,7 @@
       this.odd = {};
       this.used = new Set();
       this.pending = null;
+      this.present = null; // プレイヤーのいない場面にいる2人。普段は null
       this.stats = { slm: 0, fallback: 0, silence: 0 };
       this.lines = new Map();
       this.oddLines = new Map();
@@ -374,9 +396,15 @@
       return this.pack.cast.find((c) => c.id === id).name;
     }
 
-    /** 行動、またはゲーム側の出来事を ID から返す。 */
+    /** 行動、ゲーム側の出来事、別行動中の行動のどれかを ID から返す。 */
     act(id) {
-      return [...this.pack.acts, ...(this.pack.events || [])].find((act) => act.id === id);
+      const { acts, events = [], offscreen } = this.pack;
+      return [...acts, ...events, ...(offscreen ? offscreen.activities : [])].find((a) => a.id === id);
+    }
+
+    /** 記録に足す。プレイヤーのいない場面なら、その場にいた2人も残す。 */
+    record(entry) {
+      this.log.push(this.present ? { ...entry, offscreen: true, present: this.present } : entry);
     }
 
     /** 物語を始める。最初の出来事を返す。 */
@@ -438,22 +466,110 @@
         throw new Error("出来事の指定が不正です");
       }
       const from = this.log.length;
-      this.log.push({ kind: "event", speaker: source, to: target, act: id, text: "" });
-      this.apply(source, target, event);
-      this.log.at(-1).text = this.memories.at(-1).text;
+      this.happen(event, source, target);
       if (target !== this.player.id && this.state.allowed(target, source, id).length) {
         await this.speak(target, source, id);
       }
       return this.log.slice(from);
     }
 
+    /**
+     * プレイヤーが別行動をとり、時間が1区切り進む。空いている役がそれぞれ、誰と何をするかを
+     * 状況を見て選び、関係が進む。起きたことを返す。どこまで画面に出すかはゲームが決める。
+     *   together: プレイヤーと一緒にいて、ほかの役とは会わない役
+     *   situation: 選ぶときの参考に SLM へ伝える状況（試験の前日、雨、など）
+     */
+    async passTime(periodId, { together = [], situation = "" } = {}) {
+      if (this.finished) throw new Error("この物語は終わっています");
+      const { offscreen } = this.pack;
+      const period = offscreen && offscreen.periods.find((p) => p.id === periodId);
+      if (!period) throw new Error("時間の区切りの指定が不正です");
+      const known = (id) => this.others.some((c) => c.id === id);
+      if (!together.every(known) || typeof situation !== "string" || situation.length > 200) {
+        throw new Error("別行動の指定が不正です");
+      }
+      const usesRound = offscreen.uses_round !== false;
+      const from = this.log.length;
+      if (usesRound) this.beginRound();
+      this.pending = null;
+      this.log.push({ kind: "period", period: periodId, text: period.label });
+      try {
+        for (let i = 0; i < (period.moves || 1); i++) {
+          const free = shuffled(this.others.map((c) => c.id).filter((id) => !together.includes(id)), this.rng);
+          while (free.length) await this.spendTime(free.shift(), free, period, situation);
+        }
+      } finally {
+        this.present = null;
+      }
+      if (usesRound) this.finishRound();
+      return this.log.slice(from);
+    }
+
+    /** 1人が過ごし方を選ぶ。誰かを誘ったら、その人を free から外す。 */
+    async spendTime(source, free, period, situation) {
+      const { offscreen } = this.pack;
+      const all = free.flatMap((to) => this.state.activities(source, to, period.id).map((act) => ({ act, to })));
+      const options = shuffled(all, this.rng).slice(0, MAX_OPTIONS);
+      const solo = offscreen.solo ?? 100;
+      const index = !options.length ? -1 : await this.choose(this.activityRequest(source, options, solo, period, situation));
+      if (index < 0) {
+        this.present = [source];
+        this.record({ kind: "solo", speaker: source, text: `${this.name(source)}は一人で過ごした` });
+        return;
+      }
+      const { act, to } = options[index];
+      free.splice(free.indexOf(to), 1);
+      this.present = [source, to];
+      this.happen(act, source, to);
+      let [first, second] = [to, source];
+      for (let i = 0; i < (offscreen.talk ?? 1); i++) {
+        const opener = await this.speak(first, second, null);
+        if (opener === null) return;
+        await this.speak(second, first, opener);
+        [first, second] = [second, first];
+      }
+    }
+
+    activityRequest(source, options, solo, period, situation) {
+      const me = this.pack.cast.find((c) => c.id === source);
+      const feelings = [...new Set(options.map((o) => o.to))].map((to) => {
+        const label = this.state.statusLabel(this.state.status(source, to));
+        return `${this.name(to)}: ${this.bandLabel(this.state.band(source, to))}${label && `。${label}`}`;
+      });
+      const past = this.memories.filter((m) => m.people.includes(source)).slice(-MEMORY_SHOWN).map((m) => m.text);
+      return {
+        purpose: "activity",
+        instruction:
+          `${me.name}の過ごし方を選ぶ。${me.name}の性格: ${me.personality}\n` +
+          "性格、相手への気持ち、これまでの経緯に最も合う過ごし方の番号を選ぶ。",
+        options: options.map(({ act, to }) => `${this.name(to)}と: ${act.label}（${act.hint}）`),
+        available: options.map((_, i) => i),
+        question:
+          `今: ${period.label}${situation && `。${situation}`}\n気持ち: ${feelings.join(" / ")}\n` +
+          (past.length ? `これまで: ${past.join("。")}。\n` : "") + `${me.name}の過ごし方:`,
+        allowNone: solo > 0,
+        noneLabel: "一人で過ごす",
+        // SLM は1つの答えに寄りすぎるので、設定のばらつきと起こりやすさで調整する
+        temperature: (this.pack.offscreen.variety ?? 300) / 100,
+        weight: (index) => (index < 0 ? solo : options[index].act.weight ?? 100) / 100,
+        rng: this.rng,
+      };
+    }
+
+    /** 台詞の無い出来事を記録し、関係に反映する。 */
+    happen(cue, source, target) {
+      this.record({ kind: "event", speaker: source, to: target, act: cue.id, text: "" });
+      this.apply(source, target, cue);
+      this.log.at(-1).text = this.memories.at(-1).text;
+    }
+
     /** 行動や出来事を関係に反映し、後まで残る出来事なら覚える。 */
     apply(source, target, cue) {
-      this.state.apply(source, target, cue);
+      this.state.apply(source, target, cue, Boolean(this.present));
       if (!cue.memory) return;
       const text = cue.memory
         .replaceAll("{from}", this.name(source)).replaceAll("{to}", this.name(target));
-      this.memories.push({ people: [source, target], text, at: this.log.length - 1 });
+      this.memories.push({ people: [source, target], text, at: this.log.length - 1, present: this.present });
     }
 
     bandLabel(id) {
@@ -466,12 +582,14 @@
      */
     recall(speaker, to) {
       const parts = [];
+      // その場にいなかった会話や出来事は、本人には分からない
+      const knows = (e) => !e.present || e.present.includes(speaker);
       const recent = this.log.map((e, at) => ({ ...e, at }))
-        .filter((e) => e.speaker && e.text).slice(-RECENT_LINES);
+        .filter((e) => e.to && e.text && knows(e)).slice(-RECENT_LINES);
       const since = recent.length ? recent[0].at : 0;
       // 直近の会話に見えている出来事は、二重に書かない
       const involved = this.memories.filter((m) =>
-        m.at < since && (m.people.includes(speaker) || m.people.includes(to)));
+        m.at < since && knows(m) && (m.people.includes(speaker) || m.people.includes(to)));
       const texts = [...new Set(involved.map((m) => m.text).reverse())].slice(0, MEMORY_SHOWN);
       if (texts.length) parts.push(`これまで: ${texts.reverse().join("。")}。`);
 
@@ -618,7 +736,7 @@
         band: this.state.band(speaker, to), status: this.state.status(speaker, to),
       };
       const pool = this.lines.get(SLOT_KEYS.map((name) => slot[name]).join("|")) || [];
-      const allowed = new Set(this.state.allowed(speaker, to, previous).map((act) => act.id));
+      const allowed = new Set(this.state.allowed(speaker, to, previous, Boolean(this.present)).map((act) => act.id));
       const missing = [...allowed].some((id) => !pool.some((c) => c.act === id));
       if (missing) this.onMiss(slot);
       const usable = pool.filter((c) => allowed.has(c.act));
@@ -651,7 +769,7 @@
       const { lines, available } = this.shortlist(speaker, to, previous);
       if (!lines.length) {
         this.stats.silence += 1;
-        this.log.push({ kind: "silence", speaker, to, text: this.pack.silence });
+        this.record({ kind: "silence", speaker, to, text: this.pack.silence });
         return null;
       }
       const me = this.pack.cast.find((c) => c.id === speaker);
@@ -672,7 +790,7 @@
       });
       const chosen = lines[index];
       this.used.add(chosen.id);
-      this.log.push({
+      this.record({
         kind: "line", speaker, to, act: chosen.act, previous, band, status,
         candidate: chosen.id, text: chosen.text,
       });

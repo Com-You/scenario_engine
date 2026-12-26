@@ -2,6 +2,7 @@
  * 候補集を使って自動で何度もプレイし、合格条件を確かめる。
  *
  * node scripts/roleplay_autoplay.cjs --library L [--plays 100] [--seed 1]
+ *   [--away 0]              会話せずに別行動をとる割合（%）
  *   [--slm config.json]     SLM の接続設定。省くと乱数で選ぶ
  *   [--misses misses.json]  候補が足りなかった場面を多い順に書き出す
  *   [--min-miss 1]          この回数以上足りなかった場面だけ書き出す
@@ -14,8 +15,8 @@ const { HttpSelector, RandomSelector, RelationState, Session, createRng } =
 const SLOT_KEYS = ["speaker", "to", "previous", "band", "status"];
 
 function readArgs(argv) {
-  const args = { plays: "100", seed: "1", "min-miss": "1" };
-  const known = new Set(["library", "plays", "seed", "slm", "misses", "min-miss"]);
+  const args = { plays: "100", seed: "1", "min-miss": "1", away: "0" };
+  const known = new Set(["library", "plays", "seed", "slm", "misses", "min-miss", "away"]);
   for (let i = 0; i < argv.length; i += 2) {
     const name = argv[i].replace(/^--/, "");
     if (!known.has(name) || argv[i + 1] === undefined) throw new Error(`引数が不正です: ${argv[i]}`);
@@ -30,12 +31,13 @@ function findViolations(library, start, log) {
   const pack = library.pack;
   const byId = new Map(library.candidates.map((c) => [c.id, c]));
   const state = new RelationState(pack, start);
+  const cues = [...(pack.events || []), ...(pack.offscreen ? pack.offscreen.activities : [])];
   const problems = [];
   for (const event of log) {
     if (event.kind === "input" && event.act) {
       state.apply(event.speaker, event.to, pack.acts.find((a) => a.id === event.act));
     } else if (event.kind === "event") {
-      state.apply(event.speaker, event.to, pack.events.find((e) => e.id === event.act));
+      state.apply(event.speaker, event.to, cues.find((e) => e.id === event.act), event.offscreen);
     } else if (event.kind === "odd") {
       const c = byId.get(event.candidate);
       if (event.candidate && (!c || c.text !== event.text || c.stage !== event.stage)) {
@@ -49,10 +51,17 @@ function findViolations(library, start, log) {
         c.band === state.band(event.speaker, event.to) &&
         c.status === state.status(event.speaker, event.to);
       if (!ok) problems.push(event);
-      else state.apply(event.speaker, event.to, pack.acts.find((a) => a.id === c.act));
+      else state.apply(event.speaker, event.to, pack.acts.find((a) => a.id === c.act), event.offscreen);
     }
   }
   return { problems, end: state.snapshot() };
+}
+
+/** プレイヤー以外どうしの間柄を、比べられる形にする。 */
+function npcRelations(session) {
+  const ids = session.others.map((c) => c.id);
+  return JSON.stringify(ids.flatMap((a) => ids.filter((b) => b !== a)
+    .map((b) => [session.state.band(a, b), session.state.bond(a, b)])));
 }
 
 /** 出来事のあるゲームでは、会話の合間に半々の割合で、誰かが誰かに何かをしたことにする。 */
@@ -92,6 +101,8 @@ async function main() {
   let lines = 0;
   const used = new Set();
   const replyTimes = [];
+  const activities = {};
+  let npcChanged = 0;
   const started = Date.now();
   for (let i = 0; i < Number(args.plays); i++) {
     const seed = Number(args.seed) + i;
@@ -106,12 +117,23 @@ async function main() {
     });
     const start = session.state.snapshot();
     session.start();
+    const before = npcRelations(session);
     while (!session.finished) {
+      if (rng() * 100 < Number(args.away)) {
+        const { periods } = library.pack.offscreen;
+        const log = await session.passTime(periods[Math.floor(rng() * periods.length)].id);
+        for (const event of log.filter((e) => e.offscreen && ["event", "solo"].includes(e.kind))) {
+          const key = event.act || "solo";
+          activities[key] = (activities[key] || 0) + 1;
+        }
+        continue;
+      }
       const { text, to } = pickInput(session, playerLines, rng);
       const asked = Date.now();
       await session.say(text, to, () => replyTimes.push(Date.now() - asked));
       if (!session.finished) await playGameEvent(session, rng);
     }
+    if (npcRelations(session) !== before) npcChanged += 1;
     const replay = findViolations(library, start, session.log);
     violations += replay.problems.length;
     if (JSON.stringify(replay.end) !== JSON.stringify(session.state.snapshot())) mismatched += 1;
@@ -131,6 +153,7 @@ async function main() {
   console.log(JSON.stringify({
     plays: Number(args.plays), endings, lines, distinct_lines: used.size, stats,
     violations, state_mismatches: mismatched, missing_slots: misses.size,
+    npc_relations_changed: npcChanged, activities,
     median_reply_ms: replyTimes.sort((a, b) => a - b)[Math.floor(replyTimes.length / 2)],
     seconds: Math.round((Date.now() - started) / 100) / 10,
   }, null, 1));

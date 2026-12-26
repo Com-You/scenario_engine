@@ -17,6 +17,8 @@ h2 { font-size: 16px; margin: 0 0 8px; }
 .entry .who { font-size: 13px; color: var(--soft); display: block; }
 .entry.mine { margin-left: 18%; background: #fffdf6; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
 .entry.narration, .entry.silence { color: var(--soft); }
+.entry.offscreen { margin-left: 16px; border-left: 3px solid var(--line); padding-left: 12px; margin-bottom: 0; padding-bottom: 8px; }
+.entry.period { font-weight: 600; margin-top: 16px; }
 .entry.furious { color: var(--warm); font-weight: 700; }
 .entry.ending { border-top: 2px solid var(--ink); padding-top: 12px; margin-top: 20px; }
 .entry.ending strong { display: block; font-size: 20px; }
@@ -47,6 +49,7 @@ details label { display: grid; gap: 4px; margin: 8px 0; font-size: 14px; }
         <input id="text" type="text" maxlength="200" autocomplete="off" aria-label="あなたの言葉" placeholder="自由に話しかける">
         <button id="send" type="submit">話す</button>
       </div>
+      <fieldset id="away"><legend class="who">話さずに別行動をとる（その間、ほかの2人もそれぞれ過ごす）</legend></fieldset>
       <p id="status" role="status"></p>
     </form>
   </main>

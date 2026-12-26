@@ -13,7 +13,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from scenario_engine.roleplay.llm import ChatModel, ModelError
-from scenario_engine.roleplay.pack import Act, Pack
+from scenario_engine.roleplay.pack import Act, Activity, Offscreen, Pack
 from scenario_engine.roleplay.state import RelationState
 
 LINE_MIN = 2
@@ -22,6 +22,8 @@ HISTORY_LINES = 6
 ATTEMPTS = 3
 # 一度に見せる選択肢の数。毎回ちがう一部だけを見せ、同じ行動ばかり選ぶ偏りを防ぐ
 OPTIONS_SHOWN = 6
+# 別行動で見せる数。起こりやすさの重みで抽選し、同じ過ごし方ばかりになるのを防ぐ
+ACTIVITIES_SHOWN = 3
 EVENT_CHANCE = 0.5
 # 他の周と混ぜたときに話が合わなくなる、その場限りの言及
 _CONTEXT_BOUND = re.compile(r"さっき|先ほど|昨日|この前|この間|先週|前に言|前にも|また今度")
@@ -122,7 +124,7 @@ class RoleActor:
         Args:
             options: 選べる（行動, 相手）の組。並びは偏りを避けるため混ぜて見せる。
             state: 今の関係。本人の気持ちだけを読む。
-            history: 全員に聞こえた会話。
+            history: 本人に聞こえた会話。
             rng: この周の乱数。
             mood: 今日の気分。
         """
@@ -162,12 +164,60 @@ class RoleActor:
             return Move(act, target, text)
         return None
 
+    def choose_activity(
+        self,
+        options: list[tuple[Activity, str]],
+        state: RelationState,
+        history: list[dict],
+        rng: random.Random,
+        *,
+        period: str,
+        solo: bool,
+        mood: str = "",
+    ) -> tuple[Act, str] | None:
+        """プレイヤーのいない間に、誰と何をするかを選ぶ。一人で過ごすなら None。"""
+        left = list(options)
+        shown: list[tuple[Act, str]] = []
+        while left and len(shown) < ACTIVITIES_SHOWN:
+            weights = [activity.weight for activity, _ in left]
+            index = rng.choices(range(len(left)), weights)[0]
+            activity, to = left.pop(index)
+            shown.append((activity.act, to))
+        lines = [
+            *self._situation(state, history),
+            f"今は{period}の自由な時間。性格と気持ちに合う過ごし方を1つ選ぶ:",
+        ]
+        for number, (act, target) in enumerate(shown, 1):
+            lines.append(
+                f"{number}. {self.pack.character(target).name}と: {act.label}（{act.hint}）"
+            )
+        if solo:
+            lines.append("0. 一人で過ごす")
+        lines.append('形式: {"n": 番号}')
+        numbers = list(range(0 if solo else 1, len(shown) + 1))
+        schema = {
+            "type": "object",
+            "properties": {"n": {"type": "integer", "enum": numbers}},
+            "required": ["n"],
+        }
+        system = _system_prompt(self.pack, self.role_id, mood)
+        for _ in range(ATTEMPTS):
+            try:
+                picked = self.model.ask(system, "\n".join(lines), schema).get("n")
+            except ModelError:
+                self._reject("model_error")
+                continue
+            if not isinstance(picked, int) or isinstance(picked, bool) or picked not in numbers:
+                self._reject("bad_number")
+                continue
+            return shown[picked - 1] if picked else None
+        return None
+
     def _reject(self, reason: str) -> None:
         self.rejected[reason] = self.rejected.get(reason, 0) + 1
 
-    def _user_prompt(
-        self, shown: list[tuple[Act, str]], state: RelationState, history: list[dict]
-    ) -> str:
+    def _situation(self, state: RelationState, history: list[dict]) -> list[str]:
+        """本人の気持ちと、本人に聞こえた会話。"""
         labels = {band.id: band.label for band in self.pack.bands}
         lines = [f"場面: {self.pack.scene_name}。{self.pack.opening}", "あなたの気持ち:"]
         for other in self.pack.cast:
@@ -179,6 +229,12 @@ class RoleActor:
         lines.append("ここまでの会話:")
         recent = history[-HISTORY_LINES:]
         lines += [self._history_line(item) for item in recent] or ["（まだ誰も話していない）"]
+        return lines
+
+    def _user_prompt(
+        self, shown: list[tuple[Act, str]], state: RelationState, history: list[dict]
+    ) -> str:
+        lines = self._situation(state, history)
         lines.append("次の行動を1つ選び、その台詞を書く:")
         for number, (act, target) in enumerate(shown, 1):
             name = self.pack.character(target).name
@@ -233,6 +289,8 @@ def run_once(pack: Pack, actors: dict[str, RoleActor], seed: int) -> dict:
                 events.append({"kind": "beat", "round": round_number, "text": beat.text})
         if pack.events and rng.random() < EVENT_CHANCE:
             _play_event(pack, actors, state, events, rng, moods, round_number)
+        if pack.offscreen and rng.random() * 100 < pack.offscreen.chance:
+            _pass_time(pack, pack.offscreen, actors, state, events, rng, moods, round_number)
         if not order:
             order = [c.id for c in pack.cast]
             rng.shuffle(order)
@@ -260,6 +318,105 @@ def run_once(pack: Pack, actors: dict[str, RoleActor], seed: int) -> dict:
     record["end"] = state.snapshot()
     record["ending"] = state.ending().id
     return record
+
+
+def _pass_time(
+    pack: Pack,
+    rule: Offscreen,
+    actors: dict[str, RoleActor],
+    state: RelationState,
+    events: list[dict],
+    rng: random.Random,
+    moods: dict[str, str],
+    round_number: int,
+) -> None:
+    """プレイヤーのいない時間を1つ進める。ほかの役が、それぞれ誰と何をするかを選ぶ。"""
+    period = rng.choice(rule.periods)
+    for _ in range(period.moves):
+        free = [c.id for c in pack.cast if not c.is_player]
+        rng.shuffle(free)
+        while free:
+            source = free.pop()
+            options = [
+                (item, to) for to in free for item in state.activities(source, to, period.id)
+            ]
+            if not options:
+                continue
+            chosen = actors[source].choose_activity(
+                options,
+                state,
+                _heard(events, source),
+                rng,
+                period=period.label,
+                solo=rng.random() * (rule.solo + 100) < rule.solo,
+                mood=moods[source],
+            )
+            if chosen is None:
+                continue
+            act, target = chosen
+            free.remove(target)
+            _spend_time(pack, rule, actors, state, events, rng, moods, round_number, source, chosen)
+
+
+def _spend_time(
+    pack: Pack,
+    rule: Offscreen,
+    actors: dict[str, RoleActor],
+    state: RelationState,
+    events: list[dict],
+    rng: random.Random,
+    moods: dict[str, str],
+    round_number: int,
+    source: str,
+    chosen: tuple[Act, str],
+) -> None:
+    """2人で行動し、そのあと会話を交わす。2人以外には聞こえない。"""
+    act, target = chosen
+    names = {"from": pack.character(source).name, "to": pack.character(target).name}
+    present = [source, target]
+    events.append(
+        {
+            "kind": "event",
+            "round": round_number,
+            "speaker": source,
+            "to": target,
+            "act": act.id,
+            "text": act.memory.format(**names),
+            "present": present,
+        }
+    )
+    state.apply(source, target, act, offscreen=True)
+    first, second = target, source
+    for _ in range(rule.talk):
+        openers = [(a, second) for a in state.allowed(first, second, None, offscreen=True)]
+        move = _turn(
+            actors[first], openers, state, events, rng, moods[first], round_number, present=present
+        )
+        if move is None:
+            return
+        replies = [(a, first) for a in state.allowed(second, first, move.act.id, offscreen=True)]
+        if replies:
+            _turn(
+                actors[second],
+                replies,
+                state,
+                events,
+                rng,
+                moods[second],
+                round_number,
+                previous=move.act.id,
+                present=present,
+            )
+        first, second = second, first
+
+
+def _heard(events: list[dict], role_id: str) -> list[dict]:
+    """その役に聞こえた出来事。``present`` がある出来事は、その場にいた役だけが知る。"""
+    return [
+        event
+        for event in events
+        if event["kind"] != "skip" and role_id in event.get("present", [role_id])
+    ]
 
 
 def _play_event(
@@ -301,9 +458,9 @@ def _turn(
     mood: str,
     round_number: int,
     previous: str | None = None,
+    present: list[str] | None = None,
 ) -> Move | None:
-    talk = [event for event in events if event["kind"] != "skip"]
-    move = actor.choose(options, state, talk, rng, mood)
+    move = actor.choose(options, state, _heard(events, actor.role_id), rng, mood)
     if move is None:
         events.append({"kind": "skip", "round": round_number, "speaker": actor.role_id})
         return None
@@ -320,6 +477,7 @@ def _turn(
             "text": move.text,
             "model": actor.model.name,
         }
+        | ({"present": present} if present else {})
     )
-    state.apply(actor.role_id, move.target, move.act)
+    state.apply(actor.role_id, move.target, move.act, offscreen=present is not None)
     return move

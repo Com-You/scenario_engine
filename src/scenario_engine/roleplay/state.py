@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 
 from scenario_engine.domain.relationships import apply_effects
-from scenario_engine.roleplay.pack import END_BOND, FREE, TAKEN, Act, Ending, Pack
+from scenario_engine.roleplay.pack import END_BOND, FREE, TAKEN, Act, Activity, Ending, Pack
 
 
 class RelationState:
@@ -56,14 +56,19 @@ class RelationState:
             source, target, act.status_change or ""
         )
 
-    def allowed(self, source: str, target: str, previous: str | None) -> list[Act]:
+    def allowed(
+        self, source: str, target: str, previous: str | None, *, offscreen: bool = False
+    ) -> list[Act]:
         """今の関係と直前の行動で選べる行動の種類。
 
         Args:
             source: 行動する役。
             target: 相手の役。
             previous: 相手から受けた直前の行動。None なら自分から始める。
+            offscreen: プレイヤーのいない間か。設定により、特別な関係を動かす行動を除く。
         """
+        rule = self.pack.offscreen
+        keep_bonds = offscreen and rule is not None and not rule.bond_changes
         band = self.band(source, target)
         status = self.status(source, target)
         return [
@@ -73,12 +78,30 @@ class RelationState:
             and band in act.bands
             and status in act.statuses
             and self._can_change(source, target, act)
+            and not (keep_bonds and act.status_change is not None)
         ]
 
-    def apply(self, source: str, target: str, act: Act) -> None:
+    def activities(self, source: str, target: str, period: str) -> list[Activity]:
+        """プレイヤーのいない間に、``source`` が ``target`` を誘ってできる行動。"""
+        if self.pack.offscreen is None:
+            return []
+        band = self.band(source, target)
+        status = self.status(source, target)
+        return [
+            activity
+            for activity in self.pack.offscreen.activities
+            if period in activity.periods
+            and source in activity.who
+            and band in activity.act.bands
+            and status in activity.act.statuses
+        ]
+
+    def apply(self, source: str, target: str, act: Act, *, offscreen: bool = False) -> None:
         """行動や出来事の結果を関係へ反映する。数値はパックの表だけから決まる。"""
-        self._shift(source, target, act.self_delta)
-        self._shift(target, source, act.other_delta)
+        rule = self.pack.offscreen
+        pace = rule.pace if offscreen and rule is not None else 100
+        self._shift(source, target, int(act.self_delta * pace / 100))
+        self._shift(target, source, int(act.other_delta * pace / 100))
         pair = frozenset((source, target))
         if act.status_change == END_BOND:
             self.bonds.pop(pair, None)

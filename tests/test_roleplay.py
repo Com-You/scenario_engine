@@ -145,11 +145,17 @@ def test_関係の変化は表の数値だけから決まる(pack) -> None:
     state = RelationState(pack, random.Random(0))
     state.feelings = {tuple(k.split(">")): v for k, v in record["start"]["feelings"].items()}
     for event in record["events"]:
+        away = "present" in event
+        if event["kind"] == "event":
+            assert away
+            state.apply(event["speaker"], event["to"], pack.cue(event["act"]), offscreen=True)
+            continue
         assert event["kind"] == "line"
         assert event["band"] == state.band(event["speaker"], event["to"])
         act = pack.act(event["act"])
-        assert act in state.allowed(event["speaker"], event["to"], event["previous"])
-        state.apply(event["speaker"], event["to"], act)
+        speaker, to = event["speaker"], event["to"]
+        assert act in state.allowed(speaker, to, event["previous"], offscreen=away)
+        state.apply(speaker, to, act, offscreen=away)
     assert state.snapshot() == record["end"]
 
 
@@ -159,7 +165,7 @@ def test_ゲーム側の出来事が起きると_された側が反応する() -
     replies = [
         (event, after)
         for event, after in zip(events, events[1:], strict=False)
-        if event["kind"] == "event"
+        if event["kind"] == "event" and "present" not in event
     ]
     assert len(replies) > 20
     for event, reply in replies:
@@ -183,6 +189,80 @@ def test_特別な関係を使わない設定でも周が進む() -> None:
     assert not re.search("恋|付き合|特別な関係", prompts)
 
 
+def test_プレイヤーのいない間に_ほかの役どうしが行動して関係が進む(pack) -> None:
+    records = [run_once(pack, make_actors(pack, seed), seed) for seed in range(20)]
+    away = [e for record in records for e in record["events"] if "present" in e]
+    ids = {activity.act.id for activity in pack.offscreen.activities}
+    assert len([e for e in away if e["kind"] == "event"]) > 20
+    assert {e["act"] for e in away if e["kind"] == "event"} <= ids
+    assert all("player" not in (e["speaker"], e["to"], *e["present"]) for e in away)
+
+
+def test_プレイヤーのいない場面は_プレイヤー役のLLMに渡らない(raw: dict) -> None:
+    raw["offscreen"]["chance"] = 100
+    for activity in raw["offscreen"]["activities"]:
+        activity["memory"] = "{from}と{to}の秘密の用事"
+    pack = parse_pack(raw)
+    actors = make_actors(pack)
+    run_once(pack, actors, 3)
+    seen = {role: "".join(user for _, user in actors[role].model.calls) for role in ROLES}
+    assert "秘密の用事" not in seen["player"]
+    assert "秘密の用事" in seen["takashi"] + seen["natsume"]
+
+
+def test_別行動の進み方は設定で変わる(raw: dict) -> None:
+    def between(change: dict) -> tuple[int, set, int]:
+        """動いた量、別行動中に使われた行動、会話の数。"""
+        raw["offscreen"] = {**base, "chance": 100, **change}
+        pack = parse_pack(raw)
+        moved, used, lines = 0, set(), 0
+        for seed in range(30):
+            for e in run_once(pack, make_actors(pack, seed), seed)["events"]:
+                if "present" in e and e["kind"] == "event":
+                    moved += abs(int(pack.cue(e["act"]).other_delta * pack.offscreen.pace / 100))
+                if "present" in e and e["kind"] == "line":
+                    used.add(pack.act(e["act"]).status_change)
+                    lines += 1
+        return moved, used, lines
+
+    base = raw["offscreen"]
+    normal = between({})
+    assert normal[1] - {None}
+    assert between({"pace": 0})[0] == 0
+    assert between({"pace": 200})[0] > normal[0]
+    assert between({"bond_changes": False})[1] == {None}
+    assert between({"talk": 0})[2] == 0
+    assert between({"chance": 0}) == (0, set(), 0)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"pace": -1},
+        {"talk": 6},
+        {"solo": -1},
+        {"variety": 0},
+        {"bond_changes": "yes"},
+        {"periods": []},
+        {"unknown": 1},
+        {"activities": []},
+    ],
+)
+def test_不正な別行動の設定は拒否する(raw: dict, change: dict) -> None:
+    raw["offscreen"].update(change)
+    with pytest.raises(PackError):
+        parse_pack(raw)
+
+
+def test_別行動はプレイヤーから誘えず_ID_も重ねられない(raw: dict) -> None:
+    raw["offscreen"]["activities"][0]["who"] = ["player"]
+    with pytest.raises(PackError):
+        parse_pack(raw)
+    raw["offscreen"]["activities"][0].update(who=["takashi"], id="chat")
+    with pytest.raises(PackError):
+        parse_pack(raw)
+
+
 def test_モデルが失敗し続けても周は止まらず関係も変えない(pack) -> None:
     class Broken(FakeModel):
         def ask(self, system: str, user: str, schema: dict) -> dict:
@@ -192,7 +272,7 @@ def test_モデルが失敗し続けても周は止まらず関係も変えな�
     record = run_once(pack, actors, 1)
     assert [e["kind"] for e in record["events"]] == ["skip"] * pack.rounds
     assert record["start"] == record["end"]
-    assert actors["takashi"].rejected == {"model_error": 9}
+    assert actors["takashi"].rejected["model_error"] >= 9
 
 
 def test_選択肢にない番号や真偽値は使わない(pack) -> None:
@@ -375,7 +455,7 @@ def test_記録を_JavaScript_側で再生しても同じ関係と結末にな�
     pack = load_pack(path)
     records = [run_once(pack, make_actors(pack, seed), seed) for seed in range(60)]
     kinds = {event["kind"] for record in records for event in record["events"]}
-    assert ("event" in kinds) == bool(pack.events)
+    assert "event" in kinds
     assert len({r["ending"] for r in records}) > 1
     (tmp_path / "records.json").write_text(json.dumps(records), encoding="utf-8")
     script = """
@@ -385,13 +465,13 @@ const pack = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const out = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).map((record) => {
   const state = new RelationState(pack, record.start);
   const allowed = [];
-  const cues = [...pack.acts, ...(pack.events || [])];
+  const cues = [...pack.acts, ...(pack.events || []), ...pack.offscreen.activities];
   for (const e of record.events) {
     if (e.kind === "line") allowed.push(
-      state.allowed(e.speaker, e.to, e.previous).some((a) => a.id === e.act)
+      state.allowed(e.speaker, e.to, e.previous, Boolean(e.present)).some((a) => a.id === e.act)
       && state.band(e.speaker, e.to) === e.band
       && state.status(e.speaker, e.to) === e.status);
-    state.apply(e.speaker, e.to, cues.find((a) => a.id === e.act));
+    state.apply(e.speaker, e.to, cues.find((a) => a.id === e.act), Boolean(e.present));
   }
   return { end: state.snapshot(), ending: state.ending().id, ok: allowed.every(Boolean) };
 });

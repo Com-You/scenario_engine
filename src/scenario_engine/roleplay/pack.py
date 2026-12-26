@@ -96,6 +96,65 @@ class Act:
 
 
 @dataclass(frozen=True)
+class Period:
+    """プレイヤーが別行動をとる時間の区切り（放課後、休日など）。
+
+    Attributes:
+        id: 識別子。
+        label: 表示名。
+        moves: この区切りの間に、ほかの役が動く回数。
+    """
+
+    id: str
+    label: str
+    moves: int
+
+
+@dataclass(frozen=True)
+class Activity:
+    """プレイヤーのいない間に、役が自分で選ぶ行動。
+
+    Attributes:
+        act: 行動の中身。
+        periods: できる時間の区切り。
+        who: 自分から誘える役。
+        weight: 起こりやすさ（%）。100 が標準。
+    """
+
+    act: Act
+    periods: tuple[str, ...]
+    who: tuple[str, ...]
+    weight: int = 100
+
+
+@dataclass(frozen=True)
+class Offscreen:
+    """プレイヤーのいない間の進み方。
+
+    Attributes:
+        periods: 時間の区切り。
+        activities: 役が選べる行動。
+        talk: 行動のあとに交わす会話の往復数。
+        pace: 関係の変わる速さ（%）。100 でプレイヤーの前と同じ。
+        solo: 一人で過ごすことの起こりやすさ（%）。0 なら選べない。
+        variety: 展開のばらつき（%）。大きいほど、SLM の一押し以外も選ばれる。
+        bond_changes: 特別な関係を結んだり解消したりしてよいか。
+        uses_round: 別行動で、物語のやり取りの回数を1つ使うか。
+        chance: 事前の生成で、1回のやり取りごとに別行動の時間をはさむ割合（%）。
+    """
+
+    periods: tuple[Period, ...]
+    activities: tuple[Activity, ...]
+    talk: int = 1
+    pace: int = 100
+    solo: int = 100
+    variety: int = 300
+    bond_changes: bool = True
+    uses_round: bool = True
+    chance: int = 50
+
+
+@dataclass(frozen=True)
 class Beat:
     """必ず通る場面。``round`` 回目のやり取りの前に地の文として入る。"""
 
@@ -144,6 +203,7 @@ class Pack:
     acts: tuple[Act, ...]
     events: tuple[Act, ...]
     bonds: tuple[Bond, ...]
+    offscreen: Offscreen | None
     odd_replies: tuple[OddReply, ...]
     silence: str
     blocked_words: tuple[str, ...]
@@ -166,8 +226,9 @@ class Pack:
         raise PackError(f"未知の行動です: {act_id!r}")
 
     def cue(self, cue_id: str) -> Act:
-        """返事のきっかけになるもの（行動、またはゲーム側の出来事）を ID から返す。"""
-        for event in self.events:
+        """行動、ゲーム側の出来事、別行動中の行動のどれかを ID から返す。"""
+        activities = self.offscreen.activities if self.offscreen else ()
+        for event in (*self.events, *(activity.act for activity in activities)):
             if event.id == cue_id:
                 return event
         return self.act(cue_id)
@@ -323,6 +384,75 @@ def _parse_events(value: object) -> tuple[Act, ...]:
     return tuple(events)
 
 
+def _parse_offscreen(
+    value: object, cast: tuple[Character, ...], band_ids: set[str], bonds: tuple[Bond, ...]
+) -> Offscreen | None:
+    """プレイヤーのいない間の進み方。省略すると、この仕組みを使わない。"""
+    if value is None:
+        return None
+    options = {"talk", "pace", "solo", "bond_changes", "uses_round", "chance", "variety"}
+    data = _obj(value, "offscreen", {"periods", "activities"}, options)
+    periods = []
+    for item in _items(data["periods"], "offscreen.periods", 1, 20):
+        row = _obj(item, "offscreen.periods の要素", {"id", "label"}, {"moves"})
+        periods.append(
+            Period(
+                _text(row["id"], "periods.id", 50),
+                _text(row["label"], "periods.label", 50),
+                _int(row.get("moves", 1), "periods.moves", 1, 5),
+            )
+        )
+    _unique([period.id for period in periods], "offscreen.periods")
+    period_ids = {period.id for period in periods}
+    others = {character.id for character in cast if not character.is_player}
+    statuses = {FREE, *(bond.id for bond in bonds)}
+    if any(bond.exclusive for bond in bonds):
+        statuses.add(TAKEN)
+    keys = {"id", "label", "hint", "self_delta", "other_delta", "memory"}
+    activities = []
+    for item in _items(data["activities"], "offscreen.activities", 1, 50):
+        row = _obj(
+            item, "activities の要素", keys, {"periods", "who", "bands", "statuses", "weight"}
+        )
+        act = Act(
+            id=_text(row["id"], "activities.id", 50),
+            label=_text(row["label"], "activities.label", 50),
+            hint=_text(row["hint"], "activities.hint", 300),
+            replies_to=(),
+            bands=_choices(row.get("bands", sorted(band_ids)), "activities.bands", band_ids),
+            statuses=_choices(
+                row.get("statuses", sorted(statuses)), "activities.statuses", statuses
+            ),
+            self_delta=_int(row["self_delta"], "self_delta", -100, 100),
+            other_delta=_int(row["other_delta"], "other_delta", -100, 100),
+            status_change=None,
+            memory=_memory(row["memory"]),
+        )
+        activities.append(
+            Activity(
+                act,
+                _choices(row.get("periods", sorted(period_ids)), "activities.periods", period_ids),
+                _choices(row.get("who", sorted(others)), "activities.who", others),
+                _int(row.get("weight", 100), "activities.weight", 1, 10000),
+            )
+        )
+    flags = {}
+    for name in ("bond_changes", "uses_round"):
+        flags[name] = data.get(name, True)
+        if not isinstance(flags[name], bool):
+            raise PackError(f"offscreen.{name} は true か false にしてください")
+    return Offscreen(
+        periods=tuple(periods),
+        activities=tuple(activities),
+        talk=_int(data.get("talk", 1), "offscreen.talk", 0, 5),
+        pace=_int(data.get("pace", 100), "offscreen.pace", 0, 300),
+        solo=_int(data.get("solo", 100), "offscreen.solo", 0, 10000),
+        variety=_int(data.get("variety", 300), "offscreen.variety", 10, 1000),
+        chance=_int(data.get("chance", 50), "offscreen.chance", 0, 100),
+        **flags,
+    )
+
+
 def _parse_acts(
     value: object, band_ids: set[str], bonds: tuple[Bond, ...], event_ids: list[str]
 ) -> tuple[Act, ...]:
@@ -423,7 +553,7 @@ def parse_pack(value: object) -> Pack:
         "pack",
         {"id", "title", "world", "scene", "flow", "relations", "cast", "acts"}
         | {"odd_replies", "silence", "blocked", "endings"},
-        {"events"},
+        {"events", "offscreen"},
     )
     scene = _obj(data["scene"], "scene", {"id", "name"})
     flow = _obj(data["flow"], "flow", {"tier", "opening", "rounds"}, {"beats", "ending"})
@@ -437,6 +567,10 @@ def parse_pack(value: object) -> Pack:
     bonds = _parse_bonds(relations.get("bonds", []))
     events = _parse_events(data.get("events", []))
     acts = _parse_acts(data["acts"], band_ids, bonds, [event.id for event in events])
+    offscreen = _parse_offscreen(data.get("offscreen"), cast, band_ids, bonds)
+    if offscreen is not None:
+        ids = [cue.id for cue in (*acts, *events, *(a.act for a in offscreen.activities))]
+        _unique(ids, "acts・events・activities")
     endings = _parse_endings(
         data["endings"], {c.id for c in cast}, band_ids, {bond.id for bond in bonds}
     )
@@ -485,6 +619,7 @@ def parse_pack(value: object) -> Pack:
         acts=acts,
         events=events,
         bonds=bonds,
+        offscreen=offscreen,
         odd_replies=tuple(odd),
         silence=_text(data["silence"], "silence", 200),
         blocked_words=words,

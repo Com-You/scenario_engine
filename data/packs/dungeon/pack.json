@@ -584,5 +584,110 @@
       "text": "苦しい戦いの末、三人は宝玉を手に入れた。",
       "when": []
     }
-  ]
+  ],
+  "offscreen": {
+    "periods": [
+      {
+        "id": "camp",
+        "label": "野営の夜",
+        "moves": 1
+      },
+      {
+        "id": "town",
+        "label": "街での休息",
+        "moves": 2
+      }
+    ],
+    "talk": 1,
+    "pace": 40,
+    "solo": 200,
+    "bond_changes": true,
+    "uses_round": true,
+    "chance": 50,
+    "activities": [
+      {
+        "id": "spar",
+        "label": "手合わせをする",
+        "hint": "武器や魔法の腕を試し合う",
+        "self_delta": 3,
+        "other_delta": 6,
+        "memory": "{from}が{to}と手合わせをした",
+        "who": [
+          "celes"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "read_map",
+        "label": "地図を読み解く",
+        "hint": "古い地図の謎を一緒に考える",
+        "self_delta": 4,
+        "other_delta": 5,
+        "memory": "{from}が{to}と地図を読み解いた",
+        "who": [
+          "rina"
+        ],
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "gear",
+        "label": "装備を手入れする",
+        "hint": "相手の傷んだ装備を一緒に直す",
+        "self_delta": 3,
+        "other_delta": 8,
+        "memory": "{from}が{to}の装備を手入れした",
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "meal",
+        "label": "食事に行く",
+        "hint": "街の食堂で、ゆっくり食べて話す",
+        "self_delta": 5,
+        "other_delta": 7,
+        "memory": "{from}が{to}と食事に行った",
+        "periods": [
+          "town"
+        ],
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "quarrel",
+        "label": "言い争う",
+        "hint": "戦い方をめぐって、けんかになる",
+        "self_delta": -6,
+        "other_delta": -10,
+        "memory": "{from}と{to}が言い争った",
+        "bands": [
+          "hostile",
+          "normal"
+        ],
+        "weight": 600
+      },
+      {
+        "id": "talk_it_out",
+        "label": "わだかまりを話し合う",
+        "hint": "気まずいままにせず、思い切って本音で話す",
+        "self_delta": 5,
+        "other_delta": 9,
+        "memory": "{from}が{to}とわだかまりを話し合った",
+        "bands": [
+          "hostile"
+        ],
+        "weight": 100
+      }
+    ],
+    "variety": 300
+  }
 }

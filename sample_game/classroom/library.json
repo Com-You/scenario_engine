@@ -585,7 +585,125 @@
     "text": "三人はそれぞれの荷物を持ち、いつものように教室を出た。",
     "when": []
    }
-  ]
+  ],
+  "offscreen": {
+   "periods": [
+    {
+     "id": "after_school",
+     "label": "放課後",
+     "moves": 1
+    },
+    {
+     "id": "holiday",
+     "label": "休日",
+     "moves": 2
+    }
+   ],
+   "talk": 1,
+   "pace": 40,
+   "solo": 200,
+   "bond_changes": true,
+   "uses_round": true,
+   "chance": 50,
+   "activities": [
+    {
+     "id": "study",
+     "label": "一緒に勉強する",
+     "hint": "図書室で、分からないところを教え合う",
+     "self_delta": 3,
+     "other_delta": 5,
+     "memory": "{from}が{to}と一緒に勉強した",
+     "bands": [
+      "normal",
+      "close"
+     ],
+     "weight": 100
+    },
+    {
+     "id": "detour",
+     "label": "寄り道する",
+     "hint": "帰り道に店へ寄って、おやつを食べる",
+     "self_delta": 4,
+     "other_delta": 6,
+     "memory": "{from}が{to}と寄り道した",
+     "periods": [
+      "after_school"
+     ],
+     "bands": [
+      "normal",
+      "close"
+     ],
+     "weight": 100
+    },
+    {
+     "id": "outing",
+     "label": "遊びに出かける",
+     "hint": "町まで出て、一日遊ぶ",
+     "self_delta": 5,
+     "other_delta": 8,
+     "memory": "{from}が{to}と遊びに出かけた",
+     "periods": [
+      "holiday"
+     ],
+     "bands": [
+      "normal",
+      "close"
+     ],
+     "weight": 100
+    },
+    {
+     "id": "help_out",
+     "label": "用事を手伝う",
+     "hint": "相手が困っている用事を手伝う",
+     "self_delta": 3,
+     "other_delta": 8,
+     "memory": "{from}が{to}の用事を手伝った",
+     "bands": [
+      "normal",
+      "close"
+     ],
+     "weight": 100
+    },
+    {
+     "id": "quarrel",
+     "label": "言い争う",
+     "hint": "気に入らないことをぶつけ、けんかになる",
+     "self_delta": -6,
+     "other_delta": -10,
+     "memory": "{from}と{to}が言い争った",
+     "bands": [
+      "hostile",
+      "normal"
+     ],
+     "weight": 600
+    },
+    {
+     "id": "date",
+     "label": "デートする",
+     "hint": "恋人として二人きりで過ごす",
+     "self_delta": 6,
+     "other_delta": 8,
+     "memory": "{from}と{to}がデートした",
+     "statuses": [
+      "lovers"
+     ],
+     "weight": 100
+    },
+    {
+     "id": "talk_it_out",
+     "label": "わだかまりを話し合う",
+     "hint": "気まずいままにせず、思い切って本音で話す",
+     "self_delta": 5,
+     "other_delta": 9,
+     "memory": "{from}が{to}とわだかまりを話し合った",
+     "bands": [
+      "hostile"
+     ],
+     "weight": 100
+    }
+   ],
+   "variety": 300
+  }
  },
  "candidates": [
   {

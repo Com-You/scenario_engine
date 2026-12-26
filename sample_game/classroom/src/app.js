@@ -27,7 +27,8 @@
   function show(event) {
     const entry = document.createElement("p");
     entry.className = `entry ${event.kind}`;
-    if (event.speaker) {
+    if (event.offscreen) entry.classList.add("offscreen");
+    if (event.to && event.kind !== "event") {
       const who = document.createElement("span");
       who.className = "who";
       who.textContent = `${name(event.speaker)} → ${name(event.to)}`;
@@ -40,9 +41,13 @@
       label.textContent = event.label;
       entry.append(label);
     }
-    entry.append(event.text);
+    entry.append(event.kind === "period" ? `${event.text}、あなたがいない間に` : event.text);
     $("log").append(entry);
     $("log").scrollTop = $("log").scrollHeight;
+  }
+
+  function controls() {
+    return [$("text"), $("send"), ...$("away").querySelectorAll("button")];
   }
 
   function refresh() {
@@ -66,7 +71,7 @@
     if (session.waitingFor) {
       document.querySelector(`input[name=to][value="${session.waitingFor}"]`).checked = true;
     }
-    for (const id of ["text", "send"]) $(id).disabled = session.finished;
+    for (const control of controls()) control.disabled = session.finished;
     $("status").textContent = session.finished ? "物語はここまでです。"
       : session.waitingFor ? `${name(session.waitingFor)}があなたの返事を待っています。`
       : "";
@@ -96,21 +101,28 @@
     event.preventDefault();
     const text = $("text").value.trim();
     if (!text || session.finished || $("send").disabled) return;
-    const current = session;
-    const failures = current.stats.fallback;
     const to = document.querySelector("input[name=to]:checked").value;
-    $("send").disabled = true;
-    $("restart").disabled = true;
-    $("apply").disabled = true;
-    $("status").textContent = "考えています…";
-    try {
-      let shown = 0;
+    let shown = 0;
+    await play(async (current) => {
       const events = await current.say(text, to, (reply) => {
         $("text").value = "";
         reply.forEach(show);
         shown = reply.length;
       });
-      events.slice(shown).forEach(show);
+      return events.slice(shown);
+    });
+  }
+
+  /** 1手進める。終わるまで操作を止め、起きたことを画面に足す。 */
+  async function play(step) {
+    const current = session;
+    const failures = current.stats.fallback;
+    for (const control of controls()) control.disabled = true;
+    $("restart").disabled = true;
+    $("apply").disabled = true;
+    $("status").textContent = "考えています…";
+    try {
+      (await step(current)).forEach(show);
     } finally {
       $("restart").disabled = false;
       $("apply").disabled = false;
@@ -138,6 +150,12 @@
     label.append(radio, ` ${c.name}`);
     $("targets").append(label);
   });
+  for (const period of library.pack.offscreen.periods) {
+    const button = document.createElement("button");
+    Object.assign(button, { type: "button", className: "plain", textContent: period.label });
+    button.addEventListener("click", () => play((current) => current.passTime(period.id)));
+    $("away").append(button);
+  }
   $("mode").value = settings.mode;
   fillSettings();
   $("mode").addEventListener("change", fillSettings);
