@@ -1,0 +1,6473 @@
+{
+ "version": 1,
+ "id": "part1_week",
+ "title": "鉄屑の戦記 日本一までの七日間",
+ "premise": "高校の機甲バトル部。月曜の組み合わせ発表から、日曜の日本一決定戦までの一週間。",
+ "cast": [
+  {
+   "id": "player",
+   "name": "ハヤト",
+   "full_name": "蒼井ハヤト",
+   "role": "選手",
+   "personality": "新人だが負けず嫌い。素直で努力家。",
+   "secret": "仲間と戦って勝つことに、少し迷いがある。"
+  },
+  {
+   "id": "minato",
+   "name": "ミナト",
+   "full_name": "橘ミナト",
+   "role": "監督",
+   "personality": "冷静な監督。観察眼が鋭く、短く的確に指摘する。",
+   "secret": "かつて自分も選手で、全国の舞台で膝を痛めたこと。コートを降りた本当の理由を、まだ誰にも話していない。"
+  },
+  {
+   "id": "sena",
+   "name": "ユキ",
+   "full_name": "瀬名ユキ",
+   "role": "マネージャー",
+   "personality": "同級生マネージャー。明るく世話好きで、部室の空気を和ませる。",
+   "secret": "家の事情で進路が揺れていること。心配をかけたくなくて、誰にも言えずにいる。"
+  },
+  {
+   "id": "akagi",
+   "name": "赤城",
+   "full_name": "赤城リョウタ",
+   "role": "選手",
+   "personality": "自信過剰に見えて、負けず嫌いな熱血型ライバル。",
+   "secret": "ハヤトへの気持ちが、ライバル心だけではなくなっていること。まだ、誰にも言えない。"
+  },
+  {
+   "id": "kurogane_jr",
+   "name": "レン",
+   "full_name": "黒羽レン",
+   "role": "選手",
+   "personality": "無口な実力者。寡黙だが、仲間を見捨てない。",
+   "secret": "黒羽の名から逃げて、しばらく家を離れていたこと。その間に、誰にも言えなかったことがある。"
+  }
+ ],
+ "feelings": {
+  "initial": 52,
+  "spread": 8,
+  "pairs": {
+   "akagi>player": 58,
+   "sena>player": 58,
+   "player>akagi": 56,
+   "player>sena": 56
+  }
+ },
+ "stats": {
+  "form": 40,
+  "crack": 0,
+  "over": 0
+ },
+ "variety": 300,
+ "scenes": [
+  {
+   "id": "mon_bracket",
+   "day": 1,
+   "time": "放課後",
+   "place": "部室",
+   "title": "組み合わせ表",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "text": "地区大会を抜けて一週間後の日曜には、日本一が決まる。ミナトがホワイトボードに組み合わせ表を貼った。勝ち進めば、ハヤトと赤城は金曜の準決勝で当たる。レンの名前は、反対側の山にあった。五人の部から三人が出て、最後に残れるのは一人だけだ。赤城が表を指で叩き、ハヤトに向かって笑う。準決勝で待っている、と。"
+    }
+   ],
+   "question": "赤城の宣言に、ハヤトはどう答えるか",
+   "options": [
+    {
+     "id": "promise",
+     "label": "真っ向から約束する",
+     "hint": "準決勝で必ず当たろうと、逃げずに約束する",
+     "stats": {
+      "form": 2
+     },
+     "memory": "ハヤトは赤城と、準決勝で当たる約束をした",
+     "lines": [
+      {
+       "text": "赤城の目をまっすぐ見て、表の準決勝の枠に指を置く"
+      },
+      {
+       "speaker": "player",
+       "text": "ああ、行くよ。金曜、絶対そこまで勝ち上がる。"
+      },
+      {
+       "speaker": "player",
+       "text": "だから赤城も途中で負けんなよ。当たったら俺、逃げないから。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "約束を笑って受ける",
+       "lines": [
+        {
+         "text": "ハヤトの指の隣に、自分の指を並べて置く"
+        },
+        {
+         "speaker": "akagi",
+         "text": "おう、言ったな！ みんな聞いてたからな、もう取り消せねえぞ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "俺も金曜まで絶対に落ちねえ。お前とやる前に負けるとか、そんなダサいことできるかよ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       },
+       "flags": [
+        "promise_akagi"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "心配される筋合いはないと返す",
+       "lines": [
+        {
+         "text": "笑いを引っこめて、表から指を離す"
+        },
+        {
+         "speaker": "akagi",
+         "text": "途中で負けんなって、誰に言ってんだよ。俺が先に落ちるかもって思ってんのか。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "人の心配してる暇があったら、自分の予選のこと考えとけ。俺はもう練習行くからな。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "fear",
+     "label": "怖さを正直に言う",
+     "hint": "仲間と戦うのが少し怖いと打ち明ける",
+     "memory": "ハヤトは、仲間と戦うのが怖いと赤城に打ち明けた",
+     "lines": [
+      {
+       "text": "笑い返そうとして、握った手に目を落とす"
+      },
+      {
+       "speaker": "player",
+       "text": "悪い、正直ちょっと怖いんだ。赤城とやるの。"
+      },
+      {
+       "speaker": "player",
+       "text": "勝ちたいのは本気だよ。でも仲間を落とすって考えたら、手が落ち着かなくてさ。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "怖いのは同じだと認める",
+       "lines": [
+        {
+         "text": "笑うのをやめて、ハヤトの手を見る"
+        },
+        {
+         "speaker": "akagi",
+         "text": "謝んなよ。俺だって、平気な顔してるだけだ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "けどな、お前に落とされたって、俺は仲間をやめたりしねえよ。だから金曜は思いっきり来い。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "もう勝った気かと怒る",
+       "lines": [
+        {
+         "speaker": "akagi",
+         "text": "待てよ。落とすって、なんでお前が勝つ前提なんだ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "俺は仲間だからって遠慮されんのが一番嫌なんだよ。そんな手で来られても、勝った気がしねえ。"
+        },
+        {
+         "text": "ハヤトに背を向けて、鞄を肩にかける"
+        },
+        {
+         "speaker": "akagi",
+         "text": "金曜までに、その手なんとかしとけ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "five",
+     "label": "五人で日本一だと言う",
+     "hint": "誰が勝っても五人の勝ちだと、レンやユキたちにも聞こえるように言う",
+     "feelings": {
+      "kurogane_jr>player": 4,
+      "sena>player": 3
+     },
+     "memory": "ハヤトは、誰が勝っても五人の日本一だと言った",
+     "lines": [
+      {
+       "text": "部室のみんなを見回してから、表を手のひらで叩く"
+      },
+      {
+       "speaker": "player",
+       "text": "誰と誰が当たってもさ、俺は五人で日本一を取りに行きたい。"
+      },
+      {
+       "speaker": "player",
+       "text": "レンもユキも聞いてくれよ。この中の誰かが勝ったら、それは五人の勝ちだからな。"
+      },
+      {
+       "speaker": "player",
+       "text": "監督、それでいいですよね！"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "照れながら五人に乗る",
+       "lines": [
+        {
+         "text": "あきれた顔をしてから、こらえきれずに笑う"
+        },
+        {
+         "speaker": "akagi",
+         "text": "お前な、俺がせっかく啖呵切ったのに、全部持っていくなよ！"
+        },
+        {
+         "speaker": "akagi",
+         "text": "まあ、五人でってのは悪くねえ。ただし最後に勝つ一人は俺だ。そこは譲らねえからな。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "勝ちは自分のものだと譲らない",
+       "lines": [
+        {
+         "text": "表の自分の名前を見たまま、首を振る"
+        },
+        {
+         "speaker": "akagi",
+         "text": "悪いけど、俺はそういうふうには思えねえ。負けたら負けだろ。お前が勝っても、それは俺の勝ちじゃねえよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "お前のことも、五人のうちの一人だと思って当たる気はねえ。金曜は敵だ。それでいいだろ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       },
+       "stats": {
+        "crack": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mon_arcade",
+   "day": 1,
+   "time": "夜",
+   "place": "ゲーセン",
+   "title": "コインが二枚",
+   "present": [
+    "kurogane_jr",
+    "sena"
+   ],
+   "chooser": "kurogane_jr",
+   "setup": [
+    {
+     "text": "買い出し帰りのユキが、ゲーセンの隅にレンを見つけた。対戦台の横に置かれた携帯が、何度も震えている。画面には「黒羽の家」とだけ出ていた。レンは家を離れて長い。ユキが、出なくていいの、と声をかける。"
+    }
+   ],
+   "question": "家からの電話について、レンはユキに何を話すか",
+   "options": [
+    {
+     "id": "tell",
+     "label": "家のことを少しだけ話す",
+     "hint": "大会が終わったら家へ戻れと言われている、と短く明かす",
+     "flags": [
+      "ren_family_sena"
+     ],
+     "memory": "レンはユキに、家へ戻れと言われていることを明かした",
+     "lines": [
+      {
+       "text": "震える携帯を見たまま、しばらく黙る"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "家からだ。大会が終わったら、戻れって。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……まだ、返事はしてない。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "返事を急がせず聞く",
+       "lines": [
+        {
+         "text": "買い出しの袋を足元に置いて、隣の台の椅子に座る"
+        },
+        {
+         "speaker": "sena",
+         "text": "そっか。まだ返事してないんだね。"
+        },
+        {
+         "speaker": "sena",
+         "text": "今すぐ決めなくてもいいと思うよ。私も、家のことって簡単に答え出せないから。"
+        },
+        {
+         "speaker": "sena",
+         "text": "話したくなったら聞くね。はい、これ飲んで。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 6,
+        "sena>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "話し合いを勧めてすれ違う",
+       "lines": [
+        {
+         "text": "少し困ったように笑って、震える携帯を見る"
+        },
+        {
+         "speaker": "sena",
+         "text": "でも、待ってるんじゃないかな。一回くらい出て、ちゃんと話したほうがいいよ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "ごめんね、口出しして。帰ってきてって言われること自体は、悪いことばかりじゃない気がしたんだ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "dodge",
+     "label": "関係ないと切り上げる",
+     "hint": "携帯を裏返し、自分の問題だと話を終わらせる",
+     "stats": {
+      "crack": 1
+     },
+     "memory": "レンは、家からの電話のことをユキに話さなかった",
+     "lines": [
+      {
+       "text": "携帯を裏返して、対戦台に向き直る"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "関係ない。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "俺の問題だ。この話は終わり。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "深追いせず差し入れる",
+       "lines": [
+        {
+         "text": "袋から缶のお茶を出して、対戦台の端にそっと置く"
+        },
+        {
+         "speaker": "sena",
+         "text": "分かった、この話は終わりね。"
+        },
+        {
+         "speaker": "sena",
+         "text": "でも、お茶は受け取ってよ。レンくん、ずっとここにいたでしょ。帰り道は気をつけてね。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 6,
+        "sena>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "突き放され引き下がる",
+       "lines": [
+        {
+         "text": "笑おうとして、うまくいかずに袋を抱え直す"
+        },
+        {
+         "speaker": "sena",
+         "text": "そっか。関係ない、か。"
+        },
+        {
+         "speaker": "sena",
+         "text": "心配するくらいはさせてほしかったな。じゃあ私、部室に戻るね。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "notice",
+     "label": "ユキの疲れを指摘する",
+     "hint": "自分の話には触れず、ユキの荷物を持ち、顔色が悪いと言う",
+     "flags": [
+      "ren_saw_sena"
+     ],
+     "memory": "レンは、ユキが疲れていることに気づいた",
+     "lines": [
+      {
+       "text": "席を立ち、ユキの手から買い出しの荷物を取る"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "ユキ、顔色悪い。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……持つ。お前は座ってろ。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "素直に少し休む",
+       "lines": [
+        {
+         "text": "大丈夫と言いかけて、空いた椅子にゆっくり座る"
+        },
+        {
+         "speaker": "sena",
+         "text": "顔に出てた？　うまく隠せてると思ったんだけどな。"
+        },
+        {
+         "speaker": "sena",
+         "text": "じゃあ、ちょっとだけ座らせて。ありがとね、レンくん。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 6,
+        "sena>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "平気と言い荷物を戻す",
+       "lines": [
+        {
+         "text": "笑いながら、荷物の持ち手をつかみ直す"
+        },
+        {
+         "speaker": "sena",
+         "text": "平気だよ。ゲーセンの明かりのせいじゃないかな。"
+        },
+        {
+         "speaker": "sena",
+         "text": "レンくんこそ、携帯ずっと鳴ってたでしょ。私の心配で話をそらさないでね。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mon_walk",
+   "day": 1,
+   "time": "夜",
+   "place": "帰り道",
+   "title": "進路の紙",
+   "present": [
+    "sena",
+    "player"
+   ],
+   "chooser": "sena",
+   "setup": [
+    {
+     "text": "部室の鍵を閉めたあと、ハヤトとユキは並んで帰る。ユキの鞄から、白いままの進路希望の紙がのぞいていた。提出は来週の月曜だという。ハヤトが、それ、と言いかける。"
+    }
+   ],
+   "question": "進路の紙を見られたユキは、どうするか",
+   "options": [
+    {
+     "id": "spill",
+     "label": "家の事情をこぼす",
+     "hint": "お金のことで、部も進学も続けられないかもしれないと話す",
+     "flags": [
+      "sena_told"
+     ],
+     "memory": "ユキはハヤトに、家の事情で進路が揺れていると話した",
+     "lines": [
+      {
+       "text": "鞄からのぞく紙を見て、足が少しゆっくりになる"
+      },
+      {
+       "speaker": "sena",
+       "text": "あのね、うち今ちょっとお金のことで大変でさ。部活も進学も、続けられないかもしれないんだ。"
+      },
+      {
+       "speaker": "sena",
+       "text": "ごめんね、予選の前の日にこんな話して。でも、誰かに言ったの初めてだよ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "聞けてよかったと言う",
+       "lines": [
+        {
+         "text": "足を止めて、ユキのほうを向く"
+        },
+        {
+         "speaker": "player",
+         "text": "謝るなよ。予選の前だろうが関係ねえ、俺は聞けてよかった。"
+        },
+        {
+         "speaker": "player",
+         "text": "いい考えはすぐに出ねえけど、一人で抱えるのはなしな。先生とか監督とか、相談できる人、俺も一緒に探すから。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 6,
+        "player>sena": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "励ましを急いでしまう",
+       "lines": [
+        {
+         "text": "言葉を探して、少し先の地面を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "続けられないって、そんなのダメだろ。俺が勝つから、あきらめるなよ！"
+        },
+        {
+         "text": "言ってから、それで解決する話じゃないと気づいて口をつぐむ"
+        },
+        {
+         "speaker": "player",
+         "text": "悪い。今の俺、何て言えばいいのかわかってねえ。"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       },
+       "stats": {
+        "over": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "smile",
+     "label": "笑ってごまかす",
+     "hint": "まだ決めてないだけだと笑い、鞄を閉める",
+     "stats": {
+      "over": 1
+     },
+     "memory": "ユキは進路のことを笑ってごまかした",
+     "lines": [
+      {
+       "text": "紙を奥に押し込んで、鞄の口をぱちんと閉める"
+      },
+      {
+       "speaker": "sena",
+       "text": "あはは、見えちゃった？ まだ決めてないだけだよ。私、こういうのぎりぎりになるタイプなんだよね。"
+      },
+      {
+       "speaker": "sena",
+       "text": "それより明日、朝ごはんちゃんと食べてきてね。タオルは私が多めに持っていくから。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "待つと伝える",
+       "lines": [
+        {
+         "text": "閉じた鞄の口をちらっと見て、歩幅を合わせる"
+        },
+        {
+         "speaker": "player",
+         "text": "そっか。じゃあ、ぎりぎりまで悩めよ。話したくなったら、俺はいつでも聞くから。"
+        },
+        {
+         "speaker": "player",
+         "text": "朝飯はちゃんと食う。お前も食ってこいよ。タオル、半分は俺が持つ。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 6,
+        "player>sena": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "のんきに流してしまう",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "なんだ、まだ決めてねえだけか。ユキならすぐ決まるだろ。"
+        },
+        {
+         "speaker": "player",
+         "text": "それより明日だよな。朝飯は大盛りで食ってくる。よし、やるぞ！"
+        },
+        {
+         "text": "拳を握って、隣を見ないまま前を向く"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "turn",
+     "label": "ハヤトの話に変える",
+     "hint": "それよりハヤトは勝ったらどうしたい、と聞き返す",
+     "memory": "ユキは進路の話をそらし、ハヤトの夢を聞いた",
+     "lines": [
+      {
+       "text": "鞄を反対の肩にかけ直して、笑いながら隣をのぞきこむ"
+      },
+      {
+       "speaker": "sena",
+       "text": "私のはいいの。それよりハヤトは、勝ったらどうしたいの？"
+      },
+      {
+       "speaker": "sena",
+       "text": "聞かせてよ。そういうの聞くと、私も明日がんばろうって思えるんだよね。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "夢を話して聞き返す",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "勝ったら、か。地区を抜けて、日本一になる。で、そのとき一番近くでユキに見ててほしい。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺は話したぞ。お前の番は、言いたくなったらでいいからな。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 6,
+        "player>sena": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "はぐらかすなと返す",
+       "lines": [
+        {
+         "text": "立ち止まって、のぞきこんできた顔を見返す"
+        },
+        {
+         "speaker": "player",
+         "text": "私のはいいの、ってなんだよ。俺、お前のことを聞こうとしたんだけど。"
+        },
+        {
+         "speaker": "player",
+         "text": "そうやってかわされると、勝った後の話なんか気楽にできねえよ。"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tue_room",
+   "day": 2,
+   "time": "朝",
+   "place": "アリーナ控室",
+   "title": "一番シンプルな手",
+   "present": [
+    "minato",
+    "player"
+   ],
+   "chooser": "minato",
+   "setup": [
+    {
+     "text": "地区予選の朝。ハヤトの初戦まで十五分。操作レバーを握る手が、小さく震えている。控室に入ってきたミナトは、それに気づいて足を止めた。"
+    }
+   ],
+   "question": "震えるハヤトに、ミナトは監督としてどう声をかけるか",
+   "options": [
+    {
+     "id": "push",
+     "label": "勝ちなさい、と背中を押す",
+     "hint": "迷いを断つように、結果だけを求める言葉を渡す",
+     "stats": {
+      "form": 5
+     },
+     "memory": "ミナトはハヤトに、勝ちなさいとだけ言った",
+     "lines": [
+      {
+       "text": "ハヤトの正面に立ち、震える手から目へと視線を上げる"
+      },
+      {
+       "speaker": "minato",
+       "text": "ハヤト。勝ちなさい。今日、君に求めるのはそれだけよ。"
+      },
+      {
+       "speaker": "minato",
+       "text": "迷ったら前に出る。判断の責任は私が持つから、君は結果を持って帰ってきなさい。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "期待を力に変える",
+       "lines": [
+        {
+         "text": "震える手を一度強く握って、顔を上げる"
+        },
+        {
+         "speaker": "player",
+         "text": "はい。勝ってきます。"
+        },
+        {
+         "speaker": "player",
+         "text": "震えは止まってないですけど、迷ったら前に出ます。見ててください、監督。"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "重圧で固くなる",
+       "lines": [
+        {
+         "text": "レバーを握り直すが、震えは大きくなる"
+        },
+        {
+         "speaker": "player",
+         "text": "わかってます。勝たなきゃいけないのは、俺が一番わかってます。"
+        },
+        {
+         "speaker": "player",
+         "text": "すいません、今は一人で集中させてください。"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       },
+       "stats": {
+        "crack": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "ease",
+     "label": "楽しみなさい、と力を抜かせる",
+     "hint": "勝ち負けより、自分の動きを取り戻すことを伝える",
+     "stats": {
+      "form": 2
+     },
+     "memory": "ミナトはハヤトに、試合を楽しめと言った",
+     "lines": [
+      {
+       "text": "隣の椅子を引き、ハヤトと同じ高さに腰を下ろす"
+      },
+      {
+       "speaker": "minato",
+       "text": "肩が上がってる。一度レバーから手を離して、息を吐きなさい。"
+      },
+      {
+       "speaker": "minato",
+       "text": "勝ち負けは、いったん私が預かるわ。君は自分の動きを思い出すことだけ考えて。"
+      },
+      {
+       "speaker": "minato",
+       "text": "楽しんできなさい。君の操縦は、そういうときがいちばんいい。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "息を吐いて取り戻す",
+       "lines": [
+        {
+         "text": "レバーから手を離して、長く息を吐く"
+        },
+        {
+         "speaker": "player",
+         "text": "ほんとだ、肩ガチガチでした。"
+        },
+        {
+         "speaker": "player",
+         "text": "勝ち負けは監督に預けます。俺は思いきり動いてきます！"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "楽しむ余裕がない",
+       "lines": [
+        {
+         "text": "手を離そうとして、指がうまく開かない"
+        },
+        {
+         "speaker": "player",
+         "text": "楽しむって、無理ですよ。負けたらそこで終わりなんです。"
+        },
+        {
+         "speaker": "player",
+         "text": "気持ちはありがたいですけど、俺は勝つことを考えてないと動けないんで。"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "past",
+     "label": "自分も震えた、と打ち明ける",
+     "hint": "昔は選手で、同じように手が震えたと少しだけ明かす",
+     "flags": [
+      "coach_hint"
+     ],
+     "memory": "ミナトはハヤトに、昔は自分も選手だったと漏らした",
+     "lines": [
+      {
+       "text": "入口で足を止めたまま、ハヤトの手を見る。それから静かに扉を閉める"
+      },
+      {
+       "speaker": "minato",
+       "text": "私も震えたわ。試合の前は、いつも。"
+      },
+      {
+       "speaker": "minato",
+       "text": "昔、選手だったの。手を膝に押しつけて、誰にも見られないようにしてた。詳しい話は、また今度ね。"
+      },
+      {
+       "speaker": "minato",
+       "text": "止めようとしなくていい。震えたままでも、レバーは握れるから。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "震えたまま握ると決める",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "監督も震えてたんですか。"
+        },
+        {
+         "text": "自分の手を見て、隠すのをやめてレバーに置く"
+        },
+        {
+         "speaker": "player",
+         "text": "なんか、俺だけじゃないってわかったら楽になりました。このまま行ってきます。続きは、勝って帰ったら聞かせてください。"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "昔話を受け止めきれない",
+       "lines": [
+        {
+         "text": "驚いて顔を上げるが、すぐに手元へ目を戻す"
+        },
+        {
+         "speaker": "player",
+         "text": "監督が選手だったって、今言われても頭に入らないです。"
+        },
+        {
+         "speaker": "player",
+         "text": "震えたままでいいって言われても、俺は止めたいんです。すいません。"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tue_wrist",
+   "day": 2,
+   "time": "昼",
+   "place": "控室の裏",
+   "title": "隠した手首",
+   "present": [
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "akagi",
+   "setup": [
+    {
+     "text": "予選は三人とも突破した。歓声の残る廊下の裏で、赤城は袖をまくり、赤く腫れた手首に包帯を巻いている。最後の一撃で痛めたらしい。角を曲がってきたレンが、それを見た。"
+    }
+   ],
+   "question": "手首のけがを見られた赤城は、レンにどうするか",
+   "options": [
+    {
+     "id": "beg",
+     "label": "黙っていてくれと頼む",
+     "hint": "準決勝だけは出たい、誰にも言うなと頭を下げる",
+     "flags": [
+      "injury_ren"
+     ],
+     "memory": "赤城はレンに、手首のけがを黙っていてほしいと頼んだ",
+     "lines": [
+      {
+       "text": "巻きかけの包帯を慌てて袖で隠し、隠しきれずに手を下ろす"
+      },
+      {
+       "speaker": "akagi",
+       "text": "レン、頼む。これ、誰にも言わないでくれ。監督にもだ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "準決勝だけは出たいんだ。ここで止められたら、俺、たぶんずっと引きずる。"
+      },
+      {
+       "text": "いつもの大声を引っ込めて、深く頭を下げる"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "条件つきで黙る",
+       "lines": [
+        {
+         "text": "下げられた頭をしばらく見て、壁に背を預ける"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……言わない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "ただ、悪くなったら止める。俺が。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "貸せ。巻き方が緩い。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": 6,
+        "kurogane_jr>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "黙る約束はしない",
+       "lines": [
+        {
+         "text": "隠しきれていない手首に目を落とす"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "無理だ。約束できない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "壊したら、準決勝の次がない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……自分で言え。今日中に。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": -6,
+        "kurogane_jr>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "bluff",
+     "label": "強がって追い払う",
+     "hint": "かすり傷だ、お前には関係ないと突き放す",
+     "stats": {
+      "crack": 1
+     },
+     "flags": [
+      "injury_ren"
+     ],
+     "memory": "赤城は、手首のけがを見たレンを追い払った",
+     "lines": [
+      {
+       "text": "腫れた手首を背中に回し、勢いよく立ち上がる"
+      },
+      {
+       "speaker": "akagi",
+       "text": "なんだよ、じろじろ見んな。こんなもん、かすり傷だ！"
+      },
+      {
+       "speaker": "akagi",
+       "text": "お前には関係ねえだろ。人の心配してる暇があったら、自分の機体でも見てこいよ。"
+      },
+      {
+       "text": "床に落ちた包帯を左手で拾い、顔をそらす"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "黙って包帯を拾い直す",
+       "lines": [
+        {
+         "text": "立ち去らず、赤城の左手から包帯をそっと取る"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "機体は見た。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……今はこっちだ。座れ。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "騒がない。だから手、出せ。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": 6,
+        "kurogane_jr>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "突き放して立ち去る",
+       "lines": [
+        {
+         "text": "背中に回された腕を一度だけ見る"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "そうか。関係ないか。"
+        },
+        {
+         "text": "背を向けて歩き出し、角で足を止める"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "なら、その手で俺の前に立つな。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": -6,
+        "kurogane_jr>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "accept",
+     "label": "手当てを任せる",
+     "hint": "巻き方が下手だと認め、レンに包帯を渡す",
+     "flags": [
+      "injury_ren",
+      "injury_care"
+     ],
+     "memory": "レンが、赤城の手首に包帯を巻いた",
+     "lines": [
+      {
+       "text": "ほどけた包帯をしばらくにらんで、ため息をつく"
+      },
+      {
+       "speaker": "akagi",
+       "text": "だめだ、左手じゃうまく巻けねえ。見ろよこれ、ひどいだろ。"
+      },
+      {
+       "text": "包帯をレンのほうへ突き出し、目をそらす"
+      },
+      {
+       "speaker": "akagi",
+       "text": "……悪い、頼んでいいか。あと、その、痛くしても文句は言わねえから。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "黙って巻いてやる",
+       "lines": [
+        {
+         "text": "何も言わずに包帯を受け取り、向かいにしゃがむ"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "ひどいな。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "痛かったら言え。文句じゃなくていい。"
+        },
+        {
+         "text": "指が動くのを確かめながら、ゆっくり巻き終える"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……これでいい。冷やせよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": 6,
+        "kurogane_jr>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "医者に行けと断る",
+       "lines": [
+        {
+         "text": "突き出された包帯を見るだけで、受け取らない"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "これは巻いて済むやつじゃない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "医者か、監督だ。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……俺が巻いたら、出ていいことになる。"
+        }
+       ],
+       "feelings": {
+        "akagi>kurogane_jr": -6,
+        "kurogane_jr>akagi": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tue_evening",
+   "day": 2,
+   "time": "夕方",
+   "place": "部室",
+   "title": "放課後の行き先",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "text": "予選突破の夜。ホワイトボードには、水曜の練習予定がもう書き込まれている。みんながそれぞれの方へ散っていく。ハヤトに空いているのは、この二時間だけだった。"
+    }
+   ],
+   "question": "この二時間を、ハヤトは誰と過ごすか",
+   "options": [
+    {
+     "id": "yuki",
+     "label": "ユキの片付けを手伝う",
+     "hint": "一人で用具を運んでいるユキに付き合う",
+     "flags": [
+      "tue_yuki"
+     ],
+     "memory": "ハヤトは火曜の放課後、ユキの片付けを手伝った",
+     "lines": [
+      {
+       "text": "ユキが抱えた用具箱を横から持ち上げる"
+      },
+      {
+       "speaker": "player",
+       "text": "これ一人で運ぶ量じゃないだろ。俺も手伝うって。"
+      },
+      {
+       "speaker": "player",
+       "text": "いつも任せっぱなしだしさ。どこに置けばいいか教えてくれよ。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "手伝いを喜んで頼む",
+       "lines": [
+        {
+         "text": "少し驚いてから、部室の棚を指さす"
+        },
+        {
+         "speaker": "sena",
+         "text": "じゃあ、お願いしちゃおうかな。それは棚の下の段ね。"
+        },
+        {
+         "speaker": "sena",
+         "text": "ハヤトと片付けると早いね。終わったらお茶いれるよ。予選突破のお祝い。"
+        }
+       ],
+       "feelings": {
+        "player>sena": 6,
+        "sena>player": 6
+       },
+       "stats": {
+        "over": -1
+       }
+      },
+      {
+       "id": "cool",
+       "label": "任せてと断る",
+       "lines": [
+        {
+         "text": "笑って、用具箱の持ち手を引き戻す"
+        },
+        {
+         "speaker": "sena",
+         "text": "いいよいいよ、これは私の仕事だから。置く順番も決まってるんだ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "ハヤトは試合したばっかりでしょ。今日は早く体を休めて。"
+        }
+       ],
+       "feelings": {
+        "player>sena": -6,
+        "sena>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "akagi",
+     "label": "赤城の走り込みに付き合う",
+     "hint": "外周を走る赤城の隣を走る",
+     "stats": {
+      "form": 3
+     },
+     "flags": [
+      "tue_akagi"
+     ],
+     "memory": "ハヤトは火曜の放課後、赤城と外周を走った",
+     "lines": [
+      {
+       "text": "靴ひもを結び直して、走る赤城の隣に追いつく"
+      },
+      {
+       "speaker": "player",
+       "text": "赤城、俺も走る。二時間空いてるんだ。"
+      },
+      {
+       "speaker": "player",
+       "text": "準決勝の相手だからって置いてくなよ。体力でも負けたくないんだって。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "嬉しさを隠して並んで走る",
+       "lines": [
+        {
+         "text": "驚いて横を見て、すぐ前に向き直る"
+        },
+        {
+         "speaker": "akagi",
+         "text": "お、おう。別に、いいけど。"
+        },
+        {
+         "text": "少しだけ速度を落として、歩幅をそろえる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "二時間って言ったな。最後まで付き合えよ。先にへばったほうが飲み物おごりだからな！"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "一人で走らせろと突き放す",
+       "lines": [
+        {
+         "text": "隣を見ないまま、足を速める"
+        },
+        {
+         "speaker": "akagi",
+         "text": "ついてくんな。今日は一人で走りてえんだよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "準決勝で当たる相手に、息が上がってるとこなんか見せられるか。二時間あるなら、自分の機体でも見てやれ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "ren",
+     "label": "レンのいるゲーセンへ行く",
+     "hint": "対戦台で、レンに合図の間合いを見てもらう",
+     "stats": {
+      "form": 4
+     },
+     "flags": [
+      "tue_ren"
+     ],
+     "memory": "ハヤトは火曜の放課後、ゲーセンでレンに教わった",
+     "lines": [
+      {
+       "text": "ゲーセンの対戦台で、レンの向かいに座る"
+      },
+      {
+       "speaker": "player",
+       "text": "レン、ちょっと付き合ってくれ。俺、合図から踏み込むまでの間合いがまだ掴めてないんだ。"
+      },
+      {
+       "speaker": "player",
+       "text": "悪いところは遠慮なく言ってくれ。何回でもやり直すから。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "とことん付き合う",
+       "lines": [
+        {
+         "text": "顔を上げ、硬貨を台に積む"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……座れ。もう始まってる。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "踏み込みが早いんじゃない。合図の前に肩が動いてる。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "直るまでやる。お前が帰るって言うまで。"
+        }
+       ],
+       "feelings": {
+        "player>kurogane_jr": 6,
+        "kurogane_jr>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "一戦だけで切り上げる",
+       "lines": [
+        {
+         "text": "画面から目を離さない"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "一回だけだ。"
+        },
+        {
+         "text": "短い対戦のあと、先に席を立つ"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "敵になるかもしれない相手に、全部は教えられない。……今日は、一人でやりたい。"
+        }
+       ],
+       "feelings": {
+        "player>kurogane_jr": -6,
+        "kurogane_jr>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "alone",
+     "label": "一人で練習場に残る",
+     "hint": "誰にも声をかけず、納得いくまで機体を動かす",
+     "stats": {
+      "form": 8,
+      "crack": 1
+     },
+     "memory": "ハヤトは火曜の放課後、一人で遅くまで練習した",
+     "lines": [
+      {
+       "text": "誰もいない練習場で、機体の起動スイッチを入れる"
+      },
+      {
+       "speaker": "player",
+       "text": "今の踏み込み、まだ遅いな。"
+      },
+      {
+       "speaker": "player",
+       "text": "よし、やるぞ。納得できるまで帰らない。"
+      }
+     ],
+     "responder": "minato",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "残って見守り、一点だけ助言する",
+       "lines": [
+        {
+         "text": "入口で足を止め、踏み込みを三度見届けてから声をかける"
+        },
+        {
+         "speaker": "minato",
+         "text": "遅いのは足じゃないわ。踏み込む前に、右肩が先に動いているの。そこを直せば間に合う。"
+        },
+        {
+         "speaker": "minato",
+         "text": "予選を抜けた夜に、自分の遅さに気づける。ハヤト、それは君の強さよ。"
+        },
+        {
+         "text": "壁際の椅子を引いて座る"
+        },
+        {
+         "speaker": "minato",
+         "text": "あと十本。私が数えるから、終わったら一緒に鍵を閉めましょう。"
+        }
+       ],
+       "feelings": {
+        "player>minato": 6,
+        "minato>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "無理を叱り、機体を止めさせる",
+       "lines": [
+        {
+         "text": "まっすぐ歩いてきて、練習場の照明を半分落とす"
+        },
+        {
+         "speaker": "minato",
+         "text": "ハヤト、降りなさい。予選を戦った日の夜に、終わりを決めない練習は認めません。"
+        },
+        {
+         "speaker": "minato",
+         "text": "疲れた体で繰り返せば、遅い踏み込みを覚えるだけよ。膝や腰を痛めてからでは、取り返しがつかないの。"
+        },
+        {
+         "speaker": "minato",
+         "text": "続きは明日、私の見ているところで。今日はもう帰りなさい。"
+        }
+       ],
+       "feelings": {
+        "player>minato": -6,
+        "minato>player": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wed_menu",
+   "day": 3,
+   "time": "朝",
+   "place": "部室",
+   "title": "赤い字の練習表",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "sena",
+   "setup": [
+    {
+     "text": "水曜の朝、ミナトの練習表は赤い字で埋まっていた。休憩は十分が一度だけ。用具の準備も、記録も、手当ても、書かれているのは全部ユキの名前だ。赤城が無言で袖を引き下ろし、レンは窓の外を見ている。"
+    }
+   ],
+   "question": "きつい練習表を前に、ユキはどうするか",
+   "options": [
+    {
+     "id": "propose",
+     "label": "休みを入れてほしいと頼む",
+     "hint": "選手の体のために、午後を休みにしてほしいと監督に頼む",
+     "flags": [
+      "asked_rest"
+     ],
+     "memory": "ユキは監督に、練習を減らしてほしいと頼んだ",
+     "lines": [
+      {
+       "text": "練習表を持って、監督の前に立つ"
+      },
+      {
+       "speaker": "sena",
+       "text": "監督、お願いがあります。今日の午後は、お休みにしていただけませんか。"
+      },
+      {
+       "speaker": "sena",
+       "text": "金曜は準決勝です。みんなの体を一度ちゃんと休ませてあげたいんです。手当てをしていて、このままだと心配で。"
+      }
+     ],
+     "responder": "minato",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "頼みを聞き入れ、午後を休みにする",
+       "lines": [
+        {
+         "text": "練習表を受け取り、赤い字を上から読み返す"
+        },
+        {
+         "speaker": "minato",
+         "text": "手当てをしている君がそう言うなら、私の見落としね。わかりました。午後は休みにします。"
+        },
+        {
+         "text": "赤ペンで午後の欄に線を引き、ユキの名前もいくつか消す"
+        },
+        {
+         "speaker": "minato",
+         "text": "休むのは君もよ、ユキ。よく言いに来てくれたわ。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": 6,
+        "minato>sena": 6
+       },
+       "stats": {
+        "over": -1
+       },
+       "flags": [
+        "menu_cut"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "準決勝を理由に休みを断る",
+       "lines": [
+        {
+         "text": "練習表に目を落としたまま、少し黙る"
+        },
+        {
+         "speaker": "minato",
+         "text": "心配はわかります。でも、午後を丸ごと空けることはできません。金曜まで、使えるのは今日と明日だけなの。"
+        },
+        {
+         "speaker": "minato",
+         "text": "痛みのある人がいるなら、名前と場所を書いて出して。その人の分は個別に調整します。"
+        },
+        {
+         "text": "練習表をユキの手に戻す"
+        },
+        {
+         "speaker": "minato",
+         "text": "メニューはこのまま始めます。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": -6,
+        "minato>sena": -3
+       },
+       "stats": {
+        "over": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "obey",
+     "label": "黙って全部引き受ける",
+     "hint": "大丈夫、任せて、と笑って準備を始める",
+     "stats": {
+      "form": 3,
+      "over": 1
+     },
+     "memory": "ユキは、きつい練習表の仕事を全部引き受けた",
+     "lines": [
+      {
+       "text": "赤い字を上から下まで目で追って、にこっと笑う"
+      },
+      {
+       "speaker": "sena",
+       "text": "はい、わかりました。大丈夫、任せてください。"
+      },
+      {
+       "text": "袖をまくって、用具の棚へ向かう"
+      },
+      {
+       "speaker": "sena",
+       "text": "みんなは先にアップしててね。お茶、あとで持っていくよ。"
+      }
+     ],
+     "responder": "minato",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "抱え込みに気づき、仕事を分ける",
+       "lines": [
+        {
+         "speaker": "minato",
+         "text": "ユキ、待って。その棚はまだ開けなくていいわ。"
+        },
+        {
+         "text": "練習表を取り、ユキの名前を数えて赤ペンで消していく"
+        },
+        {
+         "speaker": "minato",
+         "text": "一人に任せる量じゃなかった。私の書き方が悪かったの。記録は私がつけます。用具は、使う人が自分で出すこと。"
+        },
+        {
+         "speaker": "minato",
+         "text": "君には手当てだけお願いするわ。無理なときは、無理と言っていいのよ。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": 6,
+        "minato>sena": 6
+       },
+       "stats": {
+        "over": -1
+       }
+      },
+      {
+       "id": "cool",
+       "label": "笑顔を気にしつつ、そのまま任せる",
+       "lines": [
+        {
+         "text": "袖をまくる背中を目で追い、何か言いかけてやめる"
+        },
+        {
+         "speaker": "minato",
+         "text": "助かります。用具は十五分で揃えて。記録用紙は机の右側に置いてあるわ。"
+        },
+        {
+         "speaker": "minato",
+         "text": "お茶は休憩の十分に合わせてください。それより早いと、練習の手が止まるから。"
+        },
+        {
+         "text": "時計を見て、笛を手に取る"
+        },
+        {
+         "speaker": "minato",
+         "text": "では、始めましょう。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": -6,
+        "minato>sena": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "shout",
+     "label": "みんなの前で声を荒げる",
+     "hint": "誰かが倒れてからじゃ遅いと、初めて監督に怒る",
+     "stats": {
+      "crack": 1
+     },
+     "flags": [
+      "asked_rest"
+     ],
+     "memory": "ユキが、みんなの前で監督に怒った",
+     "lines": [
+      {
+       "text": "練習表を机に置く。大きな音がして、自分でも少し驚く"
+      },
+      {
+       "speaker": "sena",
+       "text": "監督、こんなの無理です！ 休憩が十分一回だけなんて、何を考えてるんですか！"
+      },
+      {
+       "text": "声が低くなって、少し震える"
+      },
+      {
+       "speaker": "sena",
+       "text": "誰かが倒れてからじゃ遅いんです。そうなってから手当てするのは、私もう嫌です。"
+      }
+     ],
+     "responder": "minato",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "非を認め、練習表を書き直す",
+       "lines": [
+        {
+         "text": "机の上の練習表をしばらく見て、ゆっくり裏返す"
+        },
+        {
+         "speaker": "minato",
+         "text": "君の言うとおりよ。勝たせたくて、急がせすぎました。これは私の間違いです。"
+        },
+        {
+         "speaker": "minato",
+         "text": "倒れてからでは遅い。それは、私が先に言わなければいけないことだったわ。"
+        },
+        {
+         "text": "新しい紙を出す"
+        },
+        {
+         "speaker": "minato",
+         "text": "休憩から先に決めます。ユキ、隣に座って。みんなの体の具合を教えてちょうだい。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": 6,
+        "minato>sena": 6
+       },
+       "stats": {
+        "crack": -1,
+        "over": -1
+       },
+       "flags": [
+        "menu_cut"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "声を荒げたことを制し、話を切る",
+       "lines": [
+        {
+         "text": "表情を変えず、机の練習表をまっすぐに直す"
+        },
+        {
+         "speaker": "minato",
+         "text": "ユキ、声を落としなさい。選手の前でする話し方ではありません。"
+        },
+        {
+         "speaker": "minato",
+         "text": "考えなしに組んだ表ではないわ。準決勝まであと二日で、足りないものを並べたらこの量になったの。"
+        },
+        {
+         "speaker": "minato",
+         "text": "意見は練習のあとに聞きます。今は少し外の空気を吸ってきなさい。"
+        }
+       ],
+       "feelings": {
+        "sena>minato": -6,
+        "minato>sena": -3
+       },
+       "stats": {
+        "crack": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wed_signal",
+   "day": 3,
+   "time": "放課後",
+   "place": "練習場",
+   "title": "合図の稽古",
+   "present": [
+    "kurogane_jr",
+    "player"
+   ],
+   "chooser": "kurogane_jr",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "menu_cut"
+      ]
+     },
+     "text": "午後の練習は休みになった。それでもハヤトは、練習場を離れられずにいる。ハヤトの弱点は、最後の一手の迷いだ。レンはそれを直せる。ただ、このまま勝ち進めば、日曜の決勝の相手はレンになる。練習場に残ったのは二人だけ。ハヤトが、もう一回頼む、と言った。"
+    },
+    {
+     "text": "ハヤトの弱点は、最後の一手の迷いだ。レンはそれを直せる。ただ、このまま勝ち進めば、日曜の決勝の相手はレンになる。練習場に残ったのは二人だけ。ハヤトが、もう一回頼む、と言った。"
+    }
+   ],
+   "question": "敵になるかもしれないハヤトに、レンはどう向き合うか",
+   "options": [
+    {
+     "id": "teach",
+     "label": "手の内まで全部教える",
+     "hint": "自分の癖ごと、最後の一手の読み方を教える",
+     "stats": {
+      "form": 6
+     },
+     "flags": [
+      "ren_taught"
+     ],
+     "memory": "レンはハヤトに、自分の手の内まで教えた",
+     "lines": [
+      {
+       "text": "自分の操縦桿を握り直して、ハヤトの隣に並ぶ"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "お前は最後、一回手が止まる。俺は逆に、決める前に左へ寄る癖がある。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "そこを見ろ。相手の足が止まってから打て。……もう一回。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "礼を言い弱点も受け取る",
+       "lines": [
+        {
+         "text": "言われた場所をにらんで、レバーを握る"
+        },
+        {
+         "speaker": "player",
+         "text": "手の内まで見せていいのかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "ありがとな、レン。お前がくれた分、中途半端には使わねえ。当たったら正面からぶつける。もう一回！"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "施しのようで引っかかる",
+       "lines": [
+        {
+         "text": "構えかけて、途中で手を止める"
+        },
+        {
+         "speaker": "player",
+         "text": "待てよ。お前の癖まで教えるって、俺に勝たせてくれるつもりか？"
+        },
+        {
+         "speaker": "player",
+         "text": "そういうのは嫌だ。自分の手は自分で直すから、癖の話は聞かなかったことにする。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "distance",
+     "label": "ここから先は教えないと言う",
+     "hint": "日曜に当たるかもしれないからと、線を引く",
+     "stats": {
+      "crack": 1
+     },
+     "memory": "レンはハヤトに、もう教えないと線を引いた",
+     "lines": [
+      {
+       "text": "構えかけた手を下ろす"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "ここから先は、教えない。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "日曜、当たるかもしれないだろ。お前とは。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "当然だと受けて立つ",
+       "lines": [
+        {
+         "text": "少し黙ってから、にっと笑う"
+        },
+        {
+         "speaker": "player",
+         "text": "だよな。俺と日曜にやる気で言ってくれてるんだろ。"
+        },
+        {
+         "speaker": "player",
+         "text": "ここからは自分でつかむ。決勝まで行くから、お前も来いよ、レン！"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "突き放されたと感じる",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "なんだよ急に。もう一回って言っただろ。"
+        },
+        {
+         "speaker": "player",
+         "text": "当たるかもしれないから教えないって、俺たち同じ部の仲間じゃねえのかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "わかった、もういい。一人でやる。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "label": "大会が終われば部を離れると言う",
+     "hint": "家に戻ることになる、だから今だけは付き合うと漏らす",
+     "stats": {
+      "form": 2
+     },
+     "flags": [
+      "ren_leave_player"
+     ],
+     "memory": "レンはハヤトに、大会のあと部を離れるかもしれないと漏らした",
+     "lines": [
+      {
+       "text": "練習機の電源に伸ばした手を止める"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "大会が終わったら、部を離れる。家に戻ることになる。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……だから、今だけは付き合う。構えろ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "今の時間を受け取る",
+       "lines": [
+        {
+         "text": "息をのんで、電源に伸びたままの手を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "家のことは、今は聞かねえ。でも、俺はお前にいてほしい。それだけは言っとく。"
+        },
+        {
+         "speaker": "player",
+         "text": "付き合ってくれるんだな。じゃあ本気で行くぞ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "勝手に決めるなと反発",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "はあ？部を離れるって、そんな大事なことを一言で済ませるなよ！"
+        },
+        {
+         "speaker": "player",
+         "text": "思い出作りみたいに付き合われても、俺は集中できねえ。"
+        },
+        {
+         "text": "構えないまま、レバーから手を離す"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wed_tape",
+   "day": 3,
+   "time": "夜",
+   "place": "用具室",
+   "title": "包帯の数",
+   "present": [
+    "sena",
+    "akagi"
+   ],
+   "chooser": "sena",
+   "setup": [
+    {
+     "text": "用具室で備品を数えていたユキは、包帯が二巻き足りないことに気づいた。そこへ、左手だけで荷物を持った赤城が入ってくる。右の袖口から、白い端がのぞいている。"
+    }
+   ],
+   "question": "赤城のけがに気づいたユキは、どうするか",
+   "options": [
+    {
+     "id": "coach",
+     "label": "監督に話すと言う",
+     "hint": "このまま出たら手首が壊れる、監督に言うと告げる",
+     "flags": [
+      "injury_sena",
+      "injury_coach"
+     ],
+     "memory": "ユキは、赤城のけがを監督に話すと決めた",
+     "lines": [
+      {
+       "text": "赤城の右の袖口に目を止めて、数えていた手を置く"
+      },
+      {
+       "speaker": "sena",
+       "text": "赤城くん、右手見せて。包帯、自分で巻いたんだね。"
+      },
+      {
+       "speaker": "sena",
+       "text": "このまま試合に出たら手首が壊れちゃうよ。ごめんね、私、監督に話す。恨まれてもいいから。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "自分で監督に言うと決める",
+       "lines": [
+        {
+         "text": "右手を後ろに隠しかけて、やめる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "恨まねえよ。包帯、黙って持ってって悪かった。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "けど、監督には俺から言わせてくれ。止められるかもって思ったら怖くて、言えなかったんだ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "一人だとまた逃げそうだから、瀬名、横で見ててくれるか。"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": 6,
+        "akagi>sena": 6
+       },
+       "flags": [
+        "injury_care"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "言わないでくれと食い下がる",
+       "lines": [
+        {
+         "text": "右の袖口を引っぱって、包帯を隠す"
+        },
+        {
+         "speaker": "akagi",
+         "text": "やめろ。監督に言ったら、試合に出られなくなるかもしれねえだろ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "金曜だけは絶対に出なきゃいけねえんだよ。包帯は返す。だから見なかったことにしてくれ。"
+        },
+        {
+         "text": "荷物を左手で持ち直して、用具室を出ていく"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": -6,
+        "akagi>sena": -3
+       },
+       "stats": {
+        "crack": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "secret",
+     "label": "秘密にして手当てをする",
+     "hint": "言わない代わりに、毎晩手当てに来てと約束させる",
+     "stats": {
+      "over": 1
+     },
+     "flags": [
+      "injury_sena"
+     ],
+     "memory": "ユキは赤城のけがを秘密にして、手当てを引き受けた",
+     "lines": [
+      {
+       "text": "何も聞かずに椅子を引いて、救急箱を開ける"
+      },
+      {
+       "speaker": "sena",
+       "text": "座って。そんな巻き方じゃ、かえって痛めちゃうよ。"
+      },
+      {
+       "text": "右手をそっと取り、ゆっくり巻き直す"
+      },
+      {
+       "speaker": "sena",
+       "text": "誰にも言わない。その代わり、毎晩手当てに来るって約束して。一日でもさぼったらだめだからね。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "素直に座り毎晩来ると約束",
+       "lines": [
+        {
+         "text": "おとなしく座って、巻かれていく手首を見ている"
+        },
+        {
+         "speaker": "akagi",
+         "text": "うまいな。俺がやると、すぐゆるむんだよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "わかった、毎晩来る。言ったことは守る。"
+        },
+        {
+         "text": "目をそらして、小さい声で"
+        },
+        {
+         "speaker": "akagi",
+         "text": "その、ありがとな。"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": 6,
+        "akagi>sena": 6
+       },
+       "flags": [
+        "injury_care"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "甘えられないと断る",
+       "lines": [
+        {
+         "text": "巻き終わるのを待って、すぐに手を引く"
+        },
+        {
+         "speaker": "akagi",
+         "text": "手当ては助かった。でも毎晩は来ねえ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "黙っててもらって、その上世話まで焼かれたら、お前まで共犯になるだろ。これは俺が一人でなんとかする。"
+        },
+        {
+         "text": "左手で荷物を拾い上げる"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": -6,
+        "akagi>sena": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "hayato",
+     "label": "ハヤトには話すべきだと言う",
+     "hint": "準決勝の相手だからこそ、自分の口で言ってと促す",
+     "flags": [
+      "injury_sena"
+     ],
+     "memory": "ユキは赤城に、けがのことをハヤトに話すよう促した",
+     "lines": [
+      {
+       "text": "荷物を受け取って床に置き、右の袖口を見る"
+      },
+      {
+       "speaker": "sena",
+       "text": "その手首、ハヤトには話したほうがいいよ。"
+      },
+      {
+       "speaker": "sena",
+       "text": "準決勝で当たる相手だから、言いにくいのはわかる。でもだからこそ、赤城くんが自分の口で言ってほしいんだ。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "自分の口で言うと腹を決める",
+       "lines": [
+        {
+         "text": "空いた左手で、右の手首を押さえる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "あいつに言ったら、絶対気にするだろ。手加減されたらって思うと、それが一番きついんだよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "でも、試合のあとで知られるほうがもっと嫌だな。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "わかった。俺から言う。ただ、いつ言うかは俺に決めさせてくれ。"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": 6,
+        "akagi>sena": 6
+       },
+       "flags": [
+        "akagi_will_tell"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "ハヤトにだけは言えない",
+       "lines": [
+        {
+         "speaker": "akagi",
+         "text": "あいつにだけは言えねえ。"
+        },
+        {
+         "text": "言ってから、気まずそうに顔をそむける"
+        },
+        {
+         "speaker": "akagi",
+         "text": "本気のハヤトとやりてえんだ。手首のこと知ったら、あいつは絶対どっかで迷う。そんな試合、勝っても負けても納得できねえよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "荷物、ありがとな。この話は終わりだ。"
+        }
+       ],
+       "feelings": {
+        "sena>akagi": -6,
+        "akagi>sena": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thu_morning",
+   "day": 4,
+   "time": "朝",
+   "place": "部室",
+   "title": "冷めたお茶",
+   "present": [
+    "player",
+    "sena"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "sena_told"
+      ]
+     },
+     "text": "木曜の朝。部室の明かりはついているのに、返事がない。ユキは机に突っ伏して眠っていた。頬の下にあるのは記録表と、アルバイトの求人票だ。月曜の夜に聞いた、家の事情のことがハヤトの頭をよぎる。足音に気づいて、ユキが飛び起きた。"
+    },
+    {
+     "text": "木曜の朝。部室の明かりはついているのに、返事がない。ユキは机に突っ伏し、書きかけの記録表に頬をつけて眠っていた。横のお茶は、すっかり冷めている。足音に気づいて、ユキが飛び起きた。"
+    }
+   ],
+   "question": "無理をしているユキに、ハヤトはどうするか",
+   "options": [
+    {
+     "id": "stop",
+     "label": "今日は帰って休めと言う",
+     "hint": "マネージャーの仕事を取り上げてでも休ませる",
+     "stats": {
+      "over": -2
+     },
+     "memory": "ハヤトは、無理をするユキを休ませようとした",
+     "lines": [
+      {
+       "text": "起き上がろうとするユキの手元から、記録表をそっと取る"
+      },
+      {
+       "speaker": "player",
+       "text": "ユキ、今日はもう帰って寝ろ。マネージャーの仕事は休みだ。"
+      },
+      {
+       "speaker": "player",
+       "text": "怒ってもいいけど、これは返さないからな。お前が倒れるほうが俺は嫌だ。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "言うとおり帰って休む",
+       "lines": [
+        {
+         "text": "記録表に伸ばした手を止めて、椅子に座り直す"
+        },
+        {
+         "speaker": "sena",
+         "text": "怒らないよ。ちょっと、ほっとしちゃった。"
+        },
+        {
+         "speaker": "sena",
+         "text": "休むのって慣れてないんだけど、今日は帰って寝るね。記録表、お願いしてもいい？"
+        }
+       ],
+       "feelings": {
+        "player>sena": 6,
+        "sena>player": 6
+       },
+       "flags": [
+        "sena_rest"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "返してと言い張る",
+       "lines": [
+        {
+         "text": "立ち上がって、記録表に手を差し出す"
+        },
+        {
+         "speaker": "sena",
+         "text": "返して。少し寝ちゃっただけだよ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "大事な時期なのに、私だけ帰れないよ。ここにいさせて。お願いだから。"
+        }
+       ],
+       "feelings": {
+        "player>sena": -6,
+        "sena>player": -3
+       },
+       "stats": {
+        "over": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "share",
+     "label": "仕事を半分引き受ける",
+     "hint": "記録表を手に取り、これは俺がやると言う",
+     "stats": {
+      "form": -3,
+      "over": -1
+     },
+     "memory": "ハヤトは、ユキの仕事を半分引き受けた",
+     "lines": [
+      {
+       "text": "隣の椅子を引いて座り、記録表を手に取る"
+      },
+      {
+       "speaker": "player",
+       "text": "これ、残りは俺がやる。半分よこせよ。"
+      },
+      {
+       "speaker": "player",
+       "text": "書き方が分かんないとこは聞くからさ。一人で全部抱えるなって。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "半分任せて一緒にやる",
+       "lines": [
+        {
+         "text": "寝跡のついた頬を押さえて、照れたように笑う"
+        },
+        {
+         "speaker": "sena",
+         "text": "じゃあ、こっちの半分お願いね。分かんないとこは何でも聞いて。"
+        },
+        {
+         "speaker": "sena",
+         "text": "一人じゃないと、けっこう気が楽だね。お茶いれ直してくるよ。"
+        }
+       ],
+       "feelings": {
+        "player>sena": 6,
+        "sena>player": 6
+       },
+       "stats": {
+        "over": -1
+       },
+       "flags": [
+        "sena_rest"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "気遣いを断り抱え込む",
+       "lines": [
+        {
+         "text": "記録表の端を押さえて、首を横に振る"
+        },
+        {
+         "speaker": "sena",
+         "text": "ありがと。でも、途中から人が書くと分かんなくなっちゃうんだ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "ハヤトは自分の練習に集中して。こっちは本当に大丈夫だから。"
+        }
+       ],
+       "feelings": {
+        "player>sena": -6,
+        "sena>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "ignore",
+     "label": "気づかないふりをする",
+     "hint": "明日の準決勝で頭がいっぱいで、何も言わずに練習へ行く",
+     "stats": {
+      "form": 4,
+      "crack": 1,
+      "over": 1
+     },
+     "memory": "ハヤトは、ユキが無理をしていると知りながら何も言わなかった",
+     "lines": [
+      {
+       "text": "声をかけかけてやめ、ロッカーから手袋を取り出す"
+      },
+      {
+       "speaker": "player",
+       "text": "おはよ。俺、先に練習行ってる。"
+      },
+      {
+       "speaker": "player",
+       "text": "明日の準決勝のことで頭がいっぱいでさ。また後でな。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "笑顔で送り出す",
+       "lines": [
+        {
+         "text": "急いで顔を上げて、新しいタオルを一枚差し出す"
+        },
+        {
+         "speaker": "sena",
+         "text": "おはよ、ハヤト。はい、タオル持っていって。"
+        },
+        {
+         "speaker": "sena",
+         "text": "準決勝のことだけ考えてていいよ。私もこれ書いたら行くね。"
+        }
+       ],
+       "feelings": {
+        "player>sena": 6,
+        "sena>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "寂しさを飲み込む",
+       "lines": [
+        {
+         "text": "閉まりかけたドアを少し見てから、冷めたお茶に目を落とす"
+        },
+        {
+         "speaker": "sena",
+         "text": "うん、行ってらっしゃい。"
+        },
+        {
+         "text": "聞こえないくらいの声でつぶやく"
+        },
+        {
+         "speaker": "sena",
+         "text": "気づかなかった、よね。"
+        }
+       ],
+       "feelings": {
+        "player>sena": -6,
+        "sena>player": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thu_roof",
+   "day": 4,
+   "time": "放課後",
+   "place": "屋上",
+   "title": "ライバルって言葉",
+   "present": [
+    "akagi",
+    "player"
+   ],
+   "chooser": "akagi",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "akagi_will_tell"
+      ]
+     },
+     "text": "準決勝の前日。赤城に呼び出され、ハヤトは屋上へ上がった。赤城は何度も口を開きかけては閉じている。自分の口で言え、とユキに言われたことを、ハヤトは知らない。右手は、ポケットに入ったままだ。"
+    },
+    {
+     "text": "準決勝の前日。赤城に呼び出され、ハヤトは屋上へ上がった。フェンスの向こうに、明日の会場の明かりが見える。赤城はポケットに右手を入れたまま、なかなか振り向かない。"
+    }
+   ],
+   "question": "明日戦うハヤトを呼び出して、赤城は何を言うか",
+   "options": [
+    {
+     "id": "confess_injury",
+     "label": "手首のけがを打ち明ける",
+     "hint": "それでも手加減はするな、と付け加えて見せる",
+     "flags": [
+      "injury_player"
+     ],
+     "memory": "赤城はハヤトに、手首のけがを打ち明けた",
+     "lines": [
+      {
+       "text": "ポケットから右手を出し、袖をまくって腫れた手首を見せる"
+      },
+      {
+       "speaker": "akagi",
+       "text": "予選で痛めた。黙ってようかとも思ったけど、お前に隠したまま戦うのは、なんか違うだろ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "でも明日は出る。だから手加減だけはするな。したら一生許さねえぞ！"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "信じて全力を約束する",
+       "lines": [
+        {
+         "text": "腫れた手首を見て、ぐっと奥歯をかむ"
+        },
+        {
+         "speaker": "player",
+         "text": "隠さないでくれて、ありがとな。手加減はしねえ、約束する。"
+        },
+        {
+         "speaker": "player",
+         "text": "ただし監督には必ず見せろ。出るなら、ちゃんと診てもらってからだ。俺は万全に近いお前とやりてえんだよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       },
+       "flags": [
+        "injury_care"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "けがで出るのに反対する",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "その手首で出るつもりかよ。無理だろ、そんなの！"
+        },
+        {
+         "speaker": "player",
+         "text": "お前が壊れるかもしれないのに、本気で打てって言うのか。俺には約束できねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "監督には俺から話す。恨むなら恨め。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "hide",
+     "label": "けがを隠して挑発する",
+     "hint": "全力で来い、負けねえからなといつもの調子で言う",
+     "memory": "赤城はハヤトに、いつもの調子で全力勝負を求めた",
+     "lines": [
+      {
+       "text": "右手をポケットに入れたまま、勢いよく振り返る"
+      },
+      {
+       "speaker": "akagi",
+       "text": "ハヤト！明日は全力で来い。半端な試合したら承知しねえからな！"
+      },
+      {
+       "speaker": "akagi",
+       "text": "地区のエースは俺がもらう。負けねえからな。"
+      },
+      {
+       "text": "笑ってみせてから、先に階段のほうへ歩きだす"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "挑発を正面から受ける",
+       "lines": [
+        {
+         "text": "背中に向かって、大きく声を張る"
+        },
+        {
+         "speaker": "player",
+         "text": "当たり前だろ！半端な試合なんかするかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "明日は全部ぶつける。お前も全部持ってこい、赤城！"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "様子の変さを問い詰める",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "おい、待てよ赤城。それ言うためだけに呼んだのか？"
+        },
+        {
+         "speaker": "player",
+         "text": "さっきからポケットの手、出さねえし。なんかあるなら言えよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "ごまかしたまま煽られても、燃えられねえんだよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "feeling",
+     "label": "ライバルだけじゃない気がすると言う",
+     "hint": "ライバルという言葉では足りない気持ちに、途中まで触れる",
+     "flags": [
+      "akagi_feeling"
+     ],
+     "memory": "赤城は、ハヤトへの気持ちがライバルだけではないと言いかけた",
+     "lines": [
+      {
+       "text": "フェンスのほうを向いたまま、左手で首の後ろをかく"
+      },
+      {
+       "speaker": "akagi",
+       "text": "お前のこと、ずっとライバルだって言ってきたけどさ。最近、それだけじゃ足りねえ気がするんだ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "勝ちたいのは本当だぞ。でも、試合がない日もお前のこと考えてて……あー、だめだ！続きは今は言えねえ。"
+      },
+      {
+       "text": "耳まで赤くなって、顔をそむける"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "続きを待つと伝える",
+       "lines": [
+        {
+         "text": "少し驚いて、それから隣のフェンスに並ぶ"
+        },
+        {
+         "speaker": "player",
+         "text": "俺だって、お前のことはしょっちゅう考えてる。それが何なのかは、まだうまく言えねえけど。"
+        },
+        {
+         "speaker": "player",
+         "text": "続き、言えるようになったら聞かせろよ。ちゃんと聞くから。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "戸惑って勝負に戻す",
+       "lines": [
+        {
+         "text": "赤くなった耳を見て、思わず一歩下がる"
+        },
+        {
+         "speaker": "player",
+         "text": "な、何だよそれ。明日試合なんだぞ。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺はお前をライバルだと思って走ってきたんだ。今はそれ以外のこと、考えらんねえよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thu_coach",
+   "day": 4,
+   "time": "夜",
+   "place": "部室",
+   "title": "監督の膝",
+   "present": [
+    "minato",
+    "kurogane_jr"
+   ],
+   "chooser": "minato",
+   "setup": [
+    {
+     "text": "夜の部室に電話が鳴った。レンの家からだ。大会が終わり次第、息子を引き取りたいという。受話器を置いたミナトの前に、鍵を返しに来たレンが立っている。聞こえていたのは、明らかだった。"
+    }
+   ],
+   "question": "家に連れ戻されそうなレンに、ミナトは何を言うか",
+   "options": [
+    {
+     "id": "past",
+     "label": "自分の過去を話して引き止める",
+     "hint": "膝を壊してコートを降りた日のことを話し、逃げる形で終わるなと言う",
+     "flags": [
+      "coach_told_ren",
+      "key_left"
+     ],
+     "memory": "ミナトはレンに、膝のけがで選手を辞めた過去を話した",
+     "lines": [
+      {
+       "text": "受け取った鍵を机に置き、無意識に片方の膝へ手をやる"
+      },
+      {
+       "speaker": "minato",
+       "text": "レン、少しだけ聞いて。私も選手だったの。全国の試合で膝を壊して、それきりコートを降りた。"
+      },
+      {
+       "speaker": "minato",
+       "text": "けがのせいだと言えば、誰もそれ以上聞かなかった。でも本当は、戻るのが怖くて逃げたのよ。今でも、あの日の続きを考えることがある。"
+      },
+      {
+       "speaker": "minato",
+       "text": "やめるなとは言わない。ただ、逃げる形で終わるのはよしなさい。あれは長く残るわ。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "逃げた過去を少し明かす",
+       "lines": [
+        {
+         "text": "鍵の置かれた机を見たまま、しばらく黙る"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……俺は、一回やってます。逃げるの。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "家を出てた時期がある。中身は、まだ言えない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "今度は、黙って消えません。監督には言います。"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": 6,
+        "kurogane_jr>minato": 6
+       },
+       "flags": [
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "一緒にするなと拒む",
+       "lines": [
+        {
+         "text": "ミナトの膝から目をそらす"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "監督は、戻らなかった話でしょう。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "俺の家のことは、違う。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……鍵、返しました。失礼します。"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": -6,
+        "kurogane_jr>minato": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "label": "決めるのは君だと委ねる",
+     "hint": "監督として口は出さない、自分で選べと言う",
+     "memory": "ミナトはレンに、残るかどうかは自分で決めろと言った",
+     "lines": [
+      {
+       "text": "受話器から手を離し、レンに向き直る"
+      },
+      {
+       "speaker": "minato",
+       "text": "聞こえていたわね。大会が終わったら君を引き取りたい、というお話だった。"
+      },
+      {
+       "speaker": "minato",
+       "text": "監督として、口は出さない。残るのも帰るのも、決めるのは君よ。"
+      },
+      {
+       "speaker": "minato",
+       "text": "急がなくていい。ただ、誰かのためじゃなく、自分で選びなさい。どちらを選んでも、私は君の答えを聞くわ。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "自分で選ぶと答える",
+       "lines": [
+        {
+         "text": "返しかけた鍵を、もう一度握る"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……聞いてくれるんですね。どっちでも。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "日曜まで考えます。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "決めたら、最初に言いに来ます。"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": 6,
+        "kurogane_jr>minato": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "突き放されたと受け取る",
+       "lines": [
+        {
+         "text": "少しだけ待って、机に鍵を置く"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "そうですか。口は出さない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "分かりました。一人で決めます。"
+        },
+        {
+         "text": "目を合わせないまま頭を下げ、部室を出る"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": -6,
+        "kurogane_jr>minato": -3
+       },
+       "flags": [
+        "ren_leaves",
+        "key_left"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shield",
+     "label": "家とは私が話すと申し出る",
+     "hint": "君は日曜のことだけ考えなさい、と電話を引き受ける",
+     "flags": [
+      "coach_shield"
+     ],
+     "memory": "ミナトは、レンの家との話し合いを引き受けた",
+     "lines": [
+      {
+       "text": "差し出された鍵を受け取らず、電話の横のメモに番号を書き留める"
+      },
+      {
+       "speaker": "minato",
+       "text": "家とは私が話す。折り返しも私がするから、君は出なくていい。"
+      },
+      {
+       "speaker": "minato",
+       "text": "君の気持ちを抜きにして話を決めることはしない。それは約束する。"
+      },
+      {
+       "speaker": "minato",
+       "text": "だから今は、日曜のことだけ考えなさい。鍵は明日も君が開けて。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "任せて鍵を預かる",
+       "lines": [
+        {
+         "text": "出したままの手を見て、ゆっくり引っ込める"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……頼んでいいんですか、そういうの。"
+        },
+        {
+         "text": "鍵をポケットにしまう"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "お願いします。俺の話は、後でします。朝は開けます。"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": 6,
+        "kurogane_jr>minato": 6
+       },
+       "flags": [
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "介入を断り鍵を置く",
+       "lines": [
+        {
+         "text": "メモの番号の上に手を置く"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "いいです。俺の家なので。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "自分で出ます。"
+        },
+        {
+         "text": "鍵を机に置く"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……明日は、別の人に頼んでください。"
+        }
+       ],
+       "feelings": {
+        "minato>kurogane_jr": -6,
+        "kurogane_jr>minato": -3
+       },
+       "flags": [
+        "key_left"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fri_before",
+   "day": 5,
+   "time": "昼",
+   "place": "アリーナ",
+   "title": "準決勝、入場前",
+   "present": [
+    "player",
+    "akagi"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "injury_player"
+      ]
+     },
+     "text": "準決勝。暗い通路の先で、二機の機体が照明を待っている。隣に並んだ赤城の右手首には、もう隠しもしない白い包帯があった。名前を呼ばれるまで、あと一分。"
+    },
+    {
+     "text": "準決勝。暗い通路の先で、二機の機体が照明を待っている。赤城が隣に並んだ。名前を呼ばれるまで、あと一分。"
+    }
+   ],
+   "question": "試合の直前、ハヤトは赤城に何を伝えるか",
+   "options": [
+    {
+     "id": "full",
+     "label": "全力で倒すと告げる",
+     "hint": "約束どおり、手は抜かないと正面から言う",
+     "stats": {
+      "form": 3
+     },
+     "memory": "ハヤトは準決勝の前、赤城に全力で倒すと告げた",
+     "lines": [
+      {
+       "text": "暗い通路で、隣の赤城に体ごと向き直る"
+      },
+      {
+       "speaker": "player",
+       "text": "赤城、約束どおり全力でいく。"
+      },
+      {
+       "speaker": "player",
+       "text": "手は抜かない。お前を倒して、俺が先に進む。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "その言葉を待っていた",
+       "lines": [
+        {
+         "text": "正面から目を合わせて、にっと笑う"
+        },
+        {
+         "speaker": "akagi",
+         "text": "それだよ。それが聞きたかった。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "俺も全部出す。言い訳は一個も残さねえ。だから、どっちが勝っても文句なしだ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "行こうぜ、ハヤト。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "先に進むのは俺だと跳ねる",
+       "lines": [
+        {
+         "text": "ハヤトのほうを見ずに、照明だけを見ている"
+        },
+        {
+         "speaker": "akagi",
+         "text": "先に進むのは俺だ。お前の中で、もう俺は通り過ぎる相手なのかよ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "もう話すことはねえ。続きは機体に乗ってからだ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "worry",
+     "label": "手首を気づかう",
+     "hint": "出るなとは言わない、でも壊すな、と小声で伝える",
+     "when": {
+      "any": [
+       "injury_player"
+      ]
+     },
+     "memory": "ハヤトは準決勝の前、赤城の手首を気づかった",
+     "lines": [
+      {
+       "text": "前を向いたまま、赤城の手首に一度だけ目をやって声を落とす"
+      },
+      {
+       "speaker": "player",
+       "text": "出るなとは言わない。俺だってお前とやりたい。"
+      },
+      {
+       "speaker": "player",
+       "text": "でも壊すなよ。今日で終わりみたいな使い方はすんな。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気づかいを受けて約束する",
+       "lines": [
+        {
+         "text": "右手を軽く握って、開いてみせる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "見てんなよ。ちゃんと動く。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "けど、わかった。今日で終わりにはしねえ。お前とは、まだ何回もやりてえし。"
+        },
+        {
+         "text": "声が小さくなる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "だから、お前も変に遠慮すんなよ。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       },
+       "flags": [
+        "injury_care"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "同情はいらないと突っぱねる",
+       "lines": [
+        {
+         "text": "右手を体の陰に引っこめる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "今それ言うのかよ。もう一分もねえんだぞ。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "使い方は俺が決める。お前は俺の手首じゃなくて、俺の機体を見てろ。一回でも手加減したら、一生許さねえからな。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       },
+       "stats": {
+        "crack": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "fist",
+     "label": "黙って拳を合わせる",
+     "hint": "言葉にせず、拳だけを差し出す",
+     "memory": "ハヤトと赤城は、黙って拳を合わせた",
+     "lines": [
+      {
+       "text": "何も言わず、赤城のほうへ右の拳を差し出す"
+      },
+      {
+       "text": "目を合わせて、小さくうなずく"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "黙って拳を合わせ返す",
+       "lines": [
+        {
+         "text": "差し出された拳を見て、口を開きかけてやめる"
+        },
+        {
+         "text": "自分の拳をこつんと当てて、少しのあいだ離さない"
+        },
+        {
+         "speaker": "akagi",
+         "text": "よし。行くか。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "拳は試合のあとにと断る",
+       "lines": [
+        {
+         "text": "拳を上げかけて、途中で下ろす"
+        },
+        {
+         "speaker": "akagi",
+         "text": "悪い。今それやったら、気が緩む。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "終わってからにしてくれ。今は、お前に勝つことだけ考えてえんだ。"
+        },
+        {
+         "text": "顔を前に戻して、照明のほうへ一歩出る"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fri_after",
+   "day": 5,
+   "time": "夕方",
+   "place": "アリーナの裏",
+   "title": "負けたやつの顔",
+   "present": [
+    "akagi",
+    "player"
+   ],
+   "chooser": "akagi",
+   "setup": [
+    {
+     "when": {
+      "none": [
+       "injury_player"
+      ]
+     },
+     "text": "最後の一撃は、ハヤトが一瞬だけ早かった。赤城の機体の右腕が、途中から妙に遅れていたことに、ハヤトは最後まで気づけなかった。赤城は機体を降り、誰もいない搬入口へ歩いていく。追いかけたハヤトに、背を向けたまま立ち止まった。"
+    },
+    {
+     "text": "最後の一撃は、ハヤトが一瞬だけ早かった。勝者の名前が響く中、赤城は機体を降りて、誰もいない搬入口へ歩いていく。追いかけたハヤトに、赤城は背を向けたまま立ち止まった。"
+    }
+   ],
+   "question": "負けた赤城は、追ってきたハヤトにどう向き合うか",
+   "options": [
+    {
+     "id": "entrust",
+     "label": "負けを認めて託す",
+     "hint": "俺に勝ったんだから日本一になれ、と笑って言う",
+     "stats": {
+      "form": 4
+     },
+     "flags": [
+      "akagi_entrust"
+     ],
+     "memory": "赤城は負けを認め、ハヤトに日本一を託した",
+     "lines": [
+      {
+       "text": "目元を腕で乱暴にぬぐってから、振り返って笑う"
+      },
+      {
+       "speaker": "akagi",
+       "text": "負けた！言い訳はしねえ。今日はお前のほうが強かった。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "俺に勝ったんだから、日本一になれよ。途中でこけたら、俺の立場がねえだろ。"
+      },
+      {
+       "text": "左のこぶしで、ハヤトの肩を軽く押す"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "約束して受け取る",
+       "lines": [
+        {
+         "text": "押された肩を、そのまま受け止める"
+        },
+        {
+         "speaker": "player",
+         "text": "ああ、なる。お前に勝ったこと、絶対に無駄にしねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "だから近くで見てろよ。こけそうになったら、いつもみたいに怒鳴ってくれ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "重さに言葉が詰まる",
+       "lines": [
+        {
+         "text": "こぶしを受けた肩を押さえて、目をそらす"
+        },
+        {
+         "speaker": "player",
+         "text": "簡単に言うなよ。俺だって一瞬早かっただけだ。"
+        },
+        {
+         "speaker": "player",
+         "text": "お前の分まで背負えるか、今はわかんねえ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "alone",
+     "label": "一人にしてくれと言う",
+     "hint": "今の顔を見られたくないと、振り向かずに去る",
+     "stats": {
+      "crack": 1
+     },
+     "memory": "赤城は負けたあと、一人にしてくれと言って去った",
+     "lines": [
+      {
+       "text": "足を止めたまま、振り向かない"
+      },
+      {
+       "speaker": "akagi",
+       "text": "悪い、ハヤト。今は一人にしてくれ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "負けは負けだ、ちゃんとわかってる。ただ、今の顔はお前に見られたくねえんだ。"
+      },
+      {
+       "text": "片手だけ上げて、搬入口の外へ歩いていく"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "待っていると残して引く",
+       "lines": [
+        {
+         "text": "追いかける足を止める"
+        },
+        {
+         "speaker": "player",
+         "text": "わかった。今は行かねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "でも俺は待ってるからな。顔が戻ったら、また一緒に走ろうぜ、赤城。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       },
+       "stats": {
+        "crack": -1
+       }
+      },
+      {
+       "id": "cool",
+       "label": "引き下がれず食い下がる",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "待てよ！このまま行くなよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "あんな勝負したのに、俺とは話もできねえのか。俺はお前と話したかったんだよ！"
+        },
+        {
+         "text": "返事を待たずに言い切って、搬入口に立ち尽くす"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "love",
+     "label": "好きだと言う",
+     "hint": "ライバルという言葉でごまかすのをやめ、はっきり気持ちを伝える",
+     "when": {
+      "all": [
+       "akagi_feeling"
+      ]
+     },
+     "flags": [
+      "akagi_said"
+     ],
+     "memory": "赤城は、ハヤトに好きだと伝えた",
+     "lines": [
+      {
+       "text": "背を向けたまま大きく息を吸い、それから振り返る"
+      },
+      {
+       "speaker": "akagi",
+       "text": "ハヤト、俺、お前が好きだ。ライバルだからって言ってれば楽だったけど、もうごまかすのはやめる。"
+      },
+      {
+       "text": "急に目が泳ぎ、声が小さくなる"
+      },
+      {
+       "speaker": "akagi",
+       "text": "返事は、その……今じゃなくていい。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気持ちに応えて恋人に",
+       "lines": [
+        {
+         "text": "目を見開いて、それからまっすぐ赤城を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "今じゃなくていいって言われても、待たせらんねえよ。俺も好きだ、赤城。"
+        },
+        {
+         "speaker": "player",
+         "text": "ライバルはやめねえぞ。その上で、付き合ってくれ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 14,
+        "player>akagi": 14
+       },
+       "flags": [
+        "love_player_akagi"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "大切だから今は断る",
+       "lines": [
+        {
+         "text": "拳を握って、ゆっくり首を横に振る"
+        },
+        {
+         "speaker": "player",
+         "text": "赤城、言ってくれてありがとな。お前のことはすげえ大事だ。"
+        },
+        {
+         "speaker": "player",
+         "text": "でも俺は今、日本一のことで手いっぱいで、同じ気持ちだって胸張って言えねえ。だから今は、受け取れない。ごめん。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fri_night",
+   "day": 5,
+   "time": "夜",
+   "place": "商店街",
+   "title": "もう一人の勝者",
+   "present": [
+    "kurogane_jr",
+    "sena"
+   ],
+   "chooser": "kurogane_jr",
+   "setup": [
+    {
+     "text": "もう一つの準決勝は、レンが静かに勝った。日曜の相手は、ハヤトだ。祝いの言葉を避けるように商店街を歩くレンに、差し入れの袋を抱えたユキが追いついた。二人で、たい焼き屋の前に立つ。"
+    }
+   ],
+   "question": "仲間のハヤトと戦うことになったレンは、ユキに何を言うか",
+   "options": [
+    {
+     "id": "afraid",
+     "label": "怖いと言う",
+     "hint": "勝っても負けても、部にいられなくなる気がすると明かす",
+     "flags": [
+      "ren_afraid"
+     ],
+     "memory": "レンはユキに、決勝が怖いと明かした",
+     "lines": [
+      {
+       "text": "たい焼き屋の明かりの前で、足を止める"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……怖い。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "勝っても負けても、部にいられなくなる気がする。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "居場所はあると伝える",
+       "lines": [
+        {
+         "text": "たい焼きを二つ買って、一つをレンの手に持たせる"
+        },
+        {
+         "speaker": "sena",
+         "text": "怖いって、言ってくれてありがとう。"
+        },
+        {
+         "speaker": "sena",
+         "text": "この先どうなるかは、私にも分かんない。でも、勝っても負けても、私はレンくんにお茶を出すよ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "だから日曜は、思いきりやっておいで。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 6,
+        "sena>kurogane_jr": 6
+       },
+       "flags": [
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "励ましが空回りする",
+       "lines": [
+        {
+         "text": "明るく笑って、差し入れの袋を持ち上げる"
+        },
+        {
+         "speaker": "sena",
+         "text": "大丈夫だよ。そんなことで誰も追い出したりしないって。"
+        },
+        {
+         "speaker": "sena",
+         "text": "考えすぎだよ。ほら、甘いもの食べて、今日は早く寝ようね。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "cold",
+     "label": "情は捨てると言う",
+     "hint": "日曜までは誰とも話さない、と距離を置く",
+     "stats": {
+      "crack": 1
+     },
+     "memory": "レンは、日曜まで誰とも話さないと言った",
+     "lines": [
+      {
+       "text": "差し入れの袋には手を伸ばさず、目をそらす"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "祝いはいい。情は捨てる。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "日曜まで、誰とも話さない。ユキとも。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "黙る選択を受け止める",
+       "lines": [
+        {
+         "text": "少し黙ってから、袋の口を結び直してレンの腕にかける"
+        },
+        {
+         "speaker": "sena",
+         "text": "分かった。話さなくていいよ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "でも、ご飯は食べて、ちゃんと寝てね。日曜が終わったら、また声かけるから。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 6,
+        "sena>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "低い声で言い返す",
+       "lines": [
+        {
+         "text": "笑顔が消えて、袋を胸に抱え直す"
+        },
+        {
+         "speaker": "sena",
+         "text": "私とも、なんだ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "一人で全部切って勝とうとするの、見てて怖いよ。好きにしていいけど、平気な顔はできないかな。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "beside",
+     "label": "隣にいてほしいと言う",
+     "hint": "決勝が終わったあとも隣にいてほしい、とユキに伝える",
+     "when": {
+      "any": [
+       "ren_family_sena",
+       "ren_saw_sena"
+      ],
+      "feelings": [
+       {
+        "from": "kurogane_jr",
+        "to": "sena",
+        "min": 56
+       }
+      ]
+     },
+     "flags": [
+      "ren_said"
+     ],
+     "memory": "レンはユキに、これからも隣にいてほしいと伝えた",
+     "lines": [
+      {
+       "text": "焼き上がるのを見たまま、少し間を置く"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "ユキ。決勝が終わっても。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……隣にいてくれ。"
+      },
+      {
+       "text": "言ったあとも、ユキのほうを見られない"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "隣にいると約束する",
+       "lines": [
+        {
+         "text": "焼き上がったたい焼きを受け取って、半歩だけ近くに並ぶ"
+        },
+        {
+         "speaker": "sena",
+         "text": "うん。いるよ。"
+        },
+        {
+         "speaker": "sena",
+         "text": "決勝が終わって、レンくんがどんな顔してても隣でお茶飲むね。熱いうちに食べよ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": 14,
+        "sena>kurogane_jr": 14
+       },
+       "flags": [
+        "love_ren_sena",
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "約束できず言葉を濁す",
+       "lines": [
+        {
+         "text": "差し入れの袋を持つ手に、ぎゅっと力が入る"
+        },
+        {
+         "speaker": "sena",
+         "text": "ごめんね。今は、うんって言えない。"
+        },
+        {
+         "speaker": "sena",
+         "text": "レンくんが嫌なんじゃないよ。先のことを約束する自信が、私にないの。"
+        },
+        {
+         "speaker": "sena",
+         "text": "日曜はちゃんと見てるから。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>sena": -6,
+        "sena>kurogane_jr": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sat_circle",
+   "day": 6,
+   "time": "午後",
+   "place": "部室",
+   "title": "五つの椅子",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "minato",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "injury_coach"
+      ]
+     },
+     "text": "決勝の前日。部室に椅子が五つ、輪に並べてある。赤城の手首には、監督が巻き直した包帯があった。けがを見抜けなかったことを、ミナトは誰より悔いている。最後の椅子に、ミナトが腰を下ろした。"
+    },
+    {
+     "text": "決勝の前日。部室に椅子が五つ、輪に並べてある。明日戦う二人も、負けた一人も、支えてきた一人も座った。最後の椅子に、ミナトが腰を下ろす。"
+    }
+   ],
+   "question": "決勝前の輪の中で、ミナトは全員に何を話すか",
+   "options": [
+    {
+     "id": "truth",
+     "label": "選手だった過去を全員に話す",
+     "hint": "膝を壊して全国で終わったこと、だから君たちを急がせてしまったことを謝る",
+     "stats": {
+      "crack": -1
+     },
+     "flags": [
+      "coach_told_all"
+     ],
+     "memory": "ミナトは全員に、選手だった過去と、急がせたことへの謝罪を話した",
+     "lines": [
+      {
+       "text": "膝に両手を置き、全員の顔を一人ずつ見る"
+      },
+      {
+       "speaker": "minato",
+       "text": "作戦の前に、私の話をさせて。昔、私も選手だった。全国の舞台で膝を壊して、そこで終わったの。ずっと黙っていて、ごめんなさい。"
+      },
+      {
+       "speaker": "minato",
+       "text": "自分に時間がなかったから、君たちの一日も無駄にしたくなかった。でもそれは私の焦りよ。そのせいで、君たちを急がせてしまった。"
+      },
+      {
+       "speaker": "minato",
+       "text": "申し訳なかった。明日は、君たちの速さでやりなさい。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "謝らなくていいと伝える",
+       "lines": [
+        {
+         "text": "椅子から身を乗り出して、ミナトを見る"
+        },
+        {
+         "speaker": "player",
+         "text": "謝らないでください。監督が急がせてくれたから、俺はここまで来られたんです。"
+        },
+        {
+         "speaker": "player",
+         "text": "話してくれてありがとうございます。明日は俺の速さで、思いきりやります。"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       },
+       "stats": {
+        "crack": -1
+       }
+      },
+      {
+       "id": "cool",
+       "label": "今聞かされ戸惑う",
+       "lines": [
+        {
+         "text": "膝の上で手を組んだまま、しばらく黙る"
+        },
+        {
+         "speaker": "player",
+         "text": "そんな大事なこと、どうして決勝の前の日なんですか。"
+        },
+        {
+         "speaker": "player",
+         "text": "急いできたのは俺の意志です。焦りだったって言われると、なんか違います。"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "plan",
+     "label": "作戦だけを話す",
+     "hint": "いつもどおり、明日の段取りだけを短く確認する",
+     "stats": {
+      "form": 3
+     },
+     "memory": "ミナトは決勝前の輪で、作戦だけを話した",
+     "lines": [
+      {
+       "text": "手元の紙を一度だけ見て、裏返して膝に置く"
+      },
+      {
+       "speaker": "minato",
+       "text": "短く言うわね。明日は朝のうちに機体の点検を済ませて、会場で各自もう一度確認。違和感があれば、小さくても必ず私に言うこと。"
+      },
+      {
+       "speaker": "minato",
+       "text": "今夜は練習なし。食べて、早く寝なさい。"
+      },
+      {
+       "speaker": "minato",
+       "text": "ここまでの準備は足りてる。いつもどおりにやりましょう。以上よ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "信頼にこたえる",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "はい！朝のうちに点検して、変なとこがあったらすぐ言います。"
+        },
+        {
+         "speaker": "player",
+         "text": "監督が足りてるって言うなら、信じます。よし、やるぞ！"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "練習なしに納得できない",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "監督、少しだけでも動かしちゃダメですか。このまま寝ろって言われても落ち着かないです。"
+        },
+        {
+         "text": "返事を待たず、膝の上で操作の指の動きをなぞる"
+        },
+        {
+         "speaker": "player",
+         "text": "いつもどおりって言われても、明日はいつもの試合じゃないですよ。"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "resign",
+     "label": "大会が終われば辞めると告げる",
+     "hint": "選手に無理をさせた責任を取り、監督を降りると告げる",
+     "stats": {
+      "crack": 1
+     },
+     "flags": [
+      "coach_resign"
+     ],
+     "memory": "ミナトは、大会が終わったら監督を辞めると告げた",
+     "lines": [
+      {
+       "text": "椅子に浅く腰かけ、背筋を伸ばす"
+      },
+      {
+       "speaker": "minato",
+       "text": "先に伝えておくことがあるの。大会が終わったら、私は監督を降ります。"
+      },
+      {
+       "speaker": "minato",
+       "text": "君たちに無理をさせた。止めるべき立場の人間が、止めなかった。その責任は私が取る。"
+      },
+      {
+       "speaker": "minato",
+       "text": "明日の試合とは切り離して考えて。最後の一戦が終わるまでは、君たちの監督としてここにいるわ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "最後まで勝つ姿を見せる",
+       "lines": [
+        {
+         "text": "立ち上がりかけて、こらえて座り直す"
+        },
+        {
+         "speaker": "player",
+         "text": "辞めてほしくないです。無理したのは、俺が自分で選んだことでもあるんで。"
+        },
+        {
+         "speaker": "player",
+         "text": "でも今は、明日見ててください。試合が終わったら、もう一回この話をさせてもらいます。"
+        }
+       ],
+       "feelings": {
+        "minato>player": 6,
+        "player>minato": 6
+       },
+       "stats": {
+        "crack": -1
+       },
+       "flags": [
+        "coach_stays"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "納得できず反発する",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "待ってください。なんで勝手に決めるんですか！"
+        },
+        {
+         "speaker": "player",
+         "text": "切り離して考えろなんて、無理です。俺たちの監督は監督だけなのに。"
+        },
+        {
+         "text": "言い返せる言葉が続かず、椅子の上でうつむく"
+        }
+       ],
+       "feelings": {
+        "minato>player": -6,
+        "player>minato": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sat_evening",
+   "day": 6,
+   "time": "夕方",
+   "place": "部室",
+   "title": "最後の夜の行き先",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "text": "輪がほどけて、窓の外が赤くなった。明日の今ごろには、全部終わっている。最後の夜を誰と過ごすか、ハヤトは鞄を持ったまま立ち止まった。"
+    }
+   ],
+   "question": "決勝前夜を、ハヤトは誰と過ごすか",
+   "options": [
+    {
+     "id": "yuki",
+     "label": "ユキと屋上へ行く",
+     "hint": "洗ったタオルを取り込むユキを手伝う",
+     "flags": [
+      "sat_yuki"
+     ],
+     "memory": "決勝前夜、ハヤトはユキと屋上で過ごした",
+     "lines": [
+      {
+       "text": "屋上で、乾いたタオルを端から取り込んでいく"
+      },
+      {
+       "speaker": "player",
+       "text": "こっち側は俺がやるよ。ユキはそっち頼む。"
+      },
+      {
+       "speaker": "player",
+       "text": "明日で全部終わるんだな。なんか、今のうちに礼を言っときたくてさ。いつもありがとな。"
+      }
+     ],
+     "responder": "sena",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "礼を受け取り本音も少し",
+       "lines": [
+        {
+         "text": "タオルを胸に抱えたまま、手が止まる"
+        },
+        {
+         "speaker": "sena",
+         "text": "そんなふうに言われると、泣きそうになるじゃん。"
+        },
+        {
+         "speaker": "sena",
+         "text": "私もありがとうだよ。みんなの世話をしてる時間が、すごく好きだった。この先どうなるか分かんないから、余計にね。"
+        },
+        {
+         "speaker": "sena",
+         "text": "明日、行ってらっしゃいって言わせてね。"
+        }
+       ],
+       "feelings": {
+        "player>sena": 6,
+        "sena>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "お別れみたいで遮る",
+       "lines": [
+        {
+         "text": "背を向けて、次のタオルを手早く外す"
+        },
+        {
+         "speaker": "sena",
+         "text": "やめてよ、最後みたいな言い方。"
+        },
+        {
+         "speaker": "sena",
+         "text": "お礼は明日が終わってから聞くね。ほら、乾いてるうちに全部取り込んじゃおう。"
+        }
+       ],
+       "feelings": {
+        "player>sena": -6,
+        "sena>player": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "akagi",
+     "label": "赤城と外周を歩く",
+     "hint": "走れない赤城に付き合って、ゆっくり歩く",
+     "flags": [
+      "sat_akagi"
+     ],
+     "memory": "決勝前夜、ハヤトは赤城と外周を歩いた",
+     "lines": [
+      {
+       "text": "赤城の歩幅に合わせて、外周をゆっくり歩き出す"
+      },
+      {
+       "speaker": "player",
+       "text": "今日は走らなくていいよ。俺も歩きたい気分なんだ。"
+      },
+      {
+       "speaker": "player",
+       "text": "明日のことでも関係ないことでもいいから、ちょっと話そうぜ、赤城。"
+      }
+     ],
+     "responder": "akagi",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気持ちを少しだけこぼす",
+       "lines": [
+        {
+         "text": "隣を歩きながら、何度か言いかけてやめる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "じゃあ、関係ないほうの話な。俺さ、お前と張り合ってる時間が一番楽しいんだよ。"
+        },
+        {
+         "text": "声が急に小さくなる"
+        },
+        {
+         "speaker": "akagi",
+         "text": "勝ち負けだけじゃなくて、その、お前だからっていうか。"
+        },
+        {
+         "speaker": "akagi",
+         "text": "今日はここまでだ！ 続きは明日が終わったら言う。だから、もう一周だけ付き合え。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": 6,
+        "akagi>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "言えずに話を切り上げる",
+       "lines": [
+        {
+         "text": "しばらく黙って歩き、足もとを見ている"
+        },
+        {
+         "speaker": "akagi",
+         "text": "話すことなんか、別にねえよ。"
+        },
+        {
+         "text": "ハヤトの顔を見かけて、すぐに目をそらす"
+        },
+        {
+         "speaker": "akagi",
+         "text": "お前、明日があるんだから早く帰って寝ろ。俺はもう少し一人で歩く。"
+        }
+       ],
+       "feelings": {
+        "player>akagi": -6,
+        "akagi>player": -3
+       },
+       "flags": [
+        "sat_akagi_refused"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ren",
+     "label": "レンのゲーセンへ行く",
+     "hint": "明日の相手の隣で、最後にもう一度だけ対戦する",
+     "flags": [
+      "sat_ren"
+     ],
+     "memory": "決勝前夜、ハヤトはレンとゲーセンで過ごした",
+     "lines": [
+      {
+       "text": "レンの隣の対戦台に鞄を下ろして座る"
+      },
+      {
+       "speaker": "player",
+       "text": "明日の相手のとこに来るのも変だけどさ。最後にもう一回だけやろうぜ、レン。"
+      },
+      {
+       "speaker": "player",
+       "text": "手加減はなしな。俺、本気のお前に勝ちたいんだ。"
+      }
+     ],
+     "responder": "kurogane_jr",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "本気で受けて立つ",
+       "lines": [
+        {
+         "text": "黙って自分の硬貨をハヤトの台にも入れる"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "変じゃない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "手加減したことは、ない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "……来ると思ってた。いや。来てほしかった。始めるぞ。"
+        }
+       ],
+       "feelings": {
+        "player>kurogane_jr": 6,
+        "kurogane_jr>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "本番まで戦わないと断る",
+       "lines": [
+        {
+         "text": "対戦台の電源表示から目を離し、鞄を持つ"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "今日はやらない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "本気は明日だ。ここで使う気はない。"
+        },
+        {
+         "speaker": "kurogane_jr",
+         "text": "帰れ。……寝ておけ。"
+        }
+       ],
+       "feelings": {
+        "player>kurogane_jr": -6,
+        "kurogane_jr>player": -3
+       },
+       "flags": [
+        "sat_ren_refused"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "alone",
+     "label": "一人で機体を整備する",
+     "hint": "誰にも会わず、明日の機体だけを見る",
+     "stats": {
+      "form": 7
+     },
+     "memory": "決勝前夜、ハヤトは一人で機体を整備した",
+     "lines": [
+      {
+       "text": "工具を並べて、機体の関節を一つずつ確かめる"
+      },
+      {
+       "speaker": "player",
+       "text": "明日は頼むぞ。俺も迷わないから。"
+      },
+      {
+       "text": "布で装甲を拭き、黙ってもう一度締め具合を見る"
+      }
+     ],
+     "responder": "minato",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "整備を認め、静かにそばで見守る",
+       "lines": [
+        {
+         "text": "手が止まるのを待って、機体の反対側にしゃがむ"
+        },
+        {
+         "speaker": "minato",
+         "text": "左膝の締め具合、ちょうどいいわ。もう触らなくて大丈夫。"
+        },
+        {
+         "speaker": "minato",
+         "text": "短く言うわね。いい整備です。明日もその手つきのままで行きなさい。"
+        },
+        {
+         "text": "予備の布を取り、装甲の端を拭く"
+        },
+        {
+         "speaker": "minato",
+         "text": "ここだけ済ませたら、二人とも帰りましょう。"
+        }
+       ],
+       "feelings": {
+        "player>minato": 6,
+        "minato>player": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "前夜の居残りを叱り、帰らせる",
+       "lines": [
+        {
+         "text": "部室の入口から時計を見て、工具箱の蓋を閉める"
+        },
+        {
+         "speaker": "minato",
+         "text": "ハヤト、そこまで。同じ場所を締め直すのは、整備ではなくて不安の始末よ。"
+        },
+        {
+         "speaker": "minato",
+         "text": "機体は整っています。整っていないのは、休もうとしない君のほう。日本一を決める前の夜に、することではないわ。"
+        },
+        {
+         "speaker": "minato",
+         "text": "あとは私が片づけます。帰って、食べて、寝なさい。"
+        }
+       ],
+       "feelings": {
+        "player>minato": -6,
+        "minato>player": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sat_yuki",
+   "day": 6,
+   "time": "夜",
+   "place": "屋上",
+   "title": "風の止んだ一瞬",
+   "present": [
+    "sena",
+    "player"
+   ],
+   "chooser": "sena",
+   "when": {
+    "all": [
+     "sat_yuki"
+    ]
+   },
+   "setup": [
+    {
+     "text": "タオルを取り込み終えても、ユキは帰ろうとしなかった。提出期限は月曜。鞄の中の進路の紙は、まだ白い。"
+    }
+   ],
+   "question": "決勝前夜、二人きりの屋上で、ユキはハヤトに何を言うか",
+   "options": [
+    {
+     "id": "love",
+     "label": "好きだと伝える",
+     "hint": "支える側のままでは言えなかった気持ちを、はっきり伝える",
+     "when": {
+      "none": [
+       "love_ren_sena",
+       "love_player_akagi"
+      ],
+      "feelings": [
+       {
+        "from": "sena",
+        "to": "player",
+        "min": 58
+       }
+      ]
+     },
+     "flags": [
+      "sena_said"
+     ],
+     "memory": "ユキは、ハヤトに好きだと伝えた",
+     "lines": [
+      {
+       "text": "畳んだタオルを胸に抱えたまま、ハヤトのほうを向く"
+      },
+      {
+       "speaker": "sena",
+       "text": "私ね、ずっとハヤトを支える側でいればいいって思ってた。でもそのままだと、言えないことがあって。"
+      },
+      {
+       "speaker": "sena",
+       "text": "ハヤトが好きだよ。マネージャーとしてじゃなくて、私として。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気持ちに応えて恋人に",
+       "lines": [
+        {
+         "text": "タオルを抱えた手を見て、一度大きく息を吸う"
+        },
+        {
+         "speaker": "player",
+         "text": "言ってくれてすげえ嬉しい。俺もユキが好きだ。"
+        },
+        {
+         "speaker": "player",
+         "text": "支える側とか関係ねえ。これからは隣にいてくれ。俺も隣にいるから。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 14,
+        "player>sena": 14
+       },
+       "flags": [
+        "love_player_sena"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "大切だから今は断る",
+       "lines": [
+        {
+         "text": "目をそらさずに、少しのあいだ黙る"
+        },
+        {
+         "speaker": "player",
+         "text": "ありがとな、ユキ。お前は俺にとって、本当に大事な人だ。"
+        },
+        {
+         "speaker": "player",
+         "text": "だからいい加減な返事はしたくねえ。今の俺は明日のことでいっぱいで、その気持ちを受け取れない。ごめん。"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "future",
+     "label": "進路を決めたと話す",
+     "hint": "家のことも含めて、自分で決めたことを最初に伝える",
+     "flags": [
+      "sena_decided",
+      "sena_told"
+     ],
+     "memory": "ユキはハヤトに、自分で決めた進路を話した",
+     "lines": [
+      {
+       "text": "鞄から進路の紙を出して、両手で持つ"
+      },
+      {
+       "speaker": "sena",
+       "text": "進路、決めたよ。まだ書いてないんだけど、最初にハヤトに聞いてほしくて。"
+      },
+      {
+       "speaker": "sena",
+       "text": "うちの事情もあって、ずっと迷ってたんだ。でも誰かに決めてもらうんじゃなくて、自分で決めた道に行く。"
+      },
+      {
+       "text": "少し照れて笑う"
+      },
+      {
+       "speaker": "sena",
+       "text": "そう言えたら、なんだかほっとしたよ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "喜んで聞く",
+       "lines": [
+        {
+         "text": "向き直って、紙を持つ手を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "最初が俺でいいのか。じゃあ、ちゃんと聞く。"
+        },
+        {
+         "speaker": "player",
+         "text": "自分で決めたって言えるの、すげえよ。どんな道でも、俺は応援するからな。教えてくれ。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 6,
+        "player>sena": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "上の空で聞いてしまう",
+       "lines": [
+        {
+         "text": "夜空を見たまま、指で操作の動きを繰り返している"
+        },
+        {
+         "speaker": "player",
+         "text": "おう、決まったのか。よかったな。"
+        },
+        {
+         "speaker": "player",
+         "text": "悪い、頭が明日のことでいっぱいで。中身は試合が終わってからでもいいか。"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "cheer",
+     "label": "いつもの笑顔で送り出す",
+     "hint": "自分のことは言わず、明日は大丈夫、任せて、と言う",
+     "stats": {
+      "over": 1
+     },
+     "memory": "ユキは自分のことを言わず、笑顔でハヤトを励ました",
+     "lines": [
+      {
+       "text": "取り込んだタオルを一枚、ハヤトの肩にかける"
+      },
+      {
+       "speaker": "sena",
+       "text": "ほら、夜は冷えるよ。明日が本番なんだから、早く帰って寝てね。"
+      },
+      {
+       "text": "鞄を体の後ろに回して、いつも通りに笑う"
+      },
+      {
+       "speaker": "sena",
+       "text": "大丈夫、任せて。差し入れもタオルも、ちゃんと用意しておくから。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "礼と気づかいを返す",
+       "lines": [
+        {
+         "text": "肩のタオルを握って、少し笑う"
+        },
+        {
+         "speaker": "player",
+         "text": "ありがとな。いつも任せっぱなしで悪い。"
+        },
+        {
+         "speaker": "player",
+         "text": "お前も早く帰って寝ろよ。紙のこととか、何かあったら試合の後でいくらでも聞くから。"
+        }
+       ],
+       "feelings": {
+        "sena>player": 6,
+        "player>sena": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "笑顔をうのみにする",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "おう、任せた！ユキがいると安心して戦えるわ。"
+        },
+        {
+         "speaker": "player",
+         "text": "じゃあ俺、帰って寝る。また明日な。"
+        },
+        {
+         "text": "鞄のほうは見ないまま、手を振って歩きだす"
+        }
+       ],
+       "feelings": {
+        "sena>player": -6,
+        "player>sena": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sat_akagi",
+   "day": 6,
+   "time": "夜",
+   "place": "アリーナ外周",
+   "title": "歩く速さ",
+   "present": [
+    "akagi",
+    "player"
+   ],
+   "chooser": "akagi",
+   "when": {
+    "all": [
+     "sat_akagi"
+    ]
+   },
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "love_player_akagi"
+      ]
+     },
+     "text": "いつもは走る道を、二人で歩いた。昨日から、並ぶ肩の距離が少しだけ近い。赤城は照れているのか、いつもより声が小さい。街灯の下で、足が止まった。"
+    },
+    {
+     "when": {
+      "all": [
+       "sat_akagi_refused"
+      ]
+     },
+     "text": "一人で歩くと言ったくせに、赤城の歩幅はハヤトに合っていた。いつもは走る道を、黙って半周した。街灯の下で、赤城が足を止めた。"
+    },
+    {
+     "text": "いつもは走る道を、二人で歩いた。赤城の歩幅が、少しだけハヤトに合っている。街灯の下で、赤城が足を止めた。"
+    }
+   ],
+   "question": "決勝前夜、並んで歩くハヤトに、赤城は何を言うか",
+   "options": [
+    {
+     "id": "love",
+     "label": "好きだと伝える",
+     "hint": "明日の邪魔になると分かっていて、それでも気持ちを伝える",
+     "when": {
+      "none": [
+       "love_player_akagi",
+       "akagi_said"
+      ],
+      "feelings": [
+       {
+        "from": "akagi",
+        "to": "player",
+        "min": 60
+       }
+      ]
+     },
+     "flags": [
+      "akagi_said"
+     ],
+     "memory": "赤城は、ハヤトに好きだと伝えた",
+     "lines": [
+      {
+       "text": "街灯の下でハヤトに向き直り、一度うつむいてから顔を上げる"
+      },
+      {
+       "speaker": "akagi",
+       "text": "明日が決勝なのに、こんなこと言ったら邪魔になるよな。わかってるけど、言わせてくれ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "好きだ、ハヤト。勝っても負けても、それは変わらねえ。だから明日は、思いっきりやってこい。"
+      },
+      {
+       "text": "言い終えてから赤くなり、足元に目を落とす"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気持ちに応えて恋人に",
+       "lines": [
+        {
+         "text": "うつむいた顔の前に、一歩近づく"
+        },
+        {
+         "speaker": "player",
+         "text": "邪魔になんかならねえ。むしろ力が出た。俺も赤城が好きだ。"
+        },
+        {
+         "speaker": "player",
+         "text": "明日は思いっきりやってくる。帰ってきたら、ちゃんと恋人の顔で迎えてくれよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 14,
+        "player>akagi": 14
+       },
+       "flags": [
+        "love_player_akagi"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "大切だから今は断る",
+       "lines": [
+        {
+         "text": "街灯の下で、しばらく赤城を見つめる"
+        },
+        {
+         "speaker": "player",
+         "text": "お前は俺の一番大事な相手の一人だ。それは本当だ。"
+        },
+        {
+         "speaker": "player",
+         "text": "でも今の俺は、好きって言葉を同じ重さで返せねえ。半端にうなずきたくないから、今は断らせてくれ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "tactics",
+     "label": "レンの弱点を教える",
+     "hint": "何十回も戦ったからわかる、レンの癖を伝える",
+     "stats": {
+      "form": 6
+     },
+     "memory": "赤城はハヤトに、レンの癖を教えた",
+     "lines": [
+      {
+       "text": "しゃがみこみ、小石を二つ並べて機体に見立てる"
+      },
+      {
+       "speaker": "akagi",
+       "text": "いいか、一回しか言わねえぞ。レンは決めにくる前に、必ず半歩だけ左に引く。何十回も戦った俺が言うんだ、間違いねえ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "そこで下がるな。引いた瞬間に前へ出ろ。あいつ、詰められるのは苦手なんだよ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "俺が自分で使うつもりだったんだからな。無駄にすんなよ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "ありがたく使わせてもらう",
+       "lines": [
+        {
+         "text": "隣にしゃがんで、小石の位置をじっと見る"
+        },
+        {
+         "speaker": "player",
+         "text": "半歩引いたら前に出る、だな。"
+        },
+        {
+         "speaker": "player",
+         "text": "お前が何十回もかけてつかんだやつ、ありがたく使わせてもらう。無駄にはしねえ！"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "自力で戦いたいと断る",
+       "lines": [
+        {
+         "text": "途中で立ち上がり、小石から目をそらす"
+        },
+        {
+         "speaker": "player",
+         "text": "悪い、赤城。それは聞かなかったことにしたい。"
+        },
+        {
+         "speaker": "player",
+         "text": "レンとは、俺がその場で見たもので戦いてえんだ。借りた弱点で勝っても、胸張れねえよ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "ren",
+     "label": "レンのことも頼むと言う",
+     "hint": "勝っても負けても、あいつを一人にするなと言う",
+     "flags": [
+      "akagi_asked_ren"
+     ],
+     "memory": "赤城はハヤトに、レンを一人にするなと頼んだ",
+     "lines": [
+      {
+       "text": "街灯を見上げて、少し言葉を探す"
+      },
+      {
+       "speaker": "akagi",
+       "text": "なあ、レンのこと、頼んでいいか。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "あいつ、何かあっても自分からは言わねえだろ。明日、勝っても負けても、一人にしないでやってくれ。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "俺も声はかけるけどさ。決勝で戦ったお前の言葉のほうが、たぶん届くから。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "引き受けて赤城も誘う",
+       "lines": [
+        {
+         "text": "赤城と並んで、同じ街灯を見上げる"
+        },
+        {
+         "speaker": "player",
+         "text": "わかった。勝っても負けても、あいつを一人で帰さねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "でもお前も一緒に来いよ。俺一人より、二人のほうが逃げられねえだろ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": 6,
+        "player>akagi": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "今は相手を気遣えない",
+       "lines": [
+        {
+         "text": "少し眉を寄せて、足元の小石を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "明日ぶっ倒す相手のことを、今から頼むのかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺が負けるかもしれねえんだぞ。そこまで引き受ける余裕はねえ。"
+        }
+       ],
+       "feelings": {
+        "akagi>player": -6,
+        "player>akagi": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sat_ren",
+   "day": 6,
+   "time": "夜",
+   "place": "ゲーセン",
+   "title": "最後の一戦",
+   "present": [
+    "kurogane_jr",
+    "player"
+   ],
+   "chooser": "kurogane_jr",
+   "when": {
+    "all": [
+     "sat_ren"
+    ]
+   },
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "sat_ren_refused"
+      ]
+     },
+     "text": "帰れと言ったのに、レンは出口で足を止め、対戦台へ戻ってきた。電源の落ちた台に、使わないコインが二枚置いてある。明日になれば、二人は本物の機体で向かい合う。一戦も交えないまま、二人はしばらく並んで座っていた。"
+    },
+    {
+     "text": "対戦台にコインが二枚置いてあった。来ると思った、とは言わない。明日になれば、二人は本物の機体で向かい合う。最後の一戦が終わっても、レンは席を立たなかった。"
+    }
+   ],
+   "question": "決勝前夜、隣に座るハヤトに、レンは何を言うか",
+   "options": [
+    {
+     "id": "love",
+     "label": "隣にいたいと伝える",
+     "hint": "一人に慣れたふりをやめて、お前の隣がいいと伝える",
+     "when": {
+      "none": [
+       "love_ren_sena",
+       "love_player_akagi"
+      ],
+      "feelings": [
+       {
+        "from": "kurogane_jr",
+        "to": "player",
+        "min": 58
+       }
+      ]
+     },
+     "flags": [
+      "ren_said"
+     ],
+     "memory": "レンは、ハヤトの隣にいたいと伝えた",
+     "lines": [
+      {
+       "text": "座ったまま、残ったコインを指で押さえる"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "一人は慣れてる。……そういうふりをしてた。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "お前の隣がいい。ハヤト。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "気持ちに応えて恋人に",
+       "lines": [
+        {
+         "text": "向かいの席に座り直して、コインを押さえる指を見る"
+        },
+        {
+         "speaker": "player",
+         "text": "ふりなんか、もうしなくていい。俺もお前の隣がいい、レン。"
+        },
+        {
+         "speaker": "player",
+         "text": "付き合おうぜ。明日は向かい合うけど、終わったら隣な。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 14,
+        "player>kurogane_jr": 14
+       },
+       "flags": [
+        "love_player_ren",
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "大切だから今は断る",
+       "lines": [
+        {
+         "text": "置かれたコインを見たまま、少し黙る"
+        },
+        {
+         "speaker": "player",
+         "text": "言ってくれて嬉しい。お前は大事な相手だ。"
+        },
+        {
+         "speaker": "player",
+         "text": "でも明日ぶつかる前に、中途半端な返事はできねえ。今は受け取れない。ごめんな、レン。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "vow",
+     "label": "本気で潰しに行くと言う",
+     "hint": "手加減は侮辱だ、明日は全部出すと誓う",
+     "stats": {
+      "form": 3
+     },
+     "memory": "レンはハヤトに、明日は本気で行くと誓った",
+     "lines": [
+      {
+       "text": "コインを一枚、ハヤトの前に置く"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "明日は潰しに行く。本気で。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "手加減は、お前への侮辱だ。全部出す。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "コインを受けて立つ",
+       "lines": [
+        {
+         "text": "置かれたコインを握りしめる"
+        },
+        {
+         "speaker": "player",
+         "text": "そうこなくちゃな。手加減されたら一生怒るところだった。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺も全部出す。勝つのは俺だ！"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "突き放されたと受け取る",
+       "lines": [
+        {
+         "text": "コインには手を伸ばさず、レンを見る"
+        },
+        {
+         "speaker": "player",
+         "text": "潰すとか侮辱とか、そういう言い方しかできねえのかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺は今日くらい、普通に勝負して笑いたかった。もう帰る。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "name",
+     "label": "黒羽の家の話をする",
+     "hint": "名前から逃げた日のことを、初めて最後まで話す",
+     "flags": [
+      "ren_leave_player"
+     ],
+     "memory": "レンはハヤトに、家から逃げた日のことを話した",
+     "lines": [
+      {
+       "text": "画面の消えかけた対戦台を見たまま、話し始める"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "黒羽って名前で見られるのが、嫌になった。何をしても家の名前が先に来る。だから逃げた。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "しばらく帰らなかった。一人で平気だと思ってたけど、平気じゃなかった。……ここまで話すのは、初めてだ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "名前でなくレンを見る",
+       "lines": [
+        {
+         "text": "口を挟まず最後まで聞いて、隣に座り直す"
+        },
+        {
+         "speaker": "player",
+         "text": "俺が知ってるのは、ここで対戦してるレンだ。家の名前とやる気はねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "平気じゃないときは言えよ。コインくらい、何枚でも付き合う。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       },
+       "flags": [
+        "ren_stay"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "重くて受け止めきれない",
+       "lines": [
+        {
+         "text": "画面の消えかけた台に目を落とす"
+        },
+        {
+         "speaker": "player",
+         "text": "そうだったのか。悪い、何て返せばいいのかわかんねえ。"
+        },
+        {
+         "speaker": "player",
+         "text": "明日戦うのに、今それ聞いたら打てなくなりそうだ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sun_room",
+   "day": 7,
+   "time": "朝",
+   "place": "アリーナ控室",
+   "title": "決勝の朝",
+   "present": [
+    "kurogane_jr",
+    "player"
+   ],
+   "chooser": "kurogane_jr",
+   "setup": [
+    {
+     "when": {
+      "all": [
+       "key_left"
+      ]
+     },
+     "text": "決勝の朝。控室の扉が鳴り、対戦相手のはずのレンが立っていた。手には、部室の鍵が握られている。木曜に一度返し、最後の朝だけ開けさせてほしいと言って、借りてきたものだ。"
+    },
+    {
+     "text": "決勝の朝。控室の扉が鳴り、対戦相手のはずのレンが立っていた。手には、部室の鍵が握られている。"
+    }
+   ],
+   "question": "決勝の直前、レンはハヤトに何を言うか",
+   "options": [
+    {
+     "id": "serious",
+     "label": "全力で来いと言う",
+     "hint": "遠慮したら許さない、とだけ告げる",
+     "stats": {
+      "form": 2
+     },
+     "memory": "レンは決勝の朝、ハヤトに全力で来いと言った",
+     "lines": [
+      {
+       "text": "部室の鍵を握ったまま、扉の前に立つ"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "全力で来い。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "遠慮したら、許さない。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "笑って全力を約束する",
+       "lines": [
+        {
+         "text": "立ち上がって、扉の前のレンに向き合う"
+        },
+        {
+         "speaker": "player",
+         "text": "するわけねえだろ。お前こそ遠慮すんなよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "最高の試合にしようぜ、レン！"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "疑われたと反発する",
+       "lines": [
+        {
+         "speaker": "player",
+         "text": "わざわざそれを言いに来たのかよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "俺が手を抜くと思ってんのか。見くびるな。"
+        },
+        {
+         "speaker": "player",
+         "text": "言いたいことが済んだなら、戻ってくれ。集中したい。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "stay",
+     "label": "勝っても負けても部に残ると言う",
+     "hint": "自分で決めたことを、最初にハヤトに伝える",
+     "when": {
+      "all": [
+       "ren_stay"
+      ]
+     },
+     "flags": [
+      "ren_stays"
+     ],
+     "memory": "レンは決勝の朝、部に残ると決めたことを伝えた",
+     "lines": [
+      {
+       "text": "鍵を握った手を、少し持ち上げる"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "勝っても負けても、部に残る。俺が決めた。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……最初に、お前に言いたかった。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "残る決断を喜ぶ",
+       "lines": [
+        {
+         "text": "目を丸くして、それから大きく笑う"
+        },
+        {
+         "speaker": "player",
+         "text": "そうか、残るんだな！すげえ嬉しい。"
+        },
+        {
+         "speaker": "player",
+         "text": "最初に俺に言ってくれてありがとな。これで心置きなく全力で戦える。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       }
+      },
+      {
+       "id": "cool",
+       "label": "試合前に揺さぶられる",
+       "lines": [
+        {
+         "text": "喜びかけた顔を引き締めて、視線を外す"
+        },
+        {
+         "speaker": "player",
+         "text": "それ、今言うのか。俺たち、これから戦うんだぞ。"
+        },
+        {
+         "speaker": "player",
+         "text": "聞いたら気がゆるみそうだ。続きは試合の後にしてくれ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "key",
+     "label": "部室の鍵を返す",
+     "hint": "これが最後になると、鍵をハヤトに渡す",
+     "when": {
+      "none": [
+       "ren_stay"
+      ]
+     },
+     "flags": [
+      "ren_leaves"
+     ],
+     "memory": "レンは決勝の朝、部室の鍵をハヤトに返した",
+     "lines": [
+      {
+       "text": "ハヤトの手を取って、部室の鍵を置く"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "返す。これが最後になる。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……持っててくれ。"
+      }
+     ],
+     "responder": "player",
+     "responses": [
+      {
+       "id": "warm",
+       "label": "預かって帰りを待つ",
+       "lines": [
+        {
+         "text": "手に置かれた鍵を見て、ゆっくり握る"
+        },
+        {
+         "speaker": "player",
+         "text": "わかった、持ってる。でも預かるだけだ。"
+        },
+        {
+         "speaker": "player",
+         "text": "最後になるってのは、俺は認めてねえからな。試合が終わったら、ちゃんと話そうぜ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": 6,
+        "player>kurogane_jr": 6
+       },
+       "flags": [
+        "ren_stays"
+       ]
+      },
+      {
+       "id": "cool",
+       "label": "鍵を突き返す",
+       "lines": [
+        {
+         "text": "鍵をレンの手に押し戻す"
+        },
+        {
+         "speaker": "player",
+         "text": "いらねえ。そういう渡し方すんなよ。"
+        },
+        {
+         "speaker": "player",
+         "text": "別れの挨拶なら聞きたくねえ。俺は今から、お前と戦うんだ。"
+        }
+       ],
+       "feelings": {
+        "kurogane_jr>player": -6,
+        "player>kurogane_jr": -3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sun_final",
+   "day": 7,
+   "time": "昼",
+   "place": "日本一決定戦",
+   "title": "最後の一手",
+   "present": [
+    "player",
+    "minato",
+    "sena",
+    "akagi",
+    "kurogane_jr"
+   ],
+   "chooser": "player",
+   "setup": [
+    {
+     "text": "最終ラウンド。残り時間は十秒を切った。二機とも、あと一撃で決まる。ハヤトの指が、レバーの上で一瞬止まる。迷ったら、一番シンプルな手。"
+    }
+   ],
+   "question": "最後の一手を、ハヤトは何に懸けるか",
+   "options": [
+    {
+     "id": "attack",
+     "label": "自分から踏み込む",
+     "hint": "待たずに攻めて、先に届かせる",
+     "stats": {
+      "form": 3
+     },
+     "memory": "ハヤトは決勝の最後、自分から踏み込んだ",
+     "lines": [
+      {
+       "text": "止まった指に力を込め、レバーを一気に前へ倒す"
+      },
+      {
+       "speaker": "player",
+       "text": "待たない。俺から行く！"
+      },
+      {
+       "speaker": "player",
+       "text": "届けええ！"
+      }
+     ]
+    },
+    {
+     "id": "wait",
+     "label": "レンの癖を読んで待つ",
+     "hint": "稽古で見た間合いを信じて、一拍だけ待つ",
+     "when": {
+      "any": [
+       "ren_taught",
+       "tue_ren",
+       "sat_ren"
+      ]
+     },
+     "stats": {
+      "form": 6
+     },
+     "memory": "ハヤトは決勝の最後、レンの癖を読んで待った",
+     "lines": [
+      {
+       "text": "レバーを握ったまま、相手の機体の動き出しに目を凝らす"
+      },
+      {
+       "speaker": "player",
+       "text": "まだだ。レンなら、ここで一拍ある。"
+      },
+      {
+       "text": "間合いが詰まった瞬間に指を弾く"
+      },
+      {
+       "speaker": "player",
+       "text": "今だ！"
+      }
+     ]
+    },
+    {
+     "id": "voice",
+     "label": "仲間の声に合わせる",
+     "hint": "客席から聞こえた声の瞬間に、体を任せる",
+     "stats": {
+      "form": 1
+     },
+     "flags": [
+      "voice"
+     ],
+     "memory": "ハヤトは決勝の最後、仲間の声に合わせて動いた",
+     "lines": [
+      {
+       "text": "客席からの声が耳に届いた瞬間、肩の力を抜いてレバーを倒す"
+      },
+      {
+       "speaker": "player",
+       "text": "聞こえたよ。"
+      },
+      {
+       "speaker": "player",
+       "text": "いっけええ！"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "stat": "form",
+  "min": 71,
+  "bonus": [
+   {
+    "when": {
+     "feelings": [
+      {
+       "from": "minato",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 4
+   },
+   {
+    "when": {
+     "feelings": [
+      {
+       "from": "sena",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 4
+   },
+   {
+    "when": {
+     "feelings": [
+      {
+       "from": "akagi",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 4
+   },
+   {
+    "when": {
+     "feelings": [
+      {
+       "from": "kurogane_jr",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 4
+   },
+   {
+    "when": {
+     "all": [
+      "voice"
+     ],
+     "feelings": [
+      {
+       "from": "akagi",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 5
+   },
+   {
+    "when": {
+     "all": [
+      "voice"
+     ],
+     "feelings": [
+      {
+       "from": "sena",
+       "to": "player",
+       "min": 62
+      }
+     ]
+    },
+    "add": 5
+   }
+  ],
+  "win": [
+   {
+    "text": "残り時間は十秒を切っていた。ハヤト機の左腕はもう動かず、レン機は右から回り込んできた。"
+   },
+   {
+    "text": "ハヤトは下がらずに踏み込んだ。レンの刃が肩の装甲を削り、ハヤトの右拳がレン機の胸の判定板を打った。終了のブザーが鳴り、電光掲示板に蒼井ハヤトの名前が出た。"
+   },
+   {
+    "speaker": "kurogane_jr",
+    "text": "下がると思った。"
+   },
+   {
+    "speaker": "player",
+    "text": "俺も、下がりたかったよ。足が震えてた。"
+   },
+   {
+    "speaker": "kurogane_jr",
+    "text": "……強かった。おめでとう、ハヤト。"
+   },
+   {
+    "text": "レンが機体を降りて手を出した。ハヤトは手袋を外すのに手間取り、レンはそのまま待っていた。"
+   }
+  ],
+  "lose": [
+   {
+    "text": "残り時間は十秒を切っていた。ハヤトは最後の力で右拳を突き出した。"
+   },
+   {
+    "text": "レン機は半歩だけ体をずらした。拳は肩をかすめ、レンの刃がハヤト機の胸の判定板に届いた。ブザーが鳴り、電光掲示板に黒羽レンの名前が出た。"
+   },
+   {
+    "speaker": "player",
+    "text": "今の、読んでたのか。"
+   },
+   {
+    "speaker": "kurogane_jr",
+    "text": "読めてない。体が勝手に動いた。もう一回やったら、わからない。"
+   },
+   {
+    "speaker": "player",
+    "text": "くそっ……。おめでとう、レン。日本一だ。"
+   },
+   {
+    "text": "レンは頷き、操縦席から出られずにいるハヤトに手を貸した。"
+   }
+  ]
+ },
+ "endings": [
+  {
+   "id": "collapse",
+   "title": "空の給水台",
+   "win": [
+    {
+     "text": "表彰式が終わっても歓声は続いていた。ハヤトは水をもらおうとベンチへ戻った。給水台のボトルは一本も補充されておらず、ユキの姿もなかった。"
+    },
+    {
+     "text": "ユキは控室の床に倒れていた。そばに、洗い終えたタオルが半分だけ畳んで積んであった。ハヤトが名前を呼ぶと、まぶたがわずかに動いた。"
+    },
+    {
+     "speaker": "minato",
+     "text": "救急車は呼びました。息はしっかりしています。ハヤト、君も行きなさい。"
+    },
+    {
+     "text": "ハヤトは優勝カップを控室の机に置き、ユニフォームのまま病院へ向かった。過労で、命に別状はない。点滴が終われば今夜のうちに帰れると医師は言った。"
+    },
+    {
+     "speaker": "sena",
+     "text": "ごめんね、ハヤト。せっかくの優勝だったのに。"
+    },
+    {
+     "speaker": "player",
+     "text": "謝るなよ。俺、ユキの顔色が悪いの、気づいてたんだ。大丈夫って言われて、それで試合のことに戻った。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "表彰式のあと、ハヤトは準優勝の盾を抱えてベンチに座っていた。喉が渇いて給水台に手を伸ばすと、ボトルはどれも空だった。ユキが空のまま置いておくことは、これまで一度もなかった。"
+    },
+    {
+     "text": "廊下から赤城が駆けてきた。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "ハヤト、来い！　ユキが控室で倒れてた。いま救急車が来る！"
+    },
+    {
+     "text": "ハヤトは盾をベンチに置いて走った。病院で、過労だと聞かされた。命に別状はなく、点滴が終われば今夜のうちに帰れるという。"
+    },
+    {
+     "speaker": "sena",
+     "text": "試合、最後まで見られなかった。ごめんね。"
+    },
+    {
+     "speaker": "player",
+     "text": "いいんだ、そんなの。ふらついてるの、見てたのに。俺、休めって一回しか言わなかった。"
+    }
+   ],
+   "when": {
+    "none": [
+     "sena_rest"
+    ],
+    "stats": [
+     {
+      "id": "over",
+      "min": 3
+     }
+    ]
+   },
+   "skip": [
+    "sena"
+   ]
+  },
+  {
+   "id": "broken",
+   "title": "割れたホワイトボード",
+   "win": [
+    {
+     "text": "日曜の夜、ハヤトは表彰状の筒を持って部室の戸を開けた。明かりはついていなかった。"
+    },
+    {
+     "text": "ホワイトボードは隅から斜めにひびが入ったままで、火曜の予選の対戦表がまだ残っていた。会場の出口で、四人は別々の方向へ帰った。おめでとうと言った声はあったが、誰もハヤトの目を見なかった。"
+    },
+    {
+     "speaker": "player",
+     "text": "勝ったぞ。……日本一だ。"
+    },
+    {
+     "text": "返事はなかった。ハヤトは椅子を五つ出し、しばらく待ってから四つを片付けた。"
+    },
+    {
+     "text": "表彰状をホワイトボードの前に立てかけ、ハヤトは明かりを消して帰った。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "日曜の夜、荷物を戻すために五人は部室に寄った。隅から斜めにひびの入ったホワイトボードを、直そうと言う者はいなかった。"
+    },
+    {
+     "speaker": "player",
+     "text": "負けて、ごめん。"
+    },
+    {
+     "speaker": "sena",
+     "text": "ううん。……お疲れさま。"
+    },
+    {
+     "text": "ユキは床を見たまま言った。赤城は工具箱の留め具をいじり、レンは窓の外を見ていた。ミナトは鍵を机に置き、最後の人が閉めるようにとだけ言って出ていった。"
+    },
+    {
+     "text": "一人ずつ、戸が閉まった。ハヤトは最後に残り、鍵をかけた。帰り道で携帯を何度か見たが、誰からも連絡はなかった。"
+    }
+   ],
+   "when": {
+    "none": [
+     "love_player_sena",
+     "love_player_akagi",
+     "love_player_ren",
+     "love_ren_sena"
+    ],
+    "stats": [
+     {
+      "id": "crack",
+      "min": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "player_sena",
+   "title": "タオルの半分",
+   "win": [
+    {
+     "text": "会場から駅までの道を、ハヤトとユキは二人で歩いた。カップの入った箱はハヤトが持ち、残りの荷物は半分ずつ分けた。"
+    },
+    {
+     "text": "ハヤトの髪はまだ汗で濡れていた。ユキは鞄から部のタオルを出し、背伸びをして頭にかぶせた。"
+    },
+    {
+     "speaker": "player",
+     "text": "ユキも鼻、赤いぞ。寒いんだろ。ほら、半分。"
+    },
+    {
+     "speaker": "sena",
+     "text": "汗くさいよ、これ。……でも、あったかい。"
+    },
+    {
+     "text": "一枚のタオルを二人の首にかけると、歩幅を合わせないと歩けなかった。二度つまずいて、二度とも笑った。"
+    },
+    {
+     "speaker": "player",
+     "text": "試合の前、ベンチにユキがいるのを見たら落ち着いた。勝ったら、最初に言おうと思ってたんだ。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "駅までの道の途中に、小さな公園があった。ハヤトはベンチに座り、準優勝の盾を膝に置いた。会場では我慢できていたが、そこで涙が出た。"
+    },
+    {
+     "speaker": "player",
+     "text": "勝ちたかった。あと少しだったんだ。"
+    },
+    {
+     "speaker": "sena",
+     "text": "うん。見てたよ。ずっと見てた。"
+    },
+    {
+     "text": "ユキは隣に座り、タオルを渡した。ハヤトが顔を拭いて横を見ると、ユキも泣いていた。ハヤトはタオルの乾いている側を差し出した。"
+    },
+    {
+     "speaker": "sena",
+     "text": "ふふ、二人で一枚じゃ足りないね。"
+    },
+    {
+     "text": "電車を一本見送り、次の電車も見送った。その間、ユキはハヤトの手を握っていた。"
+    }
+   ],
+   "when": {
+    "all": [
+     "love_player_sena"
+    ]
+   }
+  },
+  {
+   "id": "player_akagi",
+   "title": "ライバルの続き",
+   "win": [
+    {
+     "text": "優勝した夜、ハヤトは学校の外周へ行った。赤城が先に来て、校門の前で靴ひもを結んでいた。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "遅えぞ、日本一。今日くらい休むかと思ったぜ。"
+    },
+    {
+     "speaker": "player",
+     "text": "赤城こそ。休む気なんかないくせに。"
+    },
+    {
+     "text": "二人は並んで走りだした。一周目は競り合い、二周目で息が切れ、三周目は歩いた。街灯の下で、赤城がハヤトの手を取った。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "言っとくけどな。恋人になっても、次にお前を倒すのは俺だからな。"
+    },
+    {
+     "speaker": "player",
+     "text": "望むところだ。じゃあ、もう一周な。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "準優勝の夜、赤城は駅前のラーメン屋の前で待っていた。ハヤトの顔を見るなり、腹を抱えて大声で笑った。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "ははっ、負けてやんの！　……ほら、約束だからな。笑ってやったぞ。"
+    },
+    {
+     "speaker": "player",
+     "text": "お前、目、真っ赤じゃないか。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "うるせえ。今日は俺のおごりだ。大盛りにしろ、チャーシューも付けろ。"
+    },
+    {
+     "text": "ハヤトは一口目で少し泣き、二口目からは勢いよく食べた。赤城は自分の煮卵をハヤトの丼に移した。"
+    },
+    {
+     "text": "店を出ると、赤城は黙ってハヤトの手を握り、自分の上着のポケットに入れた。二人は遠回りをして、学校の外周を一周してから帰った。"
+    }
+   ],
+   "when": {
+    "all": [
+     "love_player_akagi"
+    ]
+   }
+  },
+  {
+   "id": "player_ren",
+   "title": "向かいの席、隣の席",
+   "win": [
+    {
+     "text": "ハヤトが控室に戻ると、長机の向こうにレンが座っていた。試合前の計量でも抽選でも、二人はずっと向かい合わせの席だった。"
+    },
+    {
+     "speaker": "player",
+     "text": "そこ、今日ずっとレンの席だったな。"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "ああ。もう、そっちでいい。"
+    },
+    {
+     "text": "レンは立ち上がり、机を回ってハヤトの隣に座った。肩が触れても、どちらも動かなかった。"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "悔しい。……でも、相手がハヤトでよかった。"
+    },
+    {
+     "text": "ハヤトは何か言おうとしてやめ、レンの手を握った。二人とも、操縦桿を握り続けた手がまだ震えていた。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "表彰式のあとの控室で、ハヤトは長机に額をつけていた。向かいの席には優勝カップが置かれ、その後ろにレンが座っていた。"
+    },
+    {
+     "speaker": "player",
+     "text": "悪い。おめでとうって、ちゃんと思ってる。でも、いまは悔しいほうが大きい。"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "それでいい。手加減したら、怒っただろ。"
+    },
+    {
+     "speaker": "player",
+     "text": "怒る。一生、口きかない。"
+    },
+    {
+     "text": "レンは少しだけ笑い、カップを机の端に寄せて、ハヤトの隣へ移った。"
+    },
+    {
+     "text": "ハヤトは顔を伏せたまま、レンの袖をつかんだ。係員が閉館を知らせに来るまで、レンはそこに座っていた。"
+    }
+   ],
+   "when": {
+    "all": [
+     "love_player_ren"
+    ]
+   }
+  },
+  {
+   "id": "ren_sena",
+   "title": "たい焼き、二つ",
+   "win": [
+    {
+     "text": "会場の外に、たい焼きの屋台が出ていた。カップの箱を抱えて出てきたハヤトは、その前にレンとユキがいるのを見つけた。"
+    },
+    {
+     "text": "レンは紙袋から一つ出し、ユキに渡した。二人は植え込みの縁に並んで座った。準優勝の盾は、レンの足元に置いてあった。"
+    },
+    {
+     "speaker": "sena",
+     "text": "レンくん、頭から食べるんだ。……悔しいときは、悔しいって言っていいんだよ。"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "悔しい。……でも、うまい。"
+    },
+    {
+     "text": "ユキが笑い、レンの口元もゆるんだ。ハヤトは上げかけた手を下ろした。"
+    },
+    {
+     "text": "ハヤトも少し笑い、二人に気づかれないように、反対側の道から駅へ向かった。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "優勝した夜、レンはユキと並んで駅までの道を歩いた。カップは鞄に入りきらず、取っ手が片方出ていた。レンの手には、たい焼きが二つ入った袋があった。"
+    },
+    {
+     "speaker": "sena",
+     "text": "日本一になって最初に買うのが、たい焼きなんだね。"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "約束した。隣で食うって。"
+    },
+    {
+     "text": "信号待ちで、後ろからハヤトが追いついた。目の縁が赤かった。"
+    },
+    {
+     "speaker": "player",
+     "text": "レン、今日のは本気で悔しい。次は絶対に勝つからな。……それと、二人とも、よかったな。ほんとに。"
+    },
+    {
+     "text": "信号が青になった。ハヤトは二人の背中を一度ずつ叩き、先に走っていった。"
+    }
+   ],
+   "when": {
+    "all": [
+     "love_ren_sena"
+    ]
+   }
+  },
+  {
+   "id": "five",
+   "title": "五つの椅子",
+   "win": [
+    {
+     "text": "日曜の夜、五人は部室に戻った。ハヤトが机の真ん中にカップを置き、赤城が椅子を五つ、がたがたと並べた。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "おい日本一、カップでジュース飲もうぜ！　俺が二番目な！"
+    },
+    {
+     "speaker": "sena",
+     "text": "だめ、先に洗うの！　あと、レンくんが無言でお菓子を開けてる！"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "腹が減った。"
+    },
+    {
+     "speaker": "minato",
+     "text": "一時間だけですよ。……ハヤト。いい試合でした。君たち全員、いい一週間でした。"
+    },
+    {
+     "text": "ハヤトは返事をしようとして声が詰まり、赤城に頭をくしゃくしゃにされた。それから五人はこの一週間に打ち明けたことを一つずつ持ち出しては笑い、一時間を過ぎても、誰も時計のことを言わなかった。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "日曜の夜、五人は部室に戻った。机の上に優勝カップと準優勝の盾が並び、椅子は五つとも埋まった。"
+    },
+    {
+     "speaker": "player",
+     "text": "悔しい！　めちゃくちゃ悔しい！　でも、レンが日本一なのは嬉しい！"
+    },
+    {
+     "speaker": "kurogane_jr",
+     "text": "俺だけのじゃない。……整備も、練習相手も、飯も。五人の日本一だ。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "レンがそんなに長くしゃべったの、初めて聞いたぞ。よし、五人の日本一に乾杯だ！"
+    },
+    {
+     "text": "ユキが紙コップを配り、ミナトも一つ受け取った。乾杯の声が揃わず、もう一度やり直した。"
+    },
+    {
+     "text": "最後にユキがカップの箱に油性ペンで五人の名前を書いた。ハヤトの字がいいと赤城が言いだし、自分の名前だけ全員が書き直した。"
+    }
+   ],
+   "when": {
+    "any": [
+     "ren_stay",
+     "ren_stays"
+    ],
+    "all": [
+     "sena_told"
+    ],
+    "none": [
+     "coach_resign"
+    ],
+    "stats": [
+     {
+      "id": "crack",
+      "max": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "ren_gone",
+   "title": "窓際の席",
+   "win": [
+    {
+     "text": "月曜の朝、ハヤトは優勝カップを部室の棚に置いた。窓際の席には誰もいなかった。"
+    },
+    {
+     "text": "レンがいつも使っていた椅子は、机の下にきちんと入れてあった。ロッカーの名札は外され、中は空だった。"
+    },
+    {
+     "speaker": "sena",
+     "text": "お茶、五つ淹れちゃった。"
+    },
+    {
+     "speaker": "player",
+     "text": "……そこ、置いといてくれ。"
+    },
+    {
+     "text": "ユキは湯のみを窓際の机に置いた。ハヤトは自分の席に座り、昨日の試合の記録を開いた。わからないところがあって窓のほうへ顔を上げ、また記録に目を戻した。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "月曜の朝、ハヤトが部室に入ると、窓際の机に優勝カップが置いてあった。椅子は机の下に入れられ、レンの荷物はなくなっていた。"
+    },
+    {
+     "text": "カップの下に、折った紙が一枚挟んであった。「ここに置いていく」とだけ書いてあった。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "なんだよ、これ。勝ったやつが置いてくか、普通。"
+    },
+    {
+     "speaker": "player",
+     "text": "……まだ一回も、あいつに勝ってないのに。"
+    },
+    {
+     "text": "ハヤトはカップを棚に移さなかった。布で指の跡を拭き、同じ場所に戻した。"
+    }
+   ],
+   "when": {
+    "all": [
+     "ren_leaves"
+    ],
+    "none": [
+     "ren_stay",
+     "ren_stays"
+    ]
+   },
+   "skip": [
+    "ren"
+   ]
+  },
+  {
+   "id": "plain",
+   "title": "月曜の朝",
+   "win": [
+    {
+     "text": "月曜の朝六時、ハヤトは練習場のシャッターを開けた。優勝カップは家の玄関に置いてきた。昨夜は母親が三回も写真を撮った。"
+    },
+    {
+     "text": "奥に、先に来ていたミナトがいた。記録用の板を手に、ハヤトの足元を見た。"
+    },
+    {
+     "speaker": "minato",
+     "text": "今日は休みだと伝えたはずですが。"
+    },
+    {
+     "speaker": "player",
+     "text": "すみません、監督。目が覚めちゃって。追いかける背中がなくなったら、何をすればいいのかわからなくて。"
+    },
+    {
+     "speaker": "minato",
+     "text": "昨日の最後の踏み込み、左足が遅れていました。まずそこからです。"
+    },
+    {
+     "text": "ハヤトは大きな声で返事をして、機体の左足から点検を始めた。"
+    }
+   ],
+   "lose": [
+    {
+     "text": "月曜の朝、ハヤトは部室で昨日の映像を見ていた。最後の場面を止め、戻し、また再生した。あと一秒早く踏み込んでいれば届いていた。"
+    },
+    {
+     "speaker": "akagi",
+     "text": "まだ見てんのか。何回見ても結果は変わらねえぞ。"
+    },
+    {
+     "speaker": "player",
+     "text": "わかってる。変えたいのは次のほうだ。"
+    },
+    {
+     "text": "ハヤトは映像を切り、掲示板の前へ行った。次の予選の申込用紙が、封筒に入って画びょうで留めてあった。"
+    },
+    {
+     "text": "一枚抜き取り、机で名前を書いた。力が入りすぎて、蒼井の「蒼」の字で紙が少し破れた。ハヤトはもう一枚取りに立った。"
+    }
+   ]
+  }
+ ],
+ "epilogue": [
+  {
+   "id": "sena",
+   "variants": [
+    {
+     "id": "open",
+     "when": {
+      "all": [
+       "sena_told"
+      ]
+     },
+     "lines": [
+      {
+       "text": "月曜の放課後、ユキは進路指導の先生と向かい合って座った。机には奨学金の案内が三種類並んでいた。"
+      },
+      {
+       "speaker": "sena",
+       "text": "家のこと、ずっと言えなかったんです。でも、話してみたら、こういうのがあるよって教えてもらえて。"
+      },
+      {
+       "text": "先生は締め切りの日付に丸をつけ、必要な書類を一つずつ書き出した。ユキは途中で二回質問し、答えを手帳に写した。"
+      },
+      {
+       "text": "それから進路の紙を出した。第一志望の欄は、先週から空いたままだった。"
+      },
+      {
+       "speaker": "sena",
+       "text": "ここ、自分で書いてもいいですか。"
+      },
+      {
+       "text": "ユキはペンを取り、学校の名前を最後の一字までゆっくり書いた。"
+      }
+     ]
+    },
+    {
+     "id": "silent",
+     "lines": [
+      {
+       "text": "月曜の朝、進路の紙が集められた。ユキは名前だけ書いた紙を、裏返して束の中ほどに入れた。"
+      },
+      {
+       "text": "担任が紙をめくり、白いままの欄で手を止めた。"
+      },
+      {
+       "speaker": "sena",
+       "text": "すみません、まだ迷ってて。もうちょっとだけ考えます。"
+      },
+      {
+       "text": "ユキはいつもどおり笑った。担任は来週までにと言い、次の紙をめくった。"
+      },
+      {
+       "text": "席に戻ると、鞄の中で携帯が震えた。家からだった。ユキは画面を伏せ、一時間目の教科書を出した。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "akagi",
+   "variants": [
+    {
+     "id": "healed",
+     "when": {
+      "all": [
+       "injury_care"
+      ]
+     },
+     "lines": [
+      {
+       "text": "数日後、赤城は病院の診察室で右手を出した。医者は手首をゆっくり曲げ、痛むところを聞いた。"
+      },
+      {
+       "text": "早めに手当てをしたのがよかった、と医者は言った。このまま無理をしなければ、来月には練習に戻れるという。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "来月！？　来月の頭っすか、終わりっすか！"
+      },
+      {
+       "text": "医者は、頭と言ったら今日から乗るでしょう、と答えた。赤城は言い返せなかった。"
+      },
+      {
+       "text": "病院を出ると、赤城は左手で携帯を出し、来月の一日に大きな丸を打った。少し考えて、その丸を十日にずらした。"
+      }
+     ]
+    },
+    {
+     "id": "worse",
+     "lines": [
+      {
+       "text": "数日後、赤城は病院の診察室で写真を見せられた。医者は手首の一か所を指し、いつから痛かったのかと聞いた。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "……先週の、頭からっす。"
+      },
+      {
+       "text": "しばらく機体には乗れない、と医者は言った。いつまでかは、次の検査まで答えられないという。"
+      },
+      {
+       "text": "赤城は固定された右手を見た。待合室に戻ると、支払いの用紙に名前を書くよう言われ、左手でペンを持った。字は枠からはみ出した。"
+      },
+      {
+       "speaker": "akagi",
+       "text": "だせえな、俺。言えばよかったんだ。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ren",
+   "variants": [
+    {
+     "id": "stay",
+     "when": {
+      "any": [
+       "ren_stay",
+       "ren_stays"
+      ]
+     },
+     "lines": [
+      {
+       "text": "夜、レンは家の居間で父親の前に座った。用意していた紙は、ポケットから出さなかった。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "部に残る。あそこで続けたい。俺が決めた。"
+      },
+      {
+       "text": "父親は長く黙り、それから理由を聞いた。レンは何度も言葉に詰まりながら、終わりまで話した。湯のみのお茶は冷めていた。"
+      },
+      {
+       "text": "翌日の放課後、レンは部室の戸を開け、窓際の席に鞄を置いた。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……遅れた。今日の練習、何からだ。"
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "when": {
+      "all": [
+       "ren_leaves"
+      ]
+     },
+     "lines": [
+      {
+       "text": "レンは家へ戻った。部の名簿の名前には、薄く線が引かれた。"
+      },
+      {
+       "text": "ハヤトは何度か短い文を送った。既読はついたが、返事は来なかった。"
+      },
+      {
+       "text": "二週間ほどたった夜、携帯が一度だけ鳴った。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "元気だ。機体の左足、油を差しておけ。"
+      },
+      {
+       "text": "ハヤトはすぐに返事を打ったが、既読はつかなかった。次の日、機体の左足を開けると、油が切れかけていた。"
+      }
+     ]
+    },
+    {
+     "id": "unsure",
+     "lines": [
+      {
+       "text": "大会のあと、ハヤトは帰り際のレンを呼び止めた。"
+      },
+      {
+       "speaker": "player",
+       "text": "レン、これからどうするんだ。部、続けるのか。"
+      },
+      {
+       "speaker": "kurogane_jr",
+       "text": "……まだ、わからない。"
+      },
+      {
+       "text": "レンはそれだけ言って帰った。"
+      },
+      {
+       "text": "月曜の朝、ハヤトは一番に部室へ行ったつもりだった。鍵はもう開いていて、中には誰もいなかった。窓が少し開けてあり、床は掃いたばかりだった。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "coach",
+   "variants": [
+    {
+     "id": "gone",
+     "when": {
+      "all": [
+       "coach_resign"
+      ],
+      "none": [
+       "coach_stays"
+      ]
+     },
+     "lines": [
+      {
+       "text": "大会の翌週、監督の机は片付いていた。引き出しは空で、部室の鍵だけが真ん中に置いてあった。"
+      },
+      {
+       "text": "学校からの知らせには、橘ミナトは退任したとだけ書かれていた。"
+      },
+      {
+       "text": "ホワイトボードの練習予定は消され、右下に見慣れた細い字が残っていた。「よく見て、よく休むこと」とあった。"
+      },
+      {
+       "speaker": "player",
+       "text": "監督……。直接、言ってくださいよ。"
+      },
+      {
+       "text": "ハヤトはその一行を避けて、上の空いたところに今日の練習予定を書いた。"
+      }
+     ]
+    },
+    {
+     "id": "told",
+     "when": {
+      "any": [
+       "coach_told_all",
+       "coach_hint"
+      ]
+     },
+     "lines": [
+      {
+       "text": "次の週の練習で、ミナトは操縦席に乗り込んだ。選手だったころの癖で、座るとすぐに左の留め具を二度確かめた。"
+      },
+      {
+       "speaker": "minato",
+       "text": "口で言うより早いので、一度だけ見せます。……笑わないように。十年以上乗っていません。"
+      },
+      {
+       "text": "機体は三歩目でよろけ、壁の手前で止まった。操縦席から、ミナトの笑い声が聞こえた。"
+      },
+      {
+       "speaker": "player",
+       "text": "監督、いまの踏み込み、すごかったです！　三歩目以外は！"
+      },
+      {
+       "speaker": "minato",
+       "text": "よく見ていますね、ハヤト。では、三歩目は君が直してください。"
+      }
+     ]
+    },
+    {
+     "id": "silent",
+     "lines": [
+      {
+       "text": "次の週の放課後、ミナトは部室の戸締まりをしていた。ハヤトが忘れ物を取りに戻ってきた。"
+      },
+      {
+       "speaker": "player",
+       "text": "監督って、どうしてそんなに操縦のことがわかるんですか。"
+      },
+      {
+       "speaker": "minato",
+       "text": "長く見ているからです。遅くなりますよ、ハヤト。帰りなさい。"
+      },
+      {
+       "text": "ハヤトは頭を下げ、古い写真の前を通って出ていった。写真には、機体の前に立つ若い選手たちが写っていた。左端の一人は、ミナトと同じ立ち方をしていた。"
+      },
+      {
+       "text": "ミナトは傾いていた額を指で直し、明かりを消した。"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
