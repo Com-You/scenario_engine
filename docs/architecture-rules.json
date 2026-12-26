@@ -163,6 +163,24 @@
           { "from": "world", "to": "sample_game_export" },
           { "from": "story", "to": "sample_game_export" }
         ]
+      },
+      {
+        "name": "roleplay-isolation",
+        "type": "forbidden",
+        "layers": ["roleplay", "pool", "selection", "generation", "world", "story", "domain"],
+        "forbidden": [
+          { "from": "roleplay", "to": "pool" },
+          { "from": "roleplay", "to": "selection" },
+          { "from": "roleplay", "to": "generation" },
+          { "from": "roleplay", "to": "world" },
+          { "from": "roleplay", "to": "story" },
+          { "from": "domain", "to": "roleplay" },
+          { "from": "pool", "to": "roleplay" },
+          { "from": "selection", "to": "roleplay" },
+          { "from": "generation", "to": "roleplay" },
+          { "from": "world", "to": "roleplay" },
+          { "from": "story", "to": "roleplay" }
+        ]
       }
     ]
   }

@@ -1,10 +1,10 @@
-<<<<<<< HEAD
 # scenario-engine（検証）
 
 事前生成したシナリオ候補プール＋決定的シミュレーション＋選択/演出LLM層を分離し、複数のゲームで再利用できるシナリオ生成基盤を作るプロジェクト。数値更新は候補の effects をプログラムで適用し、LLM には選択と台詞の微調整だけを担わせる（bounded autonomy）。
 
 ## 現状
 
+- 役を演じるLLMによる生成と、SLMによる選択（最初の小さな例）: 役ごとに別のLLMが演じて物語を何度も回し、分類した候補からゲーム中のSLMが番号だけを選ぶ。3役・1場面の例をブラウザで遊べる（`sample_game/classroom/`）。正本は `docs/spec/roleplay-engine.md`。
 - エージェント開発ハーネスを `agent-setup-library`（structure.json v100）から配置済み（SDDフェーズ・rules・verify/review・eval・loop/long-run/swarm 等）。
 - 仕様は `docs/spec/scenario-engine.md`（draft、人の承認待ち）。
 - M1-core 完了: 候補プール・条件評価・選択ポリシー（`src/scenario_engine/pool/`、`src/scenario_engine/selection/`。`docs/tasks/m1-core/`）。
@@ -29,6 +29,8 @@
 | story（ストーリービート） | 共通シーン・特別シーン・エンディングの判定と状態 | 使わない |
 | world（シミュレータ） | 時間進行・遭遇・記憶・pool/story の接続 | 使わない（LLM役は任意） |
 | infrastructure | LLM クライアント・保存形式（JSON→SQLite） | — |
+| roleplay | 役ごとのLLMが演じて物語を回し、分類済みの候補集を作る | オフラインで使う |
+| `runtime/`（JavaScript） | 自由入力の対応づけ、候補の絞り込み、SLMによる選択、関係の更新 | 番号の選択だけ |
 | generation | オフライン生成パイプライン（列挙・生成・検証・意味チェック・承認ストア） | オフラインで使う（実行時は呼ばない） |
 
 依存方向の宣言は `docs/architecture-rules.json`。
@@ -36,6 +38,7 @@
 ## ドキュメントマップ
 
 - 仕様: `docs/spec/scenario-engine.md`
+- 役を演じる生成とSLMの選択 仕様 / 例の遊び方と作り方: `docs/spec/roleplay-engine.md` / `sample_game/classroom/README.md`
 - ストーリービート層 仕様 / 設計 / タスク: `docs/spec/story-layer.md` / `docs/design/story-layer.md` / `docs/tasks/story-layer/`
 - 候補プール統合 仕様 / 設計 / タスク: `docs/spec/pool-integration.md` / `docs/design/pool-integration.md` / `docs/tasks/pool-integration/`
 - オフライン生成パイプライン 仕様 / 設計 / タスク / CLI: `docs/spec/generation-pipeline.md` / `docs/design/generation-pipeline.md` / `docs/tasks/generation-pipeline/` / `scripts/generation_cli.py`
@@ -87,7 +90,3 @@ python scripts/generation_cli.py generate --pack <pack.json> --effects <effects.
 
 - spec の承認（`docs/spec/scenario-engine.md`、U-001〜U-004 参照）
 - `.venv` の作成と開発依存（pytest/ruff/mypy）のインストール承認（現在はグローバル環境で暫定検証）
-- git init / 初回コミット（指示があるまで行わない）
-=======
-# scenario_engine
->>>>>>> e56664f7315d3f635f00990a8951e5a2e98a38e1
