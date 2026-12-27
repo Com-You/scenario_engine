@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.request
@@ -94,7 +95,15 @@ class OpenAICompatibleModel:
                 raise ModelError("応答が 256 KiB を超えました")
             content = json.loads(raw)["choices"][0]["message"]["content"]
             data = json.loads(content[content.index("{") : content.rindex("}") + 1])
-        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        except (
+            http.client.HTTPException,
+            OSError,
+            ValueError,
+            KeyError,
+            IndexError,
+            TypeError,
+            AttributeError,
+        ) as exc:
             raise ModelError(f"{self.model} の応答を使えません: {type(exc).__name__}") from exc
         if not isinstance(data, dict):
             raise ModelError(f"{self.model} の応答がオブジェクトではありません")

@@ -318,6 +318,17 @@ test("logitを返さないサーバーでは、番号を書かせる方式に切
   assert.deepEqual(calls.map((c) => Boolean(c.response_format)), [false, true, true]);
 });
 
+test("logitの指定を断るサーバーでも、番号を書かせる方式に切り替える", async () => {
+  const server = async (url, init) => (JSON.parse(init.body).logprobs
+    ? { ok: false, status: 400 }
+    : { ok: true, json: async () => ({ choices: [{ message: { content: '{"n": 3}' } }] }) });
+  assert.equal(await new HttpSelector(LOCAL, server).pick(CHOICE), 2);
+  // 混んでいるだけのときは切り替えず、失敗として返す
+  const busy = new HttpSelector(LOCAL, async () => ({ ok: false, status: 503 }));
+  await assert.rejects(busy.pick(CHOICE), /503/);
+  assert.equal(busy.method, "logit");
+});
+
 test("入力を待つ間の温めは、入力の部分だけが違う問い合わせになる", async () => {
   const calls = [];
   const session = newSession({ selector: new HttpSelector(LOCAL, logitServer({ 1: -0.1 }, calls)) });

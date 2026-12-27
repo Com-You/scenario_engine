@@ -243,6 +243,8 @@
     return { type: "json_schema", json_schema: { name: "answer", strict: true, schema } };
   }
 
+  const REFUSED = [400, 422, 501]; // 知らない指定を断るときの HTTP の番号
+
   /**
    * SLM の接続口。端末でもサーバーでも OpenAI 互換 API なので、入力と出力は同じ。
    * 設定: { mode: "device" | "server", device: {base_url, model}, server: {...} }
@@ -272,7 +274,7 @@
       const numbers = request.available.map((i) => i + 1);
       if (request.allowNone) numbers.push(0);
       if (this.method === "logit" && request.options.length <= MAX_OPTIONS) {
-        const weights = readNumberLogits(await this.post(logitBody(request)), numbers);
+        const weights = await this.logits(request, numbers);
         if (weights) {
           const bias = request.weight && numbers.map((n) => request.weight(n - 1));
           return numbers[sample(weights, request.temperature, request.rng, bias)] - 1;
@@ -280,6 +282,16 @@
         this.method = "json";
       }
       return (await this.pickByJson(request, numbers)) - 1;
+    }
+
+    /** 番号ごとの logit。サーバーが返さないか、指定そのものを受け付けなければ null。 */
+    async logits(request, numbers) {
+      try {
+        return readNumberLogits(await this.post(logitBody(request)), numbers);
+      } catch (error) {
+        if (REFUSED.includes(error.status)) return null;
+        throw error;
+      }
     }
 
     /** 指示と選択肢だけを先に読ませておく。次に選ぶときは、入力の分だけ読めば済む。 */
@@ -317,7 +329,9 @@
           signal: controller.signal,
           body: JSON.stringify({ model, ...body, ...extra_body }),
         });
-        if (!response.ok) throw new Error(`SLM の応答が HTTP ${response.status} でした`);
+        if (!response.ok) {
+          throw Object.assign(new Error(`SLM の応答が HTTP ${response.status} でした`), { status: response.status });
+        }
         return await response.json();
       } finally {
         clearTimeout(timer);

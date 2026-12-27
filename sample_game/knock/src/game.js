@@ -321,7 +321,8 @@
 
   function save() {
     if (night) { run.night = night.save(); run.facts = [...night.state.facts]; }
-    meta.run = run;
+    // 続きは、この時間のはじめから。このあとの書きこみを混ぜないように、写しを残す
+    meta.run = structuredClone(run);
     store();
   }
 
@@ -727,7 +728,8 @@
     return atDoor();
   }
 
-  async function atDoor() {
+  /** 戸を開けて、結末を見る。replay は、前に着いた戸の前からのやり直し。進行中の続きは消さない。 */
+  async function atDoor(replay = false) {
     const { door, doorQ, doorChoices, doorNo } = story.finale;
     hideAll();
     gathered = false;
@@ -752,7 +754,7 @@
     sound.play("dawn");
     await say(ending.lines);
     if (!meta.endings.includes(who)) meta.endings.push(who);
-    meta.run = null;
+    if (!replay) meta.run = null;
     store();
     await card([el("p", { textContent: "結末" }), el("h2", { textContent: ending.title })], { solid: true, auto: false });
     const ROOM_AFTER = { riku: "kitchen", akari: "outside", kurobe: "irori", you: "genkan" };
@@ -941,11 +943,9 @@
 
   function enterDoor() {
     const { n, met, facts, shown, texts = {}, night: saved } = meta.door;
-    const kept = meta.run;
     enter({ ...FRESH(), phase: "night", n, met, facts, shown, texts, place: "genkan" });
     startNight(saved);
-    meta.run = kept;
-    return atDoor();
+    return atDoor(true);
   }
 
   const fresh = () => { enter(FRESH()); return prologue(); };

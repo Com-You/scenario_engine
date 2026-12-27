@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+import http.client
 import json
 import random
 import re
@@ -27,6 +28,7 @@ from scenario_engine.roleplay import (
     parse_pack,
     run_once,
 )
+from scenario_engine.roleplay.llm import OpenAICompatibleModel
 from scenario_engine.roleplay.simulate import clean_line, line_problem
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -512,3 +514,20 @@ def test_配布用の_HTML_が最新である() -> None:
     command = [sys.executable, "scripts/build_classroom_game.py", "--check"]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
+
+
+def test_途中で切れた応答は_やり直せる失敗として扱う(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Cut:
+        def __enter__(self) -> "Cut":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self, _: int) -> bytes:
+            raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: Cut())
+    model = OpenAICompatibleModel(base_url="http://127.0.0.1:1", model="m")
+    with pytest.raises(ModelError):
+        model.ask("指示", "入力", {"type": "object"})

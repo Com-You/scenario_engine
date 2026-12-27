@@ -444,6 +444,13 @@
   async function playScene(turn) {
     const { run } = play;
     const { scene } = turn;
+    const mine = session;
+    // 待つあいだに表紙へ戻っていたら、この場面はここで止める
+    const live = async (promise) => {
+      const value = await promise;
+      if (mine !== session) await new Promise(() => {});
+      return value;
+    };
     const key = scene.id;
     const before = { feelings: { ...run.state.feelings }, form: run.state.stats.form };
     const absent = !scene.present.includes(HERO);
@@ -461,7 +468,7 @@
     seen.add(setupKey);
 
     let option;
-    if (picking) option = await picking;
+    if (picking) option = await live(picking);
     else {
       option = await ask(turn.scene.question, turn.options, key);
     }
@@ -481,14 +488,14 @@
 
     let entry;
     if (option.responder === HERO) {
-      entry = await run.act(turn, option, async (responses) => {
+      entry = await live(run.act(turn, option, async (responses) => {
         await readOption();
         return ask("ハヤトは、どう受け止める？", responses, optionKey);
-      });
+      }));
     } else {
       const acting = run.act(turn, option);
       await readOption();
-      entry = await acting;
+      entry = await live(acting);
     }
     if (entry.response) {
       const response = option.responses.find((r) => r.id === entry.response);
