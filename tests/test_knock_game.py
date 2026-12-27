@@ -29,6 +29,10 @@ def test_配布用の_HTML_が最新() -> None:
     _run([sys.executable, "scripts/build_knock_game.py", "--check"])
 
 
+def test_物語のデータが原稿と同じ() -> None:
+    _run([sys.executable, "data/stories/source/zero_knock/build.py", "--check"])
+
+
 def test_人と部屋と表情の絵がすべてある() -> None:
     script = """
       globalThis.window = globalThis;

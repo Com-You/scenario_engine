@@ -22,7 +22,7 @@ addopts = "-p no:cacheprovider"
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["agent-setup-library", "setup-kit", ".opencode", ".agents", "tools", ".venv", ".agent-tmp", "docs/templates", "鉄屑の逃走経路*"]
+extend-exclude = ["agent-setup-library", "setup-kit", ".opencode", ".agents", "tools", ".venv", ".agent-tmp", "docs/templates", "data/stories/source", "鉄屑の逃走経路*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

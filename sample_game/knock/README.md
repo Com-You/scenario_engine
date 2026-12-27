@@ -48,14 +48,16 @@
 
 | 場所 | 役割 |
 |---|---|
-| `data/stories/zero_knock.json` | 人物、部屋、行動、会話、零時の出来事、結末。文章はすべてここにある |
+| `data/stories/source/zero_knock/` | 原稿。人物、部屋、行動、会話、零時の出来事、結末 |
+| `data/stories/zero_knock.json` | 原稿から作る物語のデータ。ゲームはこれを読む |
 | `runtime/house_runtime.js` | 一晩の進行と規則。画面を持たないので、別の題材や別のゲームでも使える |
 | `src/game.js` `src/style.css` `src/index.html` | 画面と進行、手帳、保存 |
 | `src/art.js` `src/sound.js` | 人物・部屋・見取り図の絵（SVG）と音（WebAudio） |
 
-文章や絵を変えたら作り直す。
+物語の文章は `data/stories/source/zero_knock/` の原稿で直す（書き方はそこの README）。文章や絵を変えたら作り直す。
 
 ```bash
+python data/stories/source/zero_knock/build.py
 python scripts/build_knock_game.py
 ```
 

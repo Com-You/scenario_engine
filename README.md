@@ -41,6 +41,7 @@
 
 - 仕様: `docs/spec/scenario-engine.md`
 - 役を演じる生成とSLMの選択 仕様 / 例の遊び方と作り方: `docs/spec/roleplay-engine.md` / `sample_game/classroom/README.md`、`sample_game/knock/README.md`、`sample_game/week/README.md`
+- 試した結果の記録: `docs/experiments/`（1週間の物語の結末と6周の全文、「零時のノック」の遊び手レビュー）
 - ストーリービート層 仕様 / 設計 / タスク: `docs/spec/story-layer.md` / `docs/design/story-layer.md` / `docs/tasks/story-layer/`
 - 候補プール統合 仕様 / 設計 / タスク: `docs/spec/pool-integration.md` / `docs/design/pool-integration.md` / `docs/tasks/pool-integration/`
 - オフライン生成パイプライン 仕様 / 設計 / タスク / CLI: `docs/spec/generation-pipeline.md` / `docs/design/generation-pipeline.md` / `docs/tasks/generation-pipeline/` / `scripts/generation_cli.py`
