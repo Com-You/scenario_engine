@@ -1,10 +1,12 @@
-<<<<<<< HEAD
 # scenario-engine（検証）
 
 事前生成したシナリオ候補プール＋決定的シミュレーション＋選択/演出LLM層を分離し、複数のゲームで再利用できるシナリオ生成基盤を作るプロジェクト。数値更新は候補の effects をプログラムで適用し、LLM には選択と台詞の微調整だけを担わせる（bounded autonomy）。
 
 ## 現状
 
+- 役を演じるLLMによる生成と、SLMによる選択（最初の小さな例）: 役ごとに別のLLMが演じて物語を何度も回し、分類した候補からゲーム中のSLMが番号だけを選ぶ。3役・1場面の例をブラウザで遊べる（`sample_game/classroom/`）。正本は `docs/spec/roleplay-engine.md`。
+- 遊べる見本（`sample_game/knock/`）: オリジナルの謎解き「零時のノック」。同じ夜をくり返し、宿の人の行動をSLMが選ぶ。プレイヤーがいない場所の出来事は、物音、残った跡、人の話でだけ伝わる。`dist/knock.html` をブラウザで開くと遊べる。遊び方と作り方は `sample_game/knock/README.md`。
+- 1週間の物語を遊んで読めるゲーム（旧版。`sample_game/week/`）: 主人公の行動は人が、ほかの4人の行動はSLMが選ぶ。試合は「鉄屑の逃走経路」の3D戦闘で戦い、決勝の勝敗で結末が変わる。遊び方は `sample_game/week/README.md`。
 - エージェント開発ハーネスを `agent-setup-library`（structure.json v100）から配置済み（SDDフェーズ・rules・verify/review・eval・loop/long-run/swarm 等）。
 - 仕様は `docs/spec/scenario-engine.md`（draft、人の承認待ち）。
 - M1-core 完了: 候補プール・条件評価・選択ポリシー（`src/scenario_engine/pool/`、`src/scenario_engine/selection/`。`docs/tasks/m1-core/`）。
@@ -13,7 +15,7 @@
 - 自律ループは `docs/loop/` 配下（`scenario-engine.md`、`m2-hardening.md`、`pool-integration.md`、`generation-pipeline.md`、`generation-hardening.md`、`part1-sample-game.md`、`sample-game-hardening.md`、`residual-hardening.md`、`sample-game-review-fixes.md`）。L4 運用はユーザー指示による（`allow_*` は全 false）。
 - 1部シナリオ磨き上げ（polish ロードマップ M1〜M15）: 台詞データ33場面、帯域表・時間帯タグ・片思い/群像の場面群、c スロット、フラグDAG 検査。golden は M1〜M15 期間中不変。記録は `docs/tasks/scenario-polish/`。最新 verify は 943 passed。
 - generation-pipeline 実装完了: オフライン生成パイプライン（列挙・生成・検証・意味チェック・承認ストア・人の操作 CLI・独立テスト。`src/scenario_engine/generation/`、`scripts/generation_cli.py`、`tests/test_generation.py`。仕様 `docs/spec/generation-pipeline.md`、設計 `docs/design/generation-pipeline.md`、タスク `docs/tasks/generation-pipeline/`）。数値は LLM に決めさせず専用の effect table からプログラムが合成し、自動入庫はしない。
-- 1部 日本一編 サンプルゲーム実装: scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、単一HTMLで遊べる「鉄屑の戦記 第1部 日本一編」（`sample_game/part1_japan1/dist/part1_japan1.html`）を作成。日常行動・NPC自律配置・フィールド会話・ストーリービート・関係値/フラグ・決勝ミニゲーム・勝敗エンディング・セーブを実行時LLMなしで提供。仕様 `docs/spec/part1-sample-game.md`、設計 `docs/design/part1-sample-game.md`、説明 `sample_game/part1_japan1/README.md`。
+- 1部 日本一編 サンプルゲーム実装（旧版。新しいものは `sample_game/knock/`）: scenario-engine の1部データ（33場面・16 Beat・5キャラ）を export し、単一HTMLで遊べる「鉄屑の戦記 第1部 日本一編」（`sample_game/part1_japan1/dist/part1_japan1.html`）を作成。日常行動・NPC自律配置・フィールド会話・ストーリービート・関係値/フラグ・決勝ミニゲーム・勝敗エンディング・セーブを実行時LLMなしで提供。仕様 `docs/spec/part1-sample-game.md`、設計 `docs/design/part1-sample-game.md`、説明 `sample_game/part1_japan1/README.md`。
 
 ## 組み込み先ゲーム基盤
 
@@ -29,6 +31,8 @@
 | story（ストーリービート） | 共通シーン・特別シーン・エンディングの判定と状態 | 使わない |
 | world（シミュレータ） | 時間進行・遭遇・記憶・pool/story の接続 | 使わない（LLM役は任意） |
 | infrastructure | LLM クライアント・保存形式（JSON→SQLite） | — |
+| roleplay | 役ごとのLLMが演じて物語を回し、分類済みの候補集を作る | オフラインで使う |
+| `runtime/`（JavaScript） | 自由入力の対応づけ、候補の絞り込み、SLMによる選択、関係の更新 | 番号の選択だけ |
 | generation | オフライン生成パイプライン（列挙・生成・検証・意味チェック・承認ストア） | オフラインで使う（実行時は呼ばない） |
 
 依存方向の宣言は `docs/architecture-rules.json`。
@@ -36,6 +40,8 @@
 ## ドキュメントマップ
 
 - 仕様: `docs/spec/scenario-engine.md`
+- 役を演じる生成とSLMの選択 仕様 / 例の遊び方と作り方: `docs/spec/roleplay-engine.md` / `sample_game/classroom/README.md`、`sample_game/knock/README.md`、`sample_game/week/README.md`
+- 試した結果の記録: `docs/experiments/`（1週間の物語の結末と6周の全文、「零時のノック」の遊び手レビュー）
 - ストーリービート層 仕様 / 設計 / タスク: `docs/spec/story-layer.md` / `docs/design/story-layer.md` / `docs/tasks/story-layer/`
 - 候補プール統合 仕様 / 設計 / タスク: `docs/spec/pool-integration.md` / `docs/design/pool-integration.md` / `docs/tasks/pool-integration/`
 - オフライン生成パイプライン 仕様 / 設計 / タスク / CLI: `docs/spec/generation-pipeline.md` / `docs/design/generation-pipeline.md` / `docs/tasks/generation-pipeline/` / `scripts/generation_cli.py`
@@ -88,7 +94,3 @@ python scripts/generation_cli.py generate --pack <pack.json> --effects <effects.
 
 - spec の承認（`docs/spec/scenario-engine.md`、U-001〜U-004 参照）
 - `.venv` の作成と開発依存（pytest/ruff/mypy）のインストール承認（現在はグローバル環境で暫定検証）
-- git init / 初回コミット（指示があるまで行わない）
-=======
-# scenario_engine
->>>>>>> e56664f7315d3f635f00990a8951e5a2e98a38e1

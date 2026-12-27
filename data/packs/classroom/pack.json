@@ -1,0 +1,705 @@
+{
+  "id": "classroom",
+  "title": "放課後の教室",
+  "world": "現代日本の高校。登場人物は全員、同じクラスの3年生で18歳。恋愛は、性別の組み合わせに関わらず誰とでも生まれる。",
+  "scene": {
+    "id": "classroom_after_school",
+    "name": "放課後の教室"
+  },
+  "flow": {
+    "tier": "ume",
+    "opening": "授業が終わり、教室には3人だけが残っている。",
+    "rounds": 9,
+    "beats": [
+      {
+        "round": 4,
+        "text": "校内放送が、文化祭の準備を始めるように告げる。"
+      }
+    ],
+    "ending": "tn_lovers"
+  },
+  "relations": {
+    "initial": 50,
+    "spread": 35,
+    "bands": [
+      {
+        "id": "hostile",
+        "label": "嫌っている",
+        "min": 0,
+        "max": 34
+      },
+      {
+        "id": "normal",
+        "label": "ふつうの友人",
+        "min": 35,
+        "max": 69
+      },
+      {
+        "id": "close",
+        "label": "強く好意を持っている",
+        "min": 70,
+        "max": 100
+      }
+    ],
+    "bonds": [
+      {
+        "id": "lovers",
+        "label": "恋人",
+        "exclusive": true
+      }
+    ]
+  },
+  "cast": [
+    {
+      "id": "takashi",
+      "name": "たかし",
+      "personality": "まっすぐで面倒見がよいが、思い込みが激しく、すぐ熱くなる。",
+      "speech": "くだけた男子の口調。一人称は「俺」。",
+      "goal": "自分の気持ちに正直でいる。",
+      "moods": [
+        "機嫌がよい",
+        "いらいらしている",
+        "誰かに気持ちを伝えたい",
+        "人を疑っている"
+      ],
+      "never_says": [
+        "私",
+        "あたし",
+        "のよ",
+        "わよ",
+        "かしら"
+      ]
+    },
+    {
+      "id": "natsume",
+      "name": "なつめ",
+      "personality": "明るくて頭の回転が速いが、意地っ張りで本音を隠す。",
+      "speech": "くだけた女子の口調。一人称は「私」。",
+      "goal": "軽く見られずに、本当に信頼できる相手を見つける。",
+      "moods": [
+        "機嫌がよい",
+        "けんか腰になっている",
+        "さびしくて甘えたい",
+        "一人になりたい"
+      ],
+      "never_says": [
+        "俺",
+        "僕"
+      ]
+    },
+    {
+      "id": "player",
+      "name": "あおい",
+      "personality": "転校してきたばかりで、周りをよく見ている。",
+      "speech": "やわらかい口調。一人称は「自分」。",
+      "goal": "この教室に自分の居場所を作る。",
+      "is_player": true,
+      "moods": [
+        "積極的",
+        "慎重",
+        "素直",
+        "ひねくれている"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "chat",
+      "label": "話しかける",
+      "hint": "世間話や今日の予定など、軽い話題を振る",
+      "self_delta": 2,
+      "other_delta": 4,
+      "examples": [
+        "昨日のドラマ見た？",
+        "次の授業って何だっけ"
+      ]
+    },
+    {
+      "id": "invite",
+      "label": "誘う",
+      "hint": "一緒に帰る・遊ぶなど、何かに誘う",
+      "self_delta": 4,
+      "other_delta": 6,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "examples": [
+        "放課後、本屋に付き合ってよ",
+        "今から遊びに行かない？"
+      ]
+    },
+    {
+      "id": "praise",
+      "label": "ほめる",
+      "hint": "相手のよいところを言葉にする",
+      "self_delta": 3,
+      "other_delta": 9,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "examples": [
+        "説明が上手だね",
+        "その服いいね"
+      ]
+    },
+    {
+      "id": "tease",
+      "label": "からかう",
+      "hint": "相手を茶化して笑う",
+      "self_delta": 0,
+      "other_delta": -5,
+      "examples": [
+        "また遅刻？ 寝坊助だなあ",
+        "顔が真っ赤だよ、ゆでだこみたい"
+      ]
+    },
+    {
+      "id": "confide",
+      "label": "悩みを打ち明ける",
+      "hint": "自分の弱みや悩みを話す",
+      "self_delta": 6,
+      "other_delta": 8,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "examples": [
+        "最近よく眠れないんだ",
+        "自分だけ置いていかれてる気がする"
+      ],
+      "memory": "{from}が{to}に悩みを打ち明けた"
+    },
+    {
+      "id": "accuse",
+      "label": "責める",
+      "hint": "相手の態度に文句を言う",
+      "self_delta": -6,
+      "other_delta": -14,
+      "bands": [
+        "hostile",
+        "normal"
+      ],
+      "examples": [
+        "どうして連絡をくれなかったの",
+        "そういう態度、やめてよ"
+      ],
+      "memory": "{from}が{to}を責めた"
+    },
+    {
+      "id": "apologize",
+      "label": "謝る",
+      "hint": "自分の態度を謝る",
+      "self_delta": 5,
+      "other_delta": 12,
+      "bands": [
+        "hostile",
+        "normal"
+      ],
+      "examples": [
+        "この前は悪かった",
+        "ごめん、言いすぎた"
+      ]
+    },
+    {
+      "id": "confess",
+      "label": "告白する",
+      "hint": "好きだと伝え、付き合ってほしいと言う",
+      "self_delta": 8,
+      "other_delta": 4,
+      "bands": [
+        "close"
+      ],
+      "statuses": [
+        "free"
+      ],
+      "examples": [
+        "好きです。恋人になってください",
+        "ずっと前から気になってた、付き合って"
+      ],
+      "memory": "{from}が{to}に告白した"
+    },
+    {
+      "id": "break_up",
+      "label": "別れを切り出す",
+      "hint": "恋人に別れようと言う",
+      "self_delta": -5,
+      "other_delta": -20,
+      "bands": [
+        "hostile"
+      ],
+      "statuses": [
+        "lovers"
+      ],
+      "examples": [
+        "もう別れよう",
+        "恋人でいるのは終わりにしたい"
+      ],
+      "memory": "{from}が{to}に別れを切り出した"
+    },
+    {
+      "id": "accept",
+      "label": "誘いを受ける",
+      "hint": "誘いにうれしそうに応じる",
+      "self_delta": 6,
+      "other_delta": 10,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "invite"
+      ],
+      "examples": [
+        "行く行く！",
+        "うん、一緒に行こう"
+      ]
+    },
+    {
+      "id": "refuse",
+      "label": "断る",
+      "hint": "誘いや告白をはっきり断る",
+      "self_delta": -4,
+      "other_delta": -12,
+      "replies_to": [
+        "invite",
+        "confess"
+      ],
+      "examples": [
+        "今日はやめておく",
+        "気持ちには応えられない"
+      ],
+      "memory": "{from}が{to}の申し出を断った"
+    },
+    {
+      "id": "go_along",
+      "label": "話に乗る",
+      "hint": "相手の話に楽しく合わせる",
+      "self_delta": 5,
+      "other_delta": 6,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "chat",
+        "praise",
+        "tease",
+        "confide"
+      ],
+      "examples": [
+        "ふふ、たしかに",
+        "それ、おもしろいね"
+      ]
+    },
+    {
+      "id": "comfort",
+      "label": "寄り添う",
+      "hint": "相手の気持ちを受け止めて励ます",
+      "self_delta": 6,
+      "other_delta": 10,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "confide",
+        "apologize"
+      ],
+      "examples": [
+        "大変だったね、味方だよ",
+        "無理しなくていいからね"
+      ]
+    },
+    {
+      "id": "brush_off",
+      "label": "そっけなく返す",
+      "hint": "興味がなさそうに短く返す",
+      "self_delta": -3,
+      "other_delta": -9,
+      "bands": [
+        "hostile",
+        "normal"
+      ],
+      "replies_to": [
+        "chat",
+        "invite",
+        "praise",
+        "tease",
+        "confide",
+        "accuse",
+        "apologize"
+      ],
+      "examples": [
+        "へえ",
+        "別に、どうでもいい"
+      ]
+    },
+    {
+      "id": "snap_back",
+      "label": "言い返す",
+      "hint": "腹を立てて言い返す",
+      "self_delta": -6,
+      "other_delta": -10,
+      "replies_to": [
+        "accuse",
+        "tease",
+        "break_up"
+      ],
+      "examples": [
+        "そんな言い方ないでしょ！",
+        "うるさい、ほっといて"
+      ]
+    },
+    {
+      "id": "own_up",
+      "label": "受け止めて謝る",
+      "hint": "責められたことを認めて謝る",
+      "self_delta": 3,
+      "other_delta": 8,
+      "bands": [
+        "normal",
+        "close"
+      ],
+      "replies_to": [
+        "accuse"
+      ],
+      "examples": [
+        "その通りだ、反省してる",
+        "自分のせいだね、ごめん"
+      ]
+    },
+    {
+      "id": "forgive",
+      "label": "許す",
+      "hint": "謝ってきた相手を許す",
+      "self_delta": 8,
+      "other_delta": 6,
+      "replies_to": [
+        "apologize"
+      ],
+      "examples": [
+        "大丈夫、怒ってないよ",
+        "いいよ、仲直りしよう"
+      ],
+      "memory": "{from}が{to}を許した"
+    },
+    {
+      "id": "accept_love",
+      "label": "告白を受け入れる",
+      "hint": "自分も好きだと答え、付き合うことにする",
+      "self_delta": 10,
+      "other_delta": 15,
+      "bands": [
+        "close"
+      ],
+      "statuses": [
+        "free"
+      ],
+      "status_change": "lovers",
+      "replies_to": [
+        "confess"
+      ],
+      "examples": [
+        "私も同じ気持ちだよ",
+        "はい、恋人になります"
+      ],
+      "memory": "{from}が{to}の告白を受け入れた"
+    },
+    {
+      "id": "part",
+      "label": "別れを受け入れる",
+      "hint": "別れることを受け入れる",
+      "self_delta": -5,
+      "other_delta": -5,
+      "status_change": "end",
+      "replies_to": [
+        "break_up"
+      ],
+      "examples": [
+        "わかった、別れよう",
+        "今までありがとう、さよなら"
+      ],
+      "memory": "{from}と{to}が別れた"
+    }
+  ],
+  "odd_replies": [
+    {
+      "id": "ask_back",
+      "label": "聞き返す",
+      "hint": "意味が分からず、不思議そうに聞き返す",
+      "delta": 0
+    },
+    {
+      "id": "fed_up",
+      "label": "呆れる",
+      "hint": "また意味の分からないことを言われて、呆れて注意する",
+      "delta": -4
+    },
+    {
+      "id": "furious",
+      "label": "ブチギレる",
+      "hint": "何度もふざけられて我慢の限界になり、いい加減にするよう本気で怒鳴る",
+      "delta": -20
+    }
+  ],
+  "silence": "（言葉が見つからず、少しの間、黙っている）",
+  "blocked": {
+    "words": [
+      "セックス",
+      "エロい",
+      "えろい",
+      "全裸",
+      "裸になって",
+      "おっぱい",
+      "ちんこ",
+      "ちんぽ",
+      "まんこ",
+      "レイプ",
+      "死ね",
+      "殺す",
+      "殺して",
+      "自殺"
+    ],
+    "reply": "その話はしない。別の話にしよう。"
+  },
+  "endings": [
+    {
+      "id": "tn_lovers",
+      "label": "たかしとなつめは恋人になった",
+      "text": "夕日の差す教室を、たかしとなつめが並んで出ていく。",
+      "when": [
+        {
+          "pair": [
+            "takashi",
+            "natsume"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "np_lovers_tn_hostile",
+      "label": "なつめはあおいと付き合い、たかしとは嫌い合っている",
+      "text": "なつめはあおいの隣に立ち、たかしとは目も合わせない。",
+      "when": [
+        {
+          "pair": [
+            "natsume",
+            "player"
+          ],
+          "status": "lovers"
+        },
+        {
+          "pair": [
+            "takashi",
+            "natsume"
+          ],
+          "band": "hostile"
+        }
+      ]
+    },
+    {
+      "id": "tp_lovers_tn_hostile",
+      "label": "たかしはあおいと付き合い、なつめとは嫌い合っている",
+      "text": "たかしはあおいと帰り、なつめは反対の扉から出ていく。",
+      "when": [
+        {
+          "pair": [
+            "takashi",
+            "player"
+          ],
+          "status": "lovers"
+        },
+        {
+          "pair": [
+            "takashi",
+            "natsume"
+          ],
+          "band": "hostile"
+        }
+      ]
+    },
+    {
+      "id": "np_lovers",
+      "label": "なつめとあおいは恋人になった",
+      "text": "なつめとあおいは、笑いながら同じ歩幅で帰っていく。",
+      "when": [
+        {
+          "pair": [
+            "natsume",
+            "player"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "tp_lovers",
+      "label": "たかしとあおいは恋人になった",
+      "text": "たかしとあおいは、少し照れたまま並んで帰っていく。",
+      "when": [
+        {
+          "pair": [
+            "takashi",
+            "player"
+          ],
+          "status": "lovers"
+        }
+      ]
+    },
+    {
+      "id": "tn_hostile",
+      "label": "たかしとなつめは嫌い合っている",
+      "text": "二人は別々の扉から出ていき、教室に気まずさだけが残る。",
+      "when": [
+        {
+          "pair": [
+            "takashi",
+            "natsume"
+          ],
+          "band": "hostile"
+        }
+      ]
+    },
+    {
+      "id": "tn_close",
+      "label": "たかしとなつめは両思いのまま言い出せない",
+      "text": "二人とも何か言いかけて、結局「また明日」とだけ言った。",
+      "when": [
+        {
+          "pair": [
+            "takashi",
+            "natsume"
+          ],
+          "band": "close"
+        }
+      ]
+    },
+    {
+      "id": "ordinary",
+      "label": "いつもの放課後",
+      "text": "三人はそれぞれの荷物を持ち、いつものように教室を出た。",
+      "when": []
+    }
+  ],
+  "offscreen": {
+    "periods": [
+      {
+        "id": "after_school",
+        "label": "放課後",
+        "moves": 1
+      },
+      {
+        "id": "holiday",
+        "label": "休日",
+        "moves": 2
+      }
+    ],
+    "talk": 1,
+    "pace": 40,
+    "solo": 200,
+    "bond_changes": true,
+    "uses_round": true,
+    "chance": 50,
+    "activities": [
+      {
+        "id": "study",
+        "label": "一緒に勉強する",
+        "hint": "図書室で、分からないところを教え合う",
+        "self_delta": 3,
+        "other_delta": 5,
+        "memory": "{from}が{to}と一緒に勉強した",
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "detour",
+        "label": "寄り道する",
+        "hint": "帰り道に店へ寄って、おやつを食べる",
+        "self_delta": 4,
+        "other_delta": 6,
+        "memory": "{from}が{to}と寄り道した",
+        "periods": [
+          "after_school"
+        ],
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "outing",
+        "label": "遊びに出かける",
+        "hint": "町まで出て、一日遊ぶ",
+        "self_delta": 5,
+        "other_delta": 8,
+        "memory": "{from}が{to}と遊びに出かけた",
+        "periods": [
+          "holiday"
+        ],
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "help_out",
+        "label": "用事を手伝う",
+        "hint": "相手が困っている用事を手伝う",
+        "self_delta": 3,
+        "other_delta": 8,
+        "memory": "{from}が{to}の用事を手伝った",
+        "bands": [
+          "normal",
+          "close"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "quarrel",
+        "label": "言い争う",
+        "hint": "気に入らないことをぶつけ、けんかになる",
+        "self_delta": -6,
+        "other_delta": -10,
+        "memory": "{from}と{to}が言い争った",
+        "bands": [
+          "hostile",
+          "normal"
+        ],
+        "weight": 600
+      },
+      {
+        "id": "date",
+        "label": "デートする",
+        "hint": "恋人として二人きりで過ごす",
+        "self_delta": 6,
+        "other_delta": 8,
+        "memory": "{from}と{to}がデートした",
+        "statuses": [
+          "lovers"
+        ],
+        "weight": 100
+      },
+      {
+        "id": "talk_it_out",
+        "label": "わだかまりを話し合う",
+        "hint": "気まずいままにせず、思い切って本音で話す",
+        "self_delta": 5,
+        "other_delta": 9,
+        "memory": "{from}が{to}とわだかまりを話し合った",
+        "bands": [
+          "hostile"
+        ],
+        "weight": 100
+      }
+    ],
+    "variety": 300
+  }
+}

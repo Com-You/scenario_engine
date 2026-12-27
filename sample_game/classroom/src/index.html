@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>放課後の教室</title>
+<style>
+:root { --ground: #f3efe4; --ink: #26302b; --board: #2f4a3f; --chalk: #f4f1e6; --line: #cfc7b2; --warm: #b4532a; --soft: #6a7069; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+.page { max-width: 1040px; margin: 0 auto; padding: 20px 16px 32px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 280px; }
+header { grid-column: 1 / -1; background: var(--board); color: var(--chalk); border-radius: 6px; padding: 14px 20px; display: flex; gap: 16px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+h1 { font-size: 24px; margin: 0; font-weight: 600; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+#log { height: min(58vh, 560px); overflow-y: auto; padding: 4px 12px 4px 0; }
+.entry { margin: 0 0 12px; overflow-wrap: anywhere; }
+.entry .who { font-size: 13px; color: var(--soft); display: block; }
+.entry.mine { margin-left: 18%; background: #fffdf6; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.entry.narration, .entry.silence { color: var(--soft); }
+.entry.offscreen { margin-left: 16px; border-left: 3px solid var(--line); padding-left: 12px; margin-bottom: 0; padding-bottom: 8px; }
+.entry.period { font-weight: 600; margin-top: 16px; }
+.entry.furious { color: var(--warm); font-weight: 700; }
+.entry.ending { border-top: 2px solid var(--ink); padding-top: 12px; margin-top: 20px; }
+.entry.ending strong { display: block; font-size: 20px; }
+form { display: grid; gap: 10px; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.row { display: flex; gap: 8px; }
+input[type=text], select { font: inherit; color: inherit; background: #fffdf6; border: 1px solid var(--soft); border-radius: 4px; padding: 8px 10px; min-width: 0; width: 100%; }
+button { font: inherit; border: 1px solid var(--board); background: var(--board); color: var(--chalk); border-radius: 4px; padding: 8px 18px; white-space: nowrap; cursor: pointer; }
+button.plain { background: transparent; color: var(--board); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
+aside { display: grid; gap: 20px; align-content: start; }
+.pair { display: grid; grid-template-columns: 1fr auto; font-size: 14px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.pair b { font-weight: 600; }
+details label { display: grid; gap: 4px; margin: 8px 0; font-size: 14px; }
+#status { min-height: 1.7em; font-size: 14px; color: var(--soft); margin: 0; }
+@media (max-width: 760px) { .page { grid-template-columns: minmax(0, 1fr); } #log { height: 50vh; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><h1 id="title"></h1><span id="round"></span></header>
+  <main>
+    <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話"></div>
+    <form id="form">
+      <fieldset id="targets"><legend class="who">話す相手</legend></fieldset>
+      <div class="row">
+        <input id="text" type="text" maxlength="200" autocomplete="off" aria-label="あなたの言葉" placeholder="自由に話しかける">
+        <button id="send" type="submit">話す</button>
+      </div>
+      <fieldset id="away"><legend class="who">話さずに別行動をとる（その間、ほかの2人もそれぞれ過ごす）</legend></fieldset>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+  <aside>
+    <section><h2>みんなの気持ち</h2><div id="relations"></div></section>
+    <button id="restart" type="button" class="plain">最初からやり直す</button>
+    <details id="settings">
+      <summary>SLMの設定</summary>
+      <label>動かす場所
+        <select id="mode">
+          <option value="random">使わない（乱数で選ぶ）</option>
+          <option value="device">この端末</option>
+          <option value="server">サーバー</option>
+        </select>
+      </label>
+      <label>接続先のURL<input id="base" type="text" spellcheck="false"></label>
+      <label>モデル名<input id="model" type="text" spellcheck="false"></label>
+      <button id="apply" type="button" class="plain">この設定で最初から始める</button>
+    </details>
+  </aside>
+</div>
+<script id="library" type="application/json">/*LIBRARY*/</script>
+<script>/*RUNTIME*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

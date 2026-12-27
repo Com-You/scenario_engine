@@ -12,3 +12,7 @@ docs/.verify-last.json
 docs/.review-architecture.json
 docs/.doc-freshness.json
 docs/.doc-cleanup-candidates.json
+
+# 1週間の物語のゲーム（build_week_game.py で作る。3Dの試合の battle/dist だけを残す）
+sample_game/week/dist/
+sample_game/week/battle/node_modules
